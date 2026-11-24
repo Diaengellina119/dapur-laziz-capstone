@@ -1,0 +1,201 @@
+{
+  "info": {
+    "name": "Dapur Laziz Backend API",
+    "description": "Koleksi endpoint Backend POS & Keuangan Dapur Laziz",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
+        }
+      }
+    },
+    {
+      "name": "2. Auth - Login Kasir",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.token) {",
+              "    pm.collectionVariables.set('token', res.token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"zakiy\",\n  \"password\": \"dapurlaziz123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "3. Menus - Ambil Daftar Menu",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/menus",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "menus"]
+        }
+      }
+    },
+    {
+      "name": "4a. Transactions - Simpan Transaksi Tunai (Valid)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"menu_id\": 1,\n      \"nama_item\": \"Ayam Geprek Original\",\n      \"jumlah\": 2,\n      \"harga_satuan\": 15000\n    },\n    {\n      \"menu_id\": 4,\n      \"nama_item\": \"Es Teh Manis\",\n      \"jumlah\": 2,\n      \"harga_satuan\": 5000\n    }\n  ],\n  \"diskon\": 0,\n  \"metode_bayar\": \"TUNAI\",\n  \"uang_diterima\": 50000\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/transactions",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "transactions"]
+        }
+      }
+    },
+    {
+      "name": "4b. Transactions - Tes Uang Kurang (Harus 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"menu_id\": 1,\n      \"nama_item\": \"Ayam Geprek Original\",\n      \"jumlah\": 2,\n      \"harga_satuan\": 15000\n    }\n  ],\n  \"diskon\": 0,\n  \"metode_bayar\": \"TUNAI\",\n  \"uang_diterima\": 10000\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/transactions",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "transactions"]
+        }
+      }
+    },
+    {
+      "name": "5. Transactions - Riwayat Transaksi",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/transactions",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "transactions"]
+        }
+      }
+    },
+    {
+      "name": "6a. Expenses - Catat Pengeluaran",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tanggal\": \"2026-11-24\",\n  \"kategori\": \"Bahan Baku / Kulakan\",\n  \"keterangan\": \"Bawang & Cabai Tambahan\",\n  \"nominal\": 25000\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/expenses",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "expenses"]
+        }
+      }
+    },
+    {
+      "name": "6b. Expenses - Daftar Pengeluaran",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/expenses",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "expenses"]
+        }
+      }
+    },
+    {
+      "name": "7. Reports - Rekap Keuangan Hari Ini",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reports/summary?type=hari",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "reports", "summary"],
+          "query": [
+            {
+              "key": "type",
+              "value": "hari"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. Recommendations - Saran Bundling AI",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/recommendations/bundling",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "recommendations", "bundling"]
+        }
+      }
+    }
+  ]
+}

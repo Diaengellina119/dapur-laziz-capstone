@@ -26,3 +26,8 @@ dist-ssr
 # Temporary / scratch
 kesepakatan_text.txt
 plan_text.txt
+
+# Environment variables
+.env
+.env.local
+.env.*.local
