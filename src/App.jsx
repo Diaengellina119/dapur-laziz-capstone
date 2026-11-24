@@ -39,6 +39,17 @@ export default function App() {
 
   const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
 
+  // Helper gambar statis bawaan frontend (mengabaikan kolom image database)
+  const getMenuImage = (item) => {
+    const name = (item?.name || '').toLowerCase();
+    const category = (item?.category || '').toLowerCase();
+
+    if (name.includes('ayam') || category === 'paket') {
+      return '/assets/ayam-krispi.png';
+    }
+    return '/assets/menu-card.png';
+  };
+
   // Load Initial Data
   useEffect(() => {
     loadData();
@@ -341,7 +352,12 @@ export default function App() {
                         className="bg-white border border-[#C4C4C4] rounded-[10px] overflow-hidden shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between"
                       >
                         <div className="h-36 relative bg-gray-100">
-                          <img src={item.image} alt={item.name} className="w-full h-full object-cover" onError={(e) => { e.target.src = 'https://placehold.co/200x140/830908/ffffff?text=Menu'; }} />
+                          <img 
+                            src={getMenuImage(item)} 
+                            alt={item.name} 
+                            className="w-full h-full object-cover" 
+                            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/assets/menu-card.png'; }} 
+                          />
                           <span className={`absolute top-2 right-2 badge ${item.stock < 10 ? 'badge-error' : 'badge-ghost'} badge-sm text-white`}>
                             Stok: {item.stock}
                           </span>
@@ -374,7 +390,12 @@ export default function App() {
                     cart.map((c) => (
                       <div key={c.id} className="flex items-center justify-between p-3 bg-[#F5F5F5] rounded-[10px]">
                         <div className="flex items-center gap-3">
-                          <img src={c.image} alt={c.name} className="w-10 h-10 rounded object-cover" />
+                          <img 
+                            src={getMenuImage(c)} 
+                            alt={c.name} 
+                            className="w-10 h-10 rounded object-cover" 
+                            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/assets/menu-card.png'; }} 
+                          />
                           <div>
                             <p className="text-xs font-semibold text-[#2A1D1F]">{c.name}</p>
                             <p className="text-xs font-bold text-[#830908]">{formatRp(c.price)}</p>
@@ -486,7 +507,12 @@ export default function App() {
                   <div className="space-y-3">
                     {menus.slice(0, 3).map(m => (
                       <div key={m.id} className="flex items-center gap-3 p-2 bg-[#F5F5F5] rounded-[10px]">
-                        <img src={m.image} alt={m.name} className="w-10 h-10 rounded object-cover" />
+                        <img 
+                          src={getMenuImage(m)} 
+                          alt={m.name} 
+                          className="w-10 h-10 rounded object-cover" 
+                          onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/assets/menu-card.png'; }} 
+                        />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-semibold truncate">{m.name}</p>
                           <p className="text-xs font-bold text-[#830908]">{formatRp(m.price)}</p>

@@ -26,7 +26,7 @@ router.get('/', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const { tanggal, items, metode_bayar, uang_diterima, diskon = 0 } = req.body;
+  const { tanggal, items, metode_bayar, uang_diterima, diskon = 0 } = req.body || {};
   if (!Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ status: 'error', message: 'Item pesanan tidak boleh kosong' });
   }
