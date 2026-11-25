@@ -1,7 +1,7 @@
 # Dapur Ladziz - Frontend Aplikasi Kasir & Rekap Keuangan UMKM
 
 Aplikasi antarmuka web (Frontend) responsif untuk UMKM **Ayam Geprek dan Celup Dapur Laziz** (Pemilik: Ibu Titin Sofia, PIC: Abdulloh Zakiy).  
-Proyek ini dikembangkan oleh **Dia Engellina Putri (Frontend Developer - FS284B6X0445)** dari **Tim Capstone A26-CS240 (Asah 2026)** berdasarkan kesepakatan bersama:
+Proyek ini dikembangkan oleh **Tim Capstone A26-CS240 (Asah 2026)** berdasarkan kesepakatan bersama:
 - `[A26-CS240] Dokumen Kesepakatan Minggu 1 - Acuan Fitur, Rumus & UI.docx`
 - `[Asah 2026] Project Plan - A26-CS240.pdf`
 - Desain Mockup Figma: `https://www.figma.com/design/5LVCGInOHoQQMAGQnMJLwu/Mockup-Dapur-Laziz`
@@ -15,9 +15,6 @@ Aplikasi ini disediakan dalam **2 mode** yang siap digunakan:
 ### Cara 1: Standalone Langsung (Tanpa Build / Tanpa Install)
 Cukup buka file `standalone.html` langsung di peramban web (Google Chrome / Edge) atau jalankan ekstensi **Live Server**.  
 Semua aset telah dipisahkan rapi:
-* 🖼️ Gambar di `assets/images/` (logo, background watermark, foto menu, avatar profil)
-* 🔘 Icon & Tombol di `assets/icons/` (bill, trash, plus/minus, filter, hamburger, calendar)
-sehingga aplikasi dapat berjalan offline dengan cepat dan interaktif.
 
 ### Cara 2: Vite + React (Standar Proyek Capstone)
 1. Buka terminal di folder `c:\Users\ASUS\Downloads\Dapur Ladziz`
