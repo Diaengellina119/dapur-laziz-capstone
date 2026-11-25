@@ -13,8 +13,11 @@ Proyek ini dikembangkan oleh **Dia Engellina Putri (Frontend Developer - FS284B6
 Aplikasi ini disediakan dalam **2 mode** yang siap digunakan:
 
 ### Cara 1: Standalone Langsung (Tanpa Build / Tanpa Install)
-Cukup buka file `index.html` langsung di peramban web (Google Chrome / Edge) atau jalankan ekstensi **Live Server**.  
-Semua aset (logo, background watermark, foto menu, avatar, icon) telah diunduh secara lokal di folder `public/assets/` sehingga aplikasi dapat berjalan offline dengan cepat dan interaktif.
+Cukup buka file `standalone.html` langsung di peramban web (Google Chrome / Edge) atau jalankan ekstensi **Live Server**.  
+Semua aset telah dipisahkan rapi:
+* 🖼️ Gambar di `assets/images/` (logo, background watermark, foto menu, avatar profil)
+* 🔘 Icon & Tombol di `assets/icons/` (bill, trash, plus/minus, filter, hamburger, calendar)
+sehingga aplikasi dapat berjalan offline dengan cepat dan interaktif.
 
 ### Cara 2: Vite + React (Standar Proyek Capstone)
 1. Buka terminal di folder `c:\Users\ASUS\Downloads\Dapur Ladziz`

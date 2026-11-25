@@ -178,10 +178,10 @@ export default function App() {
             </div>
           </div>
         )}
-        <div className="absolute inset-0 bg-cover bg-center opacity-10 pointer-events-none" style={{ backgroundImage: "url('/assets/bg-pattern.png')" }} />
+        <div className="absolute inset-0 bg-cover bg-center opacity-10 pointer-events-none" style={{ backgroundImage: "url('/assets/images/bg-pattern.png')" }} />
         <div className="relative z-10 w-full max-w-[430px] mx-4 bg-white border border-[#C4C4C4] rounded-[16px] p-8 shadow-xl flex flex-col items-center">
           <div className="w-[140px] h-[180px] mb-4 flex items-center justify-center">
-            <img src="/assets/logo.png" alt="Dapur Ladziz" className="max-h-full object-contain" onError={(e) => { e.target.src = 'https://placehold.co/140x180/830908/ffffff?text=Dapur+Laziz'; }} />
+            <img src="/assets/images/logo.png" alt="Dapur Ladziz" className="max-h-full object-contain" onError={(e) => { e.target.src = 'https://placehold.co/140x180/830908/ffffff?text=Dapur+Laziz'; }} />
           </div>
           <h1 className="text-3xl font-semibold text-[#2A1D1F] tracking-wide mb-6">Login</h1>
           <form onSubmit={handleLoginSubmit} className="w-full space-y-4">
@@ -227,7 +227,7 @@ export default function App() {
       <header className="h-20 bg-white border-b border-[#EBEBEB] px-6 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-4">
           <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 text-[#2A1D1F] hover:bg-gray-100 rounded-lg">
-            <img src="/assets/hamburger.svg" alt="Menu" className="w-7 h-7" onError={(e) => { e.target.style.display='none'; }} />
+            <img src="/assets/icons/hamburger.svg" alt="Menu" className="w-7 h-7" onError={(e) => { e.target.style.display='none'; }} />
             <span className="sr-only">Menu</span>
           </button>
           <div>
@@ -238,12 +238,12 @@ export default function App() {
 
         <div className="flex items-center gap-6">
           <div className="hidden sm:flex items-center gap-2 text-sm font-semibold text-[#2A1D1F]">
-            <img src="/assets/calendar.svg" alt="Calendar" className="w-5 h-5" />
+            <img src="/assets/icons/calendar.svg" alt="Calendar" className="w-5 h-5" />
             <span>24 November 2026</span>
           </div>
 
           <div className="flex items-center gap-3">
-            <img src="/assets/avatar.png" alt="Avatar" className="w-10 h-10 rounded-full border border-gray-300 object-cover" />
+            <img src="/assets/images/avatar.png" alt="Avatar" className="w-10 h-10 rounded-full border border-gray-300 object-cover" />
             <div className="hidden md:block text-left">
               <p className="text-sm font-semibold text-[#2A1D1F] leading-tight">{currentUser.name}</p>
               <p className="text-xs text-gray-500">{currentUser.role}</p>
@@ -259,7 +259,7 @@ export default function App() {
         <aside className={`${sidebarOpen ? 'block' : 'hidden lg:flex'} w-64 bg-[#F5F5F5] border-r border-[#C4C4C4] flex-col justify-between py-6 z-30 fixed lg:static inset-y-20 left-0`}>
           <div className="space-y-4 px-3">
             <div className="px-3 flex items-center gap-3 mb-4">
-              <img src="/assets/logo.png" alt="Logo" className="w-9 h-9 object-contain" />
+              <img src="/assets/images/logo.png" alt="Logo" className="w-9 h-9 object-contain" />
               <div>
                 <p className="text-[11px] font-semibold text-gray-400 uppercase">POS System</p>
                 <p className="text-sm font-bold text-[#830908]">Dapur Ladziz</p>
@@ -656,7 +656,7 @@ export default function App() {
                     <p className="text-xs text-gray-600 bg-gray-50 p-2.5 rounded mb-3"><strong>Alasan:</strong> {r.reason}</p>
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold">Harga Paket: <strong className="text-[#830908]">{formatRp(r.price)}</strong></span>
-                      <button onClick={() => { addToCart({ id: Date.now(), name: r.title, price: r.price, stock: 99, image: '/assets/ayam-krispi.png' }); setCurrentView('kasir'); showToast('Bundling ditambahkan ke kasir!'); }} className="btn btn-xs bg-[#830908] text-white">
+                      <button onClick={() => { addToCart({ id: Date.now(), name: r.title, price: r.price, stock: 99, image: '/assets/images/ayam-krispi.png' }); setCurrentView('kasir'); showToast('Bundling ditambahkan ke kasir!'); }} className="btn btn-xs bg-[#830908] text-white">
                         Terapkan ke Kasir
                       </button>
                     </div>

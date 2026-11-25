@@ -22,14 +22,14 @@ apiClient.interceptors.request.use((config) => {
 
 // Mock Initial Data (for offline frontend preview or dev fallback)
 let mockMenus = [
-  { id: 1, name: "Ayam Krispi Hemat", category: "Makanan", price: 20000, stock: 5, sold: 100, image: "/assets/ayam-krispi.png" },
-  { id: 2, name: "Ayam Celup Pedas", category: "Makanan", price: 22000, stock: 7, sold: 85, image: "/assets/ayam-krispi.png" },
-  { id: 3, name: "Ayam Krispi Sedang", category: "Makanan", price: 24000, stock: 11, sold: 65, image: "/assets/menu-card.png" },
-  { id: 4, name: "Ayam Krispi Jumbo", category: "Makanan", price: 28000, stock: 13, sold: 50, image: "/assets/menu-card.png" },
-  { id: 5, name: "Nasi Cokot Geprek", category: "Makanan", price: 15000, stock: 9, sold: 72, image: "/assets/menu-card.png" },
-  { id: 6, name: "Es Teh Manis", category: "Minuman", price: 4000, stock: 45, sold: 130, image: "/assets/menu-card.png" },
-  { id: 7, name: "Es Jeruk Peras", category: "Minuman", price: 6000, stock: 30, sold: 80, image: "/assets/menu-card.png" },
-  { id: 8, name: "Paket 1: Hemat Komplit", category: "Paket", price: 26000, stock: 25, sold: 95, image: "/assets/ayam-krispi.png" },
+  { id: 1, name: "Ayam Krispi Hemat", category: "Makanan", price: 20000, stock: 5, sold: 100, image: "/assets/images/ayam-krispi.png" },
+  { id: 2, name: "Ayam Celup Pedas", category: "Makanan", price: 22000, stock: 7, sold: 85, image: "/assets/images/ayam-krispi.png" },
+  { id: 3, name: "Ayam Krispi Sedang", category: "Makanan", price: 24000, stock: 11, sold: 65, image: "/assets/images/menu-card.png" },
+  { id: 4, name: "Ayam Krispi Jumbo", category: "Makanan", price: 28000, stock: 13, sold: 50, image: "/assets/images/menu-card.png" },
+  { id: 5, name: "Nasi Cokot Geprek", category: "Makanan", price: 15000, stock: 9, sold: 72, image: "/assets/images/menu-card.png" },
+  { id: 6, name: "Es Teh Manis", category: "Minuman", price: 4000, stock: 45, sold: 130, image: "/assets/images/menu-card.png" },
+  { id: 7, name: "Es Jeruk Peras", category: "Minuman", price: 6000, stock: 30, sold: 80, image: "/assets/images/menu-card.png" },
+  { id: 8, name: "Paket 1: Hemat Komplit", category: "Paket", price: 26000, stock: 25, sold: 95, image: "/assets/images/ayam-krispi.png" },
 ];
 
 let mockTransactions = [
