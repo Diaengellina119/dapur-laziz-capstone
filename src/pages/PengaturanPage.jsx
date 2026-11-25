@@ -24,6 +24,10 @@ export default function PengaturanPage({
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Semua');
 
+  // Employee Edit Photo state
+  const [editingEmpPhotoId, setEditingEmpPhotoId] = useState(null);
+  const [tempEmpPhoto, setTempEmpPhoto] = useState('/assets/images/user-avatar.png');
+
   const filteredMenus = menus.filter((m) => {
     const matchCat = categoryFilter === 'Semua' || m.category === categoryFilter;
     const matchSearch = m.name.toLowerCase().includes(searchTerm.toLowerCase());
@@ -31,11 +35,14 @@ export default function PengaturanPage({
   });
 
   return (
-    <div
-      className="p-4 lg:p-6 w-full min-h-screen font-poppins relative bg-cover bg-center"
-      style={{ backgroundImage: "url('/assets/images/bg-pattern.png')" }}
-    >
-      <div className="space-y-6">
+    <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
+      {/* Background pattern at 12% opacity (10-15%) */}
+      <div
+        className="absolute inset-0 bg-repeat pointer-events-none opacity-[0.12] z-0"
+        style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
+      />
+
+      <div className="relative z-10 space-y-6">
         {/* Top Header & Tab Pills (Wireframe 9 & Screen 8) */}
         <div>
           <h2 className="text-xl font-bold text-gray-900 tracking-tight">Pengaturan Sistem &amp; Kedai</h2>
@@ -409,28 +416,45 @@ export default function PengaturanPage({
           </div>
         )}
 
-        {/* ================= TAB 3: AKUN & KARYAWAN (WIREFRAME 9 & SCREEN 8) ================= */}
+        {/* ================= TAB 3: AKUN & KARYAWAN (FITUR EDIT FOTO KARYAWAN) ================= */}
         {settingsTab === 'karyawan' && (
           <div className="space-y-6">
             <div className="flex flex-col xl:flex-row items-start gap-6 w-full">
-              {/* Left Side: Table of Employees */}
+              {/* Left Side: Table of Employees with Avatar & Photo Edit Button */}
               <div className="flex-1 min-w-0 w-full bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-3">
-                <h3 className="text-base font-bold text-gray-800">Manajemen Akun Pengguna &amp; Karyawan</h3>
+                <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
+                  <h3 className="text-base font-bold text-gray-800">Manajemen Akun Pengguna &amp; Karyawan</h3>
+                  <span className="text-xs text-gray-500 font-medium">{employees.length} Karyawan</span>
+                </div>
+
                 <div className="overflow-x-auto rounded-xl border border-gray-200">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="bg-gray-100 text-gray-700 font-bold text-left border-b border-gray-200">
-                        <th className="py-2.5 px-3">Nama</th>
+                        <th className="py-2.5 px-3">Foto &amp; Nama</th>
                         <th className="py-2.5 px-3">Username</th>
                         <th className="py-2.5 px-3">Peran</th>
                         <th className="py-2.5 px-3 text-center">Status</th>
                         <th className="py-2.5 px-3 text-center">Login Terakhir</th>
+                        <th className="py-2.5 px-3 text-center">Edit Foto</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 bg-white">
                       {employees.map((emp) => (
-                        <tr key={emp.id} className="hover:bg-gray-50">
-                          <td className="py-2.5 px-3 font-bold text-gray-800">{emp.name}</td>
+                        <tr key={emp.id} className="hover:bg-gray-50 transition">
+                          <td className="py-2.5 px-3 font-bold text-gray-800">
+                            <div className="flex items-center gap-2.5">
+                              <img
+                                src={emp.avatar || '/assets/images/user-avatar.png'}
+                                alt={emp.name}
+                                className="w-8 h-8 rounded-full object-cover border border-amber-200 shrink-0 shadow-xs"
+                                onError={(e) => {
+                                  e.target.src = '/assets/images/user-avatar.png';
+                                }}
+                              />
+                              <span>{emp.name}</span>
+                            </div>
+                          </td>
                           <td className="py-2.5 px-3 font-mono text-gray-600">{emp.username}</td>
                           <td className="py-2.5 px-3 text-gray-600">{emp.role}</td>
                           <td className="py-2.5 px-3 text-center">
@@ -439,11 +463,80 @@ export default function PengaturanPage({
                             </span>
                           </td>
                           <td className="py-2.5 px-3 text-center text-gray-500">{emp.lastLogin}</td>
+                          <td className="py-2.5 px-3 text-center">
+                            <button
+                              onClick={() => {
+                                setEditingEmpPhotoId(emp.id);
+                                setTempEmpPhoto(emp.avatar || '/assets/images/user-avatar.png');
+                              }}
+                              className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#830908] border border-amber-200 rounded text-[11px] font-semibold transition"
+                            >
+                              📷 Ganti Foto
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+
+                {/* Modal / Dialog Edit Foto Karyawan */}
+                {editingEmpPhotoId && (
+                  <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3 mt-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold text-gray-800">
+                        Pilih / Edit Foto Profil Karyawan (ID: {editingEmpPhotoId})
+                      </p>
+                      <button
+                        onClick={() => setEditingEmpPhotoId(null)}
+                        className="text-xs text-gray-400 hover:text-gray-600"
+                      >
+                        ✕ Tutup
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <img
+                        src={tempEmpPhoto}
+                        alt="Preview"
+                        className="w-14 h-14 rounded-full object-cover border-2 border-[#830908] shadow-sm shrink-0"
+                      />
+                      <div className="flex-1 space-y-2">
+                        <select
+                          value={tempEmpPhoto}
+                          onChange={(e) => setTempEmpPhoto(e.target.value)}
+                          className="w-full text-xs px-2.5 py-1.5 border border-gray-300 rounded-lg bg-white focus:outline-none"
+                        >
+                          <option value="/assets/images/user-avatar.png">Avatar Standar (Abdullah Zakiy)</option>
+                          <option value="/assets/images/mascot.png">Logo Maskot Dapur Laziz</option>
+                          <option value="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60">Foto Karyawan Wanita 1</option>
+                          <option value="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=60">Foto Karyawan Pria 1</option>
+                        </select>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const emp = employees.find((e) => e.id === editingEmpPhotoId);
+                              if (emp) emp.avatar = tempEmpPhoto;
+                              setEditingEmpPhotoId(null);
+                            }}
+                            className="px-3 py-1 bg-[#830908] text-white text-xs font-bold rounded-lg shadow-xs hover:bg-[#6c0706]"
+                          >
+                            Simpan Foto
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingEmpPhotoId(null)}
+                            className="px-3 py-1 bg-white border border-gray-300 text-gray-700 text-xs rounded-lg hover:bg-gray-50"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Right Side: Form Tambah Karyawan */}
@@ -484,6 +577,19 @@ export default function PengaturanPage({
                       required
                       className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908]"
                     />
+                  </div>
+
+                  <div>
+                    <label className="text-gray-700 block mb-1">Pilihan Foto Profil</label>
+                    <select
+                      value={employeeForm.avatar || '/assets/images/user-avatar.png'}
+                      onChange={(e) => setEmployeeForm({ ...employeeForm, avatar: e.target.value })}
+                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none cursor-pointer"
+                    >
+                      <option value="/assets/images/user-avatar.png">Avatar Standar</option>
+                      <option value="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60">Avatar Staff 1 (Wanita)</option>
+                      <option value="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=60">Avatar Staff 2 (Pria)</option>
+                    </select>
                   </div>
 
                   <div>
@@ -553,7 +659,7 @@ export default function PengaturanPage({
               <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 space-y-1.5">
                 <h4 className="font-bold text-[#830908]">1. Alur Transaksi Kasir (POS)</h4>
                 <p className="text-gray-700 leading-relaxed">
-                  Pilih kategori menu, lalu klik <strong>+ Tambah</strong>. Pesanan muncul di sebelah kanan. Masukkan diskon jika ada, lalu klik <strong>Lanjutkan Pembayaran</strong> untuk konfirmasi pembayaran Tunai atau QRIS.
+                  Pilih kategori menu, lalu klik pada menu untuk menambahkan ke keranjang. Masukkan diskon jika ada, lalu klik <strong>Lanjutkan Pembayaran</strong> untuk konfirmasi pembayaran Tunai atau QRIS.
                 </p>
               </div>
 

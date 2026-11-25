@@ -16,6 +16,9 @@ export default function RekomendasiBundlingPage({
 }) {
   const [isGenerating, setIsGenerating] = useState(false);
 
+  // User requested: "Untuk screen RekomendasiBundlingPage.jsx itu yg ditampilin cukup top 3 aja yap."
+  const top3Recommendations = recommendations.slice(0, 3);
+
   const handleGenerate = () => {
     setIsGenerating(true);
     setTimeout(() => {
@@ -39,11 +42,14 @@ export default function RekomendasiBundlingPage({
   const sortedMenus = [...menus].sort((a, b) => (b.sold || 0) - (a.sold || 0));
 
   return (
-    <div
-      className="p-4 lg:p-6 w-full min-h-screen font-poppins relative bg-cover bg-center"
-      style={{ backgroundImage: "url('/assets/images/bg-pattern.png')" }}
-    >
-      <div className="flex flex-col xl:flex-row items-start gap-6 w-full">
+    <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
+      {/* Background pattern at 12% opacity (10-15%) */}
+      <div
+        className="absolute inset-0 bg-repeat pointer-events-none opacity-[0.12] z-0"
+        style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
+      />
+
+      <div className="relative z-10 flex flex-col xl:flex-row items-start gap-6 w-full">
         {/* Left 2 Cols: AI Controls & Maroon Cards (Gambar 10 Figma) */}
         <div className="flex-1 min-w-0 w-full space-y-6">
           {/* Header & Controls Panel (Gambar 10 Figma) */}
@@ -128,10 +134,13 @@ export default function RekomendasiBundlingPage({
           </div>
 
           {/* Section Title */}
-          <div>
+          <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-gray-800">
               Hasil Rekomendasi Paket Bundling
             </h3>
+            <span className="text-xs font-semibold text-[#830908] bg-red-50 border border-red-100 px-2.5 py-0.5 rounded-full">
+              Top 3 Terpilih
+            </span>
           </div>
 
           {/* Fallback Warning Notice */}
@@ -141,9 +150,9 @@ export default function RekomendasiBundlingPage({
             </div>
           )}
 
-          {/* Bundle Cards: Solid Maroon #830908 Plek Ketiplek Figma (Gambar 10) */}
+          {/* Top 3 Bundle Cards: Solid Maroon #830908 Plek Ketiplek Figma (Gambar 10) */}
           <div className="space-y-3">
-            {recommendations.map((rec, index) => {
+            {top3Recommendations.map((rec, index) => {
               const isTop = index === 0;
               return (
                 <div

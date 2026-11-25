@@ -55,11 +55,14 @@ export default function RekapPenjualanPage({
   ];
 
   return (
-    <div
-      className="p-4 lg:p-6 w-full min-h-screen font-poppins relative bg-cover bg-center"
-      style={{ backgroundImage: "url('/assets/images/bg-pattern.png')" }}
-    >
-      <div className="flex flex-col xl:flex-row items-start gap-6 w-full">
+    <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
+      {/* Background pattern at 12% opacity (10-15%) */}
+      <div
+        className="absolute inset-0 bg-repeat pointer-events-none opacity-[0.12] z-0"
+        style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
+      />
+
+      <div className="relative z-10 flex flex-col xl:flex-row items-start gap-6 w-full">
         {/* Left / Main Section */}
         <div className="flex-1 min-w-0 w-full space-y-6">
           {/* Top Filter & Period Bar (Gambar 12 Figma) */}
@@ -225,7 +228,6 @@ export default function RekapPenjualanPage({
 
             {/* Bar Chart Container */}
             <div className="h-44 w-full flex items-end gap-2 sm:gap-4 pt-6 border-b border-l border-gray-200 px-2 relative">
-              {/* Y-axis indicator lines */}
               <div className="absolute top-2 left-0 right-0 border-b border-dashed border-gray-200 pointer-events-none" />
               <div className="absolute top-1/2 left-0 right-0 border-b border-dashed border-gray-200 pointer-events-none" />
 

@@ -17,27 +17,44 @@ export default function KasirPage({
   setPaymentModalOpen,
   formatRp
 }) {
-  const categories = ['Semua', 'Makanan', 'Minuman', 'Paket'];
+  // Categories matching user request: "Semua, Ayam, Nasi Cokot, Minuman, Add On"
+  const categories = ['Semua', 'Ayam', 'Nasi Cokot', 'Minuman', 'Add On'];
 
   const filteredMenus = menus.filter((item) => {
-    const matchCategory = posCategory === 'Semua' || item.category === posCategory;
+    let matchCat = false;
+    if (posCategory === 'Semua') {
+      matchCat = true;
+    } else if (posCategory === 'Ayam') {
+      matchCat = item.name.toLowerCase().includes('ayam') || item.category.toLowerCase() === 'ayam';
+    } else if (posCategory === 'Nasi Cokot') {
+      matchCat = item.name.toLowerCase().includes('nasi') || item.category.toLowerCase().includes('nasi cokot');
+    } else if (posCategory === 'Minuman') {
+      matchCat = item.category.toLowerCase() === 'minuman' || item.name.toLowerCase().includes('es ') || item.name.toLowerCase().includes('teh');
+    } else if (posCategory === 'Add On') {
+      matchCat = item.category.toLowerCase() === 'add on' || item.category.toLowerCase() === 'tambahan' || item.category.toLowerCase() === 'paket' || item.name.toLowerCase().includes('paket');
+    } else {
+      matchCat = item.category.toLowerCase() === posCategory.toLowerCase();
+    }
+
     const matchSearch = item.name.toLowerCase().includes(posSearch.toLowerCase());
-    return matchCategory && matchSearch && item.active !== false;
+    return matchCat && matchSearch && item.active !== false;
   });
 
   return (
-    <div
-      className="p-4 lg:p-6 w-full min-h-screen font-poppins relative bg-cover bg-center"
-      style={{ backgroundImage: "url('/assets/images/bg-pattern.png')" }}
-    >
-      {/* Side-by-side flex container: Pesanan Baru NEVER drops below menu catalog */}
-      <div className="flex flex-col lg:flex-row items-start gap-6 w-full">
+    <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
+      {/* Background pattern at 12% opacity (10-15%) */}
+      <div
+        className="absolute inset-0 bg-repeat pointer-events-none opacity-[0.12] z-0"
+        style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
+      />
+
+      <div className="relative z-10 flex flex-col lg:flex-row items-start gap-6 w-full">
         {/* Left Side: Search Bar, Category Filters & Menu Catalog Grid */}
         <div className="flex-1 min-w-0 w-full">
           {/* Top Search & Filter Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mb-6">
-            {/* Search Input with Internal Search Icon and Proper Spacing */}
-            <div className="relative flex-1 min-w-[220px]">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 mb-6">
+            {/* Search Input */}
+            <div className="relative flex-1 min-w-[200px]">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -65,15 +82,15 @@ export default function KasirPage({
               )}
             </div>
 
-            {/* Category Filter Pills (Semua, Makanan, Minuman, Paket) */}
-            <div className="flex items-center gap-2.5 overflow-x-auto pb-1 sm:pb-0 shrink-0">
+            {/* Category Filter Pills: Semua, Ayam, Nasi Cokot, Minuman, Add On */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 shrink-0">
               {categories.map((cat) => {
                 const isActive = posCategory === cat;
                 return (
                   <button
                     key={cat}
                     onClick={() => setPosCategory(cat)}
-                    className={`px-5 py-2.5 rounded-[10px] text-xs font-semibold transition shadow-xs ${
+                    className={`px-4 py-2.5 rounded-[10px] text-xs font-semibold whitespace-nowrap transition shadow-xs ${
                       isActive
                         ? 'bg-[#830908] text-white shadow-sm'
                         : 'bg-white hover:bg-gray-50 text-gray-800 border border-[#C4C4C4]'
@@ -86,7 +103,7 @@ export default function KasirPage({
             </div>
           </div>
 
-          {/* Menu Catalog Grid: 4 Columns as in Figma */}
+          {/* Menu Catalog Grid: Fixed size cards (215px x 228px per Figma) */}
           {filteredMenus.length === 0 ? (
             <div className="bg-white/90 border border-dashed border-gray-300 rounded-2xl p-12 text-center backdrop-blur-xs">
               <div className="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-3 text-amber-800 text-lg">
@@ -96,57 +113,57 @@ export default function KasirPage({
               <p className="text-gray-400 text-xs mt-1">Coba gunakan kata kunci pencarian atau kategori lain.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredMenus.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-white border border-[#E5E7EB] rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between group"
-                >
-                  {/* Food Image with Stock Badge */}
-                  <div className="relative w-full h-36 bg-gray-50 overflow-hidden">
-                    <img
-                      src={item.image || '/assets/images/ayam-krispi.png'}
-                      alt={item.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                      onError={(e) => {
-                        e.target.src = '/assets/images/ayam-krispi.png';
-                      }}
-                    />
-                    <span className="absolute top-2 right-2 bg-[#830908] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
-                      Stok: {item.stock}
-                    </span>
-                  </div>
+            <div className="flex flex-wrap gap-4 items-start">
+              {filteredMenus.map((item) => {
+                const nameLength = item.name.length;
+                // Auto shrink font size if text is long so everything fits cleanly
+                const titleClass =
+                  nameLength > 24
+                    ? 'text-[10px] leading-tight'
+                    : nameLength > 16
+                    ? 'text-[11px] leading-snug'
+                    : 'text-xs font-semibold leading-normal';
 
-                  {/* Menu Details & Action */}
-                  <div className="p-3.5 flex-1 flex flex-col justify-between">
-                    <div>
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => item.stock > 0 && addToCart(item)}
+                    className={`w-[215px] h-[228px] bg-white border border-[#E5E7EB] rounded-[16px] overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between shrink-0 cursor-pointer select-none group relative ${
+                      item.stock <= 0 ? 'opacity-60 cursor-not-allowed' : 'active:scale-[0.98]'
+                    }`}
+                    title={`Klik untuk menambahkan ${item.name} ke pesanan`}
+                  >
+                    {/* Top Food Image Container (matching Figma 215x228) */}
+                    <div className="relative w-full h-[142px] bg-gray-50 overflow-hidden shrink-0">
+                      <img
+                        src={item.image || '/assets/images/ayam-krispi.png'}
+                        alt={item.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                        onError={(e) => {
+                          e.target.src = '/assets/images/ayam-krispi.png';
+                        }}
+                      />
+                      {/* Stock Badge */}
+                      <span className="absolute top-2 right-2 bg-[#830908] text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow-xs">
+                        Stok: {item.stock}
+                      </span>
+                    </div>
+
+                    {/* Bottom Card Area (Title + Price + Quick Add indicator) */}
+                    <div className="p-2.5 flex-1 flex flex-col justify-center items-center text-center bg-white">
                       <h4
-                        className="text-xs font-bold text-gray-800 line-clamp-1 title"
+                        className={`font-semibold text-gray-800 line-clamp-2 px-1 ${titleClass}`}
                         title={item.name}
                       >
                         {item.name}
                       </h4>
-                      <p className="text-[11px] text-gray-400 mt-0.5">{item.category}</p>
-                      <p className="text-sm font-extrabold text-[#830908] mt-1.5">
+                      <p className="text-sm font-black text-[#830908] mt-1 tracking-tight">
                         {formatRp(item.price)}
                       </p>
                     </div>
-
-                    <button
-                      onClick={() => addToCart(item)}
-                      disabled={item.stock <= 0}
-                      className={`w-full mt-3 py-2 px-3 rounded-[8px] text-xs font-semibold flex items-center justify-center gap-1 transition active:scale-95 ${
-                        item.stock <= 0
-                          ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                          : 'bg-[#830908] hover:bg-[#6c0706] text-white shadow-xs'
-                      }`}
-                    >
-                      <span>+</span>
-                      <span>Tambah</span>
-                    </button>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -184,20 +201,29 @@ export default function KasirPage({
                   {/* Quantity Increment/Decrement Controls */}
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
-                      onClick={() => updateCartQty(item.id, -1)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        updateCartQty(item.id, -1);
+                      }}
                       className="w-6 h-6 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 flex items-center justify-center text-xs font-bold transition"
                     >
                       -
                     </button>
                     <span className="w-6 text-center text-xs font-bold text-gray-800">{item.qty}</span>
                     <button
-                      onClick={() => updateCartQty(item.id, 1)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        updateCartQty(item.id, 1);
+                      }}
                       className="w-6 h-6 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 flex items-center justify-center text-xs font-bold transition"
                     >
                       +
                     </button>
                     <button
-                      onClick={() => removeCartItem(item.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeCartItem(item.id);
+                      }}
                       className="w-6 h-6 rounded-lg text-red-500 hover:bg-red-50 flex items-center justify-center text-xs ml-1 transition"
                       title="Hapus"
                     >

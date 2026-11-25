@@ -7,22 +7,17 @@ export default function PengeluaranPage({ expenses, handleAddExpense, formatRp }
   const [categoryFilter, setCategoryFilter] = useState('Semua');
 
   const totalExpense = expenses.reduce((acc, e) => acc + (e.amount || 0), 0);
-  const estimasiLaba = 25000; // Formula default fallback or computed
-
-  const categories = [
-    'Biaya Bahan Baku',
-    'Kemasan (Box / Plastik / Cup)',
-    'Operasional (Gas / Listrik / Air)',
-    'Peralatan / Inventori Kedai',
-    'Lain-lain'
-  ];
+  const estimasiLaba = 25000;
 
   return (
-    <div
-      className="p-4 lg:p-6 w-full min-h-screen font-poppins relative bg-cover bg-center"
-      style={{ backgroundImage: "url('/assets/images/bg-pattern.png')" }}
-    >
-      <div className="flex flex-col xl:flex-row items-start gap-6 w-full">
+    <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
+      {/* Background pattern at 12% opacity (10-15%) */}
+      <div
+        className="absolute inset-0 bg-repeat pointer-events-none opacity-[0.12] z-0"
+        style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
+      />
+
+      <div className="relative z-10 flex flex-col xl:flex-row items-start gap-6 w-full">
         {/* Left 2 Cols / Main Section */}
         <div className="flex-1 min-w-0 w-full space-y-6">
           {/* Top Period Filter Bar (Screen 13 Figma) */}
