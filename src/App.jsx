@@ -96,6 +96,17 @@ export default function App() {
 
   const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
 
+  // Helper gambar statis bawaan frontend (mengabaikan kolom image database)
+  const getMenuImage = (item) => {
+    const name = (item?.name || '').toLowerCase();
+    const category = (item?.category || '').toLowerCase();
+
+    if (name.includes('ayam') || category === 'paket') {
+      return '/assets/ayam-krispi.png';
+    }
+    return '/assets/menu-card.png';
+  };
+
   // Load Initial Data
   useEffect(() => {
     loadData();
