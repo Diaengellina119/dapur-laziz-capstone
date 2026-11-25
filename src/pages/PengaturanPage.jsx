@@ -1,0 +1,699 @@
+import React, { useState } from 'react';
+
+export default function PengaturanPage({
+  settingsTab,
+  setSettingsTab,
+  menus,
+  menuForm,
+  setMenuForm,
+  handleSaveMenu,
+  handleEditMenuClick,
+  handleDeleteMenu,
+  handleStockAdjust,
+  employees,
+  employeeForm,
+  setEmployeeForm,
+  handleAddEmployee,
+  activityLogs,
+  qrisData,
+  setQrisData,
+  handleUpdateQRIS,
+  formatRp,
+  handleLogout
+}) {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('Semua');
+
+  // Employee Edit Photo state
+  const [editingEmpPhotoId, setEditingEmpPhotoId] = useState(null);
+  const [tempEmpPhoto, setTempEmpPhoto] = useState('/assets/images/user-avatar.png');
+
+  const filteredMenus = menus.filter((m) => {
+    const matchCat = categoryFilter === 'Semua' || m.category === categoryFilter;
+    const matchSearch = m.name.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
+  return (
+    <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
+      {/* Background pattern at 12% opacity (10-15%) */}
+      <div
+        className="absolute inset-0 bg-repeat pointer-events-none opacity-[0.12] z-0"
+        style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
+      />
+
+      <div className="relative z-10 space-y-6">
+        {/* Top Header & Tab Pills (Wireframe 9 & Screen 8) */}
+        <div>
+          <h2 className="text-xl font-bold text-gray-900 tracking-tight">Pengaturan Sistem &amp; Kedai</h2>
+          <p className="text-xs text-gray-500 mt-0.5">
+            Kelola menu &amp; harga, profil QRIS kedai, akun karyawan, dan preferensi aplikasi
+          </p>
+
+          {/* 4 Tab Navigation Pills */}
+          <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-1">
+            {[
+              { id: 'menu', label: 'Kelola Menu & Harga' },
+              { id: 'qris', label: 'Profil Kedai & QRIS' },
+              { id: 'karyawan', label: 'Akun & Karyawan' },
+              { id: 'panduan', label: 'Preferensi & Panduan' },
+            ].map((tab) => {
+              const isActive = settingsTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setSettingsTab(tab.id)}
+                  className={`px-4 py-2 rounded-[8px] text-xs font-bold transition shadow-xs whitespace-nowrap ${
+                    isActive
+                      ? 'bg-[#830908] text-white'
+                      : 'bg-white hover:bg-gray-50 text-gray-700 border border-[#C4C4C4]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ================= TAB 1: KELOLA MENU & HARGA (WIREFRAME 9 & SCREEN 8) ================= */}
+        {settingsTab === 'menu' && (
+          <div className="flex flex-col xl:flex-row items-start gap-6 w-full">
+            {/* Left Main Section: Table Daftar Menu */}
+            <div className="flex-1 min-w-0 w-full bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs">
+              <div className="space-y-4">
+                <h3 className="text-base font-bold text-gray-800">
+                  Daftar Menu &amp; Harga Jual Dapur Laziz
+                </h3>
+
+                {/* Search & Category Filter Row (Wireframe 9) */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <div className="relative flex-1">
+                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Cari nama menu..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908]"
+                    />
+                  </div>
+
+                  <div className="relative shrink-0">
+                    <select
+                      value={categoryFilter}
+                      onChange={(e) => setCategoryFilter(e.target.value)}
+                      className="appearance-none bg-white border border-[#C4C4C4] text-gray-700 text-xs py-2 pl-3 pr-8 rounded-[8px] focus:outline-none cursor-pointer"
+                    >
+                      <option value="Semua">Semua Kategori</option>
+                      <option value="Makanan">Makanan</option>
+                      <option value="Minuman">Minuman</option>
+                      <option value="Paket">Paket</option>
+                    </select>
+                    <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-500">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Table matching Wireframe 9 */}
+                <div className="overflow-x-auto rounded-xl border border-gray-200">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="bg-gray-100 text-gray-700 font-bold text-left border-b border-gray-200">
+                        <th className="py-3 px-4">Nama Menu</th>
+                        <th className="py-3 px-4">Kategori</th>
+                        <th className="py-3 px-4">Harga Jual</th>
+                        <th className="py-3 px-4 text-center">Stok</th>
+                        <th className="py-3 px-4 text-center">Status</th>
+                        <th className="py-3 px-4 text-center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 bg-white">
+                      {filteredMenus.map((item) => (
+                        <tr key={item.id} className="hover:bg-gray-50 transition">
+                          <td className="py-3 px-4 font-bold text-gray-800">
+                            <div className="flex items-center gap-2">
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="w-7 h-7 rounded-md object-cover bg-gray-100 shrink-0"
+                                onError={(e) => { e.target.src = '/assets/images/ayam-krispi.png'; }}
+                              />
+                              <span className="truncate max-w-[140px]">{item.name}</span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-gray-600">{item.category}</td>
+                          <td className="py-3 px-4 font-bold text-gray-900 whitespace-nowrap">
+                            {formatRp(item.price)}
+                          </td>
+                          {/* Stock adjustment +/- directly in table */}
+                          <td className="py-3 px-4 text-center">
+                            <div className="inline-flex items-center gap-1.5 bg-gray-50 px-2 py-0.5 rounded border border-gray-200">
+                              <button
+                                onClick={() => handleStockAdjust(item.id, -1)}
+                                className="w-4 h-4 bg-white rounded text-gray-700 hover:bg-gray-200 text-xs font-bold"
+                              >
+                                -
+                              </button>
+                              <span className="font-bold text-gray-800 w-5 text-center">{item.stock}</span>
+                              <button
+                                onClick={() => handleStockAdjust(item.id, 1)}
+                                className="w-4 h-4 bg-white rounded text-gray-700 hover:bg-gray-200 text-xs font-bold"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <span className="text-gray-700 font-medium">
+                              {item.active !== false ? 'Aktif' : 'Nonaktif'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-center whitespace-nowrap">
+                            <button
+                              onClick={() => handleEditMenuClick(item)}
+                              className="px-3 py-1 border border-gray-300 hover:bg-gray-100 rounded text-gray-700 font-medium text-[11px]"
+                            >
+                              Edit
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Table Pagination (Wireframe 9) */}
+                <div className="flex items-center justify-between text-xs text-gray-500 pt-2">
+                  <span>Menampilkan 1-{Math.min(5, filteredMenus.length)} dari {menus.length} menu</span>
+                  <div className="flex items-center gap-1">
+                    <button className="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50">&lt;</button>
+                    <button className="px-2.5 py-1 bg-gray-100 border border-gray-300 font-bold rounded">1</button>
+                    <button className="px-2.5 py-1 border border-gray-200 rounded hover:bg-gray-50">2</button>
+                    <button className="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50">&gt;</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Side: Tambah / Edit Menu Form & Ringkasan Konfigurasi (Wireframe 9) */}
+            <div className="w-full xl:w-[320px] shrink-0 space-y-4 font-poppins">
+              {/* Form Tambah / Edit Menu */}
+              <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold text-gray-800">
+                    {menuForm.id ? 'Edit Menu' : 'Tambah / Edit Menu'}
+                  </h3>
+                  {menuForm.id && (
+                    <button
+                      onClick={() => setMenuForm({ id: null, name: '', category: 'Makanan', price: '', stock: 10, active: true, image: '/assets/images/ayam-krispi.png' })}
+                      className="text-xs text-gray-400 hover:text-gray-600 underline"
+                    >
+                      Batal
+                    </button>
+                  )}
+                </div>
+
+                <form onSubmit={handleSaveMenu} className="space-y-3">
+                  <div>
+                    <label className="text-xs text-gray-700 block mb-1">Nama Menu</label>
+                    <input
+                      type="text"
+                      value={menuForm.name}
+                      onChange={(e) => setMenuForm({ ...menuForm, name: e.target.value })}
+                      placeholder="Contoh: Ayam Krispi Hemat"
+                      required
+                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs text-gray-700 block mb-1">Kategori</label>
+                    <div className="relative">
+                      <select
+                        value={menuForm.category}
+                        onChange={(e) => setMenuForm({ ...menuForm, category: e.target.value })}
+                        className="w-full appearance-none px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none cursor-pointer pr-8"
+                      >
+                        <option value="Makanan">Makanan</option>
+                        <option value="Minuman">Minuman</option>
+                        <option value="Paket">Paket</option>
+                      </select>
+                      <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-400">
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs text-gray-700 block mb-1">Harga Jual (Rp)</label>
+                    <input
+                      type="number"
+                      value={menuForm.price}
+                      onChange={(e) => setMenuForm({ ...menuForm, price: e.target.value })}
+                      placeholder="0"
+                      required
+                      min="0"
+                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs font-bold text-gray-800 focus:outline-none focus:border-[#830908]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs text-gray-700 block mb-1">Pilihan Gambar</label>
+                    <select
+                      value={menuForm.image}
+                      onChange={(e) => setMenuForm({ ...menuForm, image: e.target.value })}
+                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none cursor-pointer"
+                    >
+                      <option value="/assets/images/ayam-krispi.png">Ayam Krispi (ayam-krispi.png)</option>
+                      <option value="/assets/images/menu-card.png">Menu Card Standard (menu-card.png)</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="checkbox"
+                      id="kasirActive"
+                      checked={menuForm.active}
+                      onChange={(e) => setMenuForm({ ...menuForm, active: e.target.checked })}
+                      className="w-4 h-4 text-[#830908] rounded border-gray-300"
+                    />
+                    <label htmlFor="kasirActive" className="text-xs text-gray-700">
+                      Tampilkan di Kasir (Aktif)
+                    </label>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full mt-2 py-2.5 bg-[#830908] hover:bg-[#6c0706] text-white font-bold text-xs rounded-[8px] shadow-xs transition active:scale-95"
+                  >
+                    Simpan Menu
+                  </button>
+                </form>
+              </div>
+
+              {/* Ringkasan Konfigurasi Lainnya (Wireframe 9) */}
+              <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-3 text-xs">
+                <h4 className="font-bold text-gray-800">Ringkasan Konfigurasi Lainnya</h4>
+
+                <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                  <span className="text-gray-600">Gambar QRIS Kedai: Terpasang</span>
+                  <button
+                    onClick={() => setSettingsTab('qris')}
+                    className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 text-[11px] font-semibold"
+                  >
+                    Ubah
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                  <span className="text-gray-600">Akun &amp; Karyawan: {employees.length} Akun Aktif</span>
+                  <button
+                    onClick={() => setSettingsTab('karyawan')}
+                    className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 text-[11px] font-semibold"
+                  >
+                    Kelola
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between pb-1">
+                  <span className="text-gray-600">Fitur Stok Dasar (Opsional): Aktif</span>
+                  <button
+                    onClick={() => setSettingsTab('menu')}
+                    className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 text-[11px] font-semibold"
+                  >
+                    Atur
+                  </button>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    onClick={handleLogout}
+                    className="w-full py-2 border border-gray-300 hover:bg-gray-50 text-gray-800 rounded-[8px] font-medium text-center block"
+                  >
+                    Keluar (Logout)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB 2: PROFIL KEDAI & QRIS (WIREFRAME 9) ================= */}
+        {settingsTab === 'qris' && (
+          <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-6 max-w-xl mx-auto shadow-xs space-y-5">
+            <h3 className="text-base font-bold text-gray-800 border-b border-gray-100 pb-2">
+              Profil Kedai &amp; Pengaturan QRIS
+            </h3>
+
+            <div className="flex flex-col sm:flex-row items-center gap-5 p-4 bg-gray-50 rounded-xl border border-gray-200">
+              <div className="w-40 h-40 bg-white p-2 rounded-xl shadow-xs border border-gray-200 shrink-0">
+                <img
+                  src={qrisData.imageUrl || 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=DapurLaziz'}
+                  alt="QRIS Barcode"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="space-y-1 text-center sm:text-left text-xs">
+                <p className="font-bold text-gray-800 text-sm">{qrisData.storeName || 'Dapur Laziz'}</p>
+                <p className="text-gray-500 font-mono">NMID: {qrisData.nmid || 'ID1020021500000'}</p>
+                <p className="text-gray-500 text-[11px] pt-1">
+                  Barcode ini otomatis ditampilkan pada layar kasir ketika pelanggan memilih pembayaran non-tunai QRIS.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleUpdateQRIS} className="space-y-3.5 text-xs">
+              <div>
+                <label className="text-gray-700 block mb-1 font-medium">Nama Toko pada QRIS</label>
+                <input
+                  type="text"
+                  value={qrisData.storeName}
+                  onChange={(e) => setQrisData({ ...qrisData, storeName: e.target.value })}
+                  required
+                  className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908]"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-700 block mb-1 font-medium">Nomor NMID</label>
+                <input
+                  type="text"
+                  value={qrisData.nmid}
+                  onChange={(e) => setQrisData({ ...qrisData, nmid: e.target.value })}
+                  required
+                  className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908]"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-700 block mb-1 font-medium">URL Gambar Barcode</label>
+                <input
+                  type="text"
+                  value={qrisData.imageUrl}
+                  onChange={(e) => setQrisData({ ...qrisData, imageUrl: e.target.value })}
+                  required
+                  className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-[#830908] hover:bg-[#6c0706] text-white font-bold rounded-[8px] shadow-xs transition"
+              >
+                Simpan Perubahan QRIS
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* ================= TAB 3: AKUN & KARYAWAN (FITUR EDIT FOTO KARYAWAN) ================= */}
+        {settingsTab === 'karyawan' && (
+          <div className="space-y-6">
+            <div className="flex flex-col xl:flex-row items-start gap-6 w-full">
+              {/* Left Side: Table of Employees with Avatar & Photo Edit Button */}
+              <div className="flex-1 min-w-0 w-full bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-3">
+                <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
+                  <h3 className="text-base font-bold text-gray-800">Manajemen Akun Pengguna &amp; Karyawan</h3>
+                  <span className="text-xs text-gray-500 font-medium">{employees.length} Karyawan</span>
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-gray-200">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="bg-gray-100 text-gray-700 font-bold text-left border-b border-gray-200">
+                        <th className="py-2.5 px-3">Foto &amp; Nama</th>
+                        <th className="py-2.5 px-3">Username</th>
+                        <th className="py-2.5 px-3">Peran</th>
+                        <th className="py-2.5 px-3 text-center">Status</th>
+                        <th className="py-2.5 px-3 text-center">Login Terakhir</th>
+                        <th className="py-2.5 px-3 text-center">Edit Foto</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 bg-white">
+                      {employees.map((emp) => (
+                        <tr key={emp.id} className="hover:bg-gray-50 transition">
+                          <td className="py-2.5 px-3 font-bold text-gray-800">
+                            <div className="flex items-center gap-2.5">
+                              <img
+                                src={emp.avatar || '/assets/images/user-avatar.png'}
+                                alt={emp.name}
+                                className="w-8 h-8 rounded-full object-cover border border-amber-200 shrink-0 shadow-xs"
+                                onError={(e) => {
+                                  e.target.src = '/assets/images/user-avatar.png';
+                                }}
+                              />
+                              <span>{emp.name}</span>
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-gray-600">{emp.username}</td>
+                          <td className="py-2.5 px-3 text-gray-600">{emp.role}</td>
+                          <td className="py-2.5 px-3 text-center">
+                            <span className="bg-green-100 text-green-800 px-2 py-0.5 rounded text-[10px] font-bold">
+                              {emp.status}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 text-center text-gray-500">{emp.lastLogin}</td>
+                          <td className="py-2.5 px-3 text-center">
+                            <button
+                              onClick={() => {
+                                setEditingEmpPhotoId(emp.id);
+                                setTempEmpPhoto(emp.avatar || '/assets/images/user-avatar.png');
+                              }}
+                              className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#830908] border border-amber-200 rounded text-[11px] font-semibold transition"
+                            >
+                              📷 Ganti Foto
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Modal / Dialog Edit Foto Karyawan */}
+                {editingEmpPhotoId && (
+                  <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3 mt-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold text-gray-800">
+                        Pilih / Edit Foto Profil Karyawan (ID: {editingEmpPhotoId})
+                      </p>
+                      <button
+                        onClick={() => setEditingEmpPhotoId(null)}
+                        className="text-xs text-gray-400 hover:text-gray-600"
+                      >
+                        ✕ Tutup
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <img
+                        src={tempEmpPhoto}
+                        alt="Preview"
+                        className="w-14 h-14 rounded-full object-cover border-2 border-[#830908] shadow-sm shrink-0"
+                      />
+                      <div className="flex-1 space-y-2">
+                        <select
+                          value={tempEmpPhoto}
+                          onChange={(e) => setTempEmpPhoto(e.target.value)}
+                          className="w-full text-xs px-2.5 py-1.5 border border-gray-300 rounded-lg bg-white focus:outline-none"
+                        >
+                          <option value="/assets/images/user-avatar.png">Avatar Standar (Abdullah Zakiy)</option>
+                          <option value="/assets/images/mascot.png">Logo Maskot Dapur Laziz</option>
+                          <option value="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60">Foto Karyawan Wanita 1</option>
+                          <option value="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=60">Foto Karyawan Pria 1</option>
+                        </select>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const emp = employees.find((e) => e.id === editingEmpPhotoId);
+                              if (emp) emp.avatar = tempEmpPhoto;
+                              setEditingEmpPhotoId(null);
+                            }}
+                            className="px-3 py-1 bg-[#830908] text-white text-xs font-bold rounded-lg shadow-xs hover:bg-[#6c0706]"
+                          >
+                            Simpan Foto
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingEmpPhotoId(null)}
+                            className="px-3 py-1 bg-white border border-gray-300 text-gray-700 text-xs rounded-lg hover:bg-gray-50"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Right Side: Form Tambah Karyawan */}
+              <div className="w-full xl:w-[320px] shrink-0 bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs font-poppins">
+                <h3 className="text-sm font-bold text-gray-800 mb-3">Tambah Akun Karyawan</h3>
+                <form onSubmit={handleAddEmployee} className="space-y-3 text-xs">
+                  <div>
+                    <label className="text-gray-700 block mb-1">Nama Lengkap</label>
+                    <input
+                      type="text"
+                      value={employeeForm.name}
+                      onChange={(e) => setEmployeeForm({ ...employeeForm, name: e.target.value })}
+                      placeholder="Contoh: Siti Rahma"
+                      required
+                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-gray-700 block mb-1">Username</label>
+                    <input
+                      type="text"
+                      value={employeeForm.username}
+                      onChange={(e) => setEmployeeForm({ ...employeeForm, username: e.target.value })}
+                      placeholder="sitirahma"
+                      required
+                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-gray-700 block mb-1">Kata Sandi</label>
+                    <input
+                      type="password"
+                      value={employeeForm.password}
+                      onChange={(e) => setEmployeeForm({ ...employeeForm, password: e.target.value })}
+                      placeholder="Minimal 6 karakter"
+                      required
+                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-gray-700 block mb-1">Pilihan Foto Profil</label>
+                    <select
+                      value={employeeForm.avatar || '/assets/images/user-avatar.png'}
+                      onChange={(e) => setEmployeeForm({ ...employeeForm, avatar: e.target.value })}
+                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none cursor-pointer"
+                    >
+                      <option value="/assets/images/user-avatar.png">Avatar Standar</option>
+                      <option value="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60">Avatar Staff 1 (Wanita)</option>
+                      <option value="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=60">Avatar Staff 2 (Pria)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-gray-700 block mb-1">Peran Akses</label>
+                    <select
+                      value={employeeForm.role}
+                      onChange={(e) => setEmployeeForm({ ...employeeForm, role: e.target.value })}
+                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none cursor-pointer"
+                    >
+                      <option value="Karyawan / Kasir">Karyawan / Kasir</option>
+                      <option value="Staff Dapur">Staff Dapur</option>
+                      <option value="Admin Sistem">Admin Sistem</option>
+                    </select>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full mt-2 py-2.5 bg-[#830908] hover:bg-[#6c0706] text-white font-bold rounded-[8px] shadow-xs transition"
+                  >
+                    Simpan Akun
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            {/* Log Aktivitas Karyawan (Diminta dalam instruksi user) */}
+            <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-3">
+              <h3 className="text-base font-bold text-gray-800">Log Aktivitas Operasional Karyawan</h3>
+              <div className="overflow-x-auto rounded-xl border border-gray-200">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-gray-100 text-gray-700 font-bold text-left border-b border-gray-200">
+                      <th className="py-2.5 px-3">Waktu</th>
+                      <th className="py-2.5 px-3">Pengguna</th>
+                      <th className="py-2.5 px-3">Aktivitas</th>
+                      <th className="py-2.5 px-3 text-center">Tipe</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 bg-white">
+                    {activityLogs.map((log) => (
+                      <tr key={log.id} className="hover:bg-gray-50">
+                        <td className="py-2 px-3 text-gray-500 font-mono text-[11px] whitespace-nowrap">{log.timestamp}</td>
+                        <td className="py-2 px-3 font-bold text-gray-800">{log.user}</td>
+                        <td className="py-2 px-3 text-gray-700">{log.activity}</td>
+                        <td className="py-2 px-3 text-center">
+                          <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-[10px] font-mono uppercase">
+                            {log.type}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB 4: PREFERENSI & PANDUAN PENGGUNAAN ================= */}
+        {settingsTab === 'panduan' && (
+          <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-6 shadow-xs space-y-5 font-poppins">
+            <h3 className="text-base font-bold text-gray-800 border-b border-gray-100 pb-2">
+              Panduan Penggunaan Website Dapur Laziz
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 space-y-1.5">
+                <h4 className="font-bold text-[#830908]">1. Alur Transaksi Kasir (POS)</h4>
+                <p className="text-gray-700 leading-relaxed">
+                  Pilih kategori menu, lalu klik pada menu untuk menambahkan ke keranjang. Masukkan diskon jika ada, lalu klik <strong>Lanjutkan Pembayaran</strong> untuk konfirmasi pembayaran Tunai atau QRIS.
+                </p>
+              </div>
+
+              <div className="p-4 bg-red-50 rounded-xl border border-red-200 space-y-1.5">
+                <h4 className="font-bold text-[#830908]">2. Rekap Penjualan &amp; Laba</h4>
+                <p className="text-gray-700 leading-relaxed">
+                  Pantau Total Omzet, Total Pengeluaran, dan Estimasi Laba Bersih. Visualisasi metode pembayaran menampilkan diagram lingkaran porsi Tunai vs QRIS.
+                </p>
+              </div>
+
+              <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-1.5">
+                <h4 className="font-bold text-emerald-900">3. Pengeluaran Usaha</h4>
+                <p className="text-gray-700 leading-relaxed">
+                  Catat belanja harian bahan baku kulakan, minyak goreng, dan operasional. Biaya ini langsung mengurangi omzet pada perhitungan laba bersih.
+                </p>
+              </div>
+
+              <div className="p-4 bg-blue-50 rounded-xl border border-blue-200 space-y-1.5">
+                <h4 className="font-bold text-blue-900">4. Analisis Bundling AI</h4>
+                <p className="text-gray-700 leading-relaxed">
+                  Sistem AI menganalisis menu yang sering dibeli bersamaan. Anda dapat langsung mengklik <strong>Terapkan ke Kasir</strong> untuk memasukkan paket bundling ke transaksi.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 text-xs text-gray-700">
+              <h4 className="font-bold text-gray-800 mb-2">Profil Usaha &amp; Pengembang</h4>
+              <p><strong>Nama Usaha:</strong> Ayam Geprek dan Celup Dapur Laziz (Ibu Titin Sofia / Abdulloh Zakiy)</p>
+              <p><strong>Frontend Developer:</strong> Dia Engellina Putri (A26-CS240)</p>
+              <p><strong>Backend Developer:</strong> Stevan Agustin Purba</p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
