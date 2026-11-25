@@ -66,28 +66,29 @@ export default function Sidebar({ currentView, setCurrentView, sidebarOpen, setS
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 bg-black/40 z-40 lg:hidden backdrop-blur-sm transition-opacity"
+          className="fixed inset-0 bg-black/40 z-40 lg:hidden backdrop-blur-xs transition-opacity"
         />
       )}
 
-      {/* Sidebar Panel */}
+      {/* Sidebar Panel: Sticky top-0, h-screen penuh layar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-white border-r border-[#E5E7EB] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static ${
+        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white border-r border-[#E5E7EB] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 h-screen shrink-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {/* Top: Gambar 11 Maroon Brand Header */}
+        {/* Top: Header Merah Mentok ke Paling Atas (top-0) */}
         <div>
-          <div className="bg-[#830908] text-white p-5 rounded-br-3xl shadow-md">
+          <div className="bg-[#830908] text-white p-5 rounded-br-3xl shadow-sm">
             <div className="flex items-center gap-3">
               {/* White rounded card for logo */}
-              <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center p-1.5 shadow-md shrink-0">
+              <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center p-1.5 shadow-sm shrink-0">
                 <img
-                  src="/assets/images/mascot.png"
+                  src="/assets/images/logo.png"
                   alt="Dapur Ladziz"
                   className="w-full h-full object-contain"
                   onError={(e) => {
-                    e.target.src = "/assets/icons/mascot.svg";
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "/assets/images/mascot.png";
                   }}
                 />
               </div>
@@ -115,7 +116,7 @@ export default function Sidebar({ currentView, setCurrentView, sidebarOpen, setS
                   }}
                   className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl font-medium text-sm transition-all duration-150 ${
                     isActive
-                      ? 'bg-[#830908] text-white shadow-md font-semibold'
+                      ? 'bg-[#830908] text-white shadow-xs font-semibold'
                       : 'text-gray-700 hover:bg-gray-100 hover:text-[#830908]'
                   }`}
                 >
@@ -124,7 +125,7 @@ export default function Sidebar({ currentView, setCurrentView, sidebarOpen, setS
                     <span>{item.label}</span>
                   </div>
                   {item.hasBadge && (
-                    <span className="bg-[#E67E22] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
+                    <span className="bg-[#E67E22] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs">
                       AI
                     </span>
                   )}
@@ -135,7 +136,7 @@ export default function Sidebar({ currentView, setCurrentView, sidebarOpen, setS
         </div>
 
         {/* Bottom: Logout Button */}
-        <div className="p-4 border-t border-gray-200">
+        <div className="p-4 border-t border-gray-100">
           <button
             onClick={handleLogout}
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-[#830908] rounded-xl font-semibold text-xs transition border border-red-200"

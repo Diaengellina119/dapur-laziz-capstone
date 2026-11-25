@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   AuthService,
   MenuService,
@@ -150,8 +150,8 @@ export default function App() {
     }
   };
 
-  // Cart operations (Formulas preserved)
-  const addToCart = (item) => {
+  // Cart operations (Formulas preserved, memoized to prevent re-render flickering)
+  const addToCart = useCallback((item) => {
     setCart((prev) => {
       const existing = prev.find((c) => c.id === item.id);
       if (existing) {
@@ -163,7 +163,7 @@ export default function App() {
       }
       return [...prev, { ...item, qty: 1 }];
     });
-  };
+  }, []);
 
   const updateCartQty = (id, delta) => {
     setCart((prev) =>
@@ -327,9 +327,9 @@ export default function App() {
     );
   }
 
-  // Main POS App Layout
+  // Main POS App Layout: Sidebar permanent on the left, Header only across the main content area
   return (
-    <div className="min-h-screen flex flex-col bg-[#F9FAFB] font-poppins text-[#2A1D1F]">
+    <div className="min-h-screen flex bg-[#FAF8F5] font-poppins text-[#2A1D1F] overflow-x-hidden">
       {/* Toast Notification */}
       {toast && (
         <div className="fixed top-20 right-6 z-50">
@@ -347,26 +347,27 @@ export default function App() {
         </div>
       )}
 
-      {/* Header */}
-      <Header
-        currentUser={currentUser}
-        handleLogout={handleLogout}
-        setSidebarOpen={setSidebarOpen}
+      {/* Sidebar: Sticky top-0, h-screen mentok ke tepi paling atas */}
+      <Sidebar
+        currentView={currentView}
+        setCurrentView={setCurrentView}
         sidebarOpen={sidebarOpen}
+        setSidebarOpen={setSidebarOpen}
+        handleLogout={handleLogout}
       />
 
-      <div className="flex flex-1 relative overflow-hidden">
-        {/* Sidebar */}
-        <Sidebar
-          currentView={currentView}
-          setCurrentView={setCurrentView}
-          sidebarOpen={sidebarOpen}
-          setSidebarOpen={setSidebarOpen}
+      {/* Right Column: Contains Header & Main Content Views */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        {/* Header: Hanya membentang di atas area konten utama (sebelah kanan sidebar) */}
+        <Header
+          currentUser={currentUser}
           handleLogout={handleLogout}
+          setSidebarOpen={setSidebarOpen}
+          sidebarOpen={sidebarOpen}
         />
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto min-w-0 bg-[#F9FAFB]">
+        <main className="flex-1 overflow-y-auto min-w-0">
           {currentView === 'kasir' && (
             <KasirPage
               menus={menus}
