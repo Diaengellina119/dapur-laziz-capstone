@@ -10,12 +10,10 @@ import {
   QRISService
 } from './services/api';
 
-// Components
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import PaymentModal from './components/PaymentModal';
 
-// Pages
 import LoginPage from './pages/LoginPage';
 import KasirPage from './pages/KasirPage';
 import RekapPenjualanPage from './pages/RekapPenjualanPage';
@@ -24,15 +22,23 @@ import PengeluaranPage from './pages/PengeluaranPage';
 import RekomendasiBundlingPage from './pages/RekomendasiBundlingPage';
 import PengaturanPage from './pages/PengaturanPage';
 
+const parsePeriodDays = (label) => {
+  const match = String(label || '').match(/\d+/);
+  return match ? Number(match[0]) : 30;
+};
+
+const parseBundleSize = (label) => {
+  const match = String(label || '').match(/\d+/);
+  return match ? Number(match[0]) : 4;
+};
+
 export default function App() {
-  // Session & Navigation State
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [currentUser, setCurrentUser] = useState({ name: 'Abdullah Zakiy', role: 'Karyawan', username: 'zakiy' });
-  const [currentView, setCurrentView] = useState('kasir'); // 'kasir' | 'rekapan' | 'riwayat' | 'pengeluaran' | 'ai-analytics' | 'pengaturan'
+  const [currentView, setCurrentView] = useState('kasir');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Settings State
-  const [settingsTab, setSettingsTab] = useState('menu'); // 'menu' | 'karyawan' | 'qris' | 'panduan'
+  const [settingsTab, setSettingsTab] = useState('menu');
   const [menuForm, setMenuForm] = useState({
     id: null,
     name: '',
@@ -54,7 +60,6 @@ export default function App() {
     imageUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=00020101021126580014ID.LINKAJA.WWW01189360099900000000000215ID10200215000000303UMI51440014ID.CO.QRIS.WWW0215ID10200215000000303UMI5204581253033605802ID5912DAPUR+LAZIZ6009SURABAYA61056023162070703A016304'
   });
 
-  // Data Store
   const [menus, setMenus] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -70,45 +75,55 @@ export default function App() {
   });
   const [recommendations, setRecommendations] = useState([]);
 
-  // POS State
   const [cart, setCart] = useState([]);
   const [posCategory, setPosCategory] = useState('Semua');
   const [posSearch, setPosSearch] = useState('');
   const [discountAmount, setDiscountAmount] = useState(0);
 
-  // AI Controls State (Gambar 10)
   const [aiPeriod, setAiPeriod] = useState('30 Hari Terakhir');
   const [aiBundleSize, setAiBundleSize] = useState('Kombinasi 4 Menu');
   const [aiFallback, setAiFallback] = useState(false);
+  const [aiMeta, setAiMeta] = useState({
+    ai_status: 'fallback',
+    source: 'db-smart-fallback',
+    fallback_reason: ''
+  });
 
-  // Payment Modal State
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('TUNAI');
   const [cashReceived, setCashReceived] = useState('');
 
-  // Toast State
   const [toast, setToast] = useState(null);
 
-  const showToast = (message, type = 'success') => {
+  const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
-  };
+  }, []);
 
   const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
 
-  // Load Initial Data
-  useEffect(() => {
-    loadData();
-  }, []);
+  const handleFetchBundling = useCallback(async (periodLabel = aiPeriod, sizeLabel = aiBundleSize) => {
+    const period = parsePeriodDays(periodLabel);
+    const bundleSize = parseBundleSize(sizeLabel);
+    const res = await RecommendationService.getBundling(period, bundleSize);
+    setRecommendations(res?.recommendations || []);
+    setAiFallback(res?.ai_status === 'fallback');
+    setAiMeta({
+      ai_status: res?.ai_status || 'fallback',
+      source: res?.source || 'db-smart-fallback',
+      fallback_reason: res?.fallback_reason || ''
+    });
+    return res;
+  }, [aiPeriod, aiBundleSize]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const [m, t, e, s, r, emps, logs, qris] = await Promise.all([
         MenuService.getMenus(),
         TransactionService.getTransactions(),
         ExpenseService.getExpenses(),
         ReportService.getSummary('hari'),
-        RecommendationService.getBundling(30),
+        RecommendationService.getBundling(parsePeriodDays(aiPeriod), parseBundleSize(aiBundleSize)),
         EmployeeService.getEmployees(),
         EmployeeService.getActivityLogs(),
         QRISService.getQRIS()
@@ -117,26 +132,39 @@ export default function App() {
       setTransactions(t || []);
       setExpenses(e || []);
       setSummary(s || {});
-      setRecommendations(r.recommendations || []);
+      setRecommendations(r?.recommendations || []);
+      setAiFallback(r?.ai_status === 'fallback');
+      setAiMeta({
+        ai_status: r?.ai_status || 'fallback',
+        source: r?.source || 'db-smart-fallback',
+        fallback_reason: r?.fallback_reason || ''
+      });
       setEmployees(emps || []);
       setActivityLogs(logs || []);
       if (qris) setQrisData(qris);
     } catch (err) {
       console.error("Error loading data:", err);
     }
-  };
+  }, [aiPeriod, aiBundleSize]);
 
-  // Login handler
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     const u = e.target.username.value;
     const p = e.target.password.value;
     try {
       const res = await AuthService.login(u, p);
+      if (res?.token) {
+        localStorage.setItem('dapur_laziz_token', res.token);
+      }
       setIsLoggedIn(true);
       setCurrentUser(res.user_profile);
       showToast(`Selamat datang ${res.user_profile.name}!`, 'success');
       setCurrentView('kasir');
+      await loadData();
     } catch {
       showToast('Login Gagal! Silakan gunakan akun demo atau hubungi Admin.', 'error');
     }
@@ -145,12 +173,12 @@ export default function App() {
   const handleLogout = () => {
     if (window.confirm('Keluar dari aplikasi kasir Dapur Laziz?')) {
       AuthService.logout();
+      localStorage.removeItem('dapur_laziz_token');
       setIsLoggedIn(false);
       showToast('Anda telah logout.', 'info');
     }
   };
 
-  // Cart operations (Formulas preserved, memoized to prevent re-render flickering)
   const addToCart = useCallback((item) => {
     setCart((prev) => {
       const existing = prev.find((c) => c.id === item.id);
@@ -163,7 +191,7 @@ export default function App() {
       }
       return [...prev, { ...item, qty: 1 }];
     });
-  }, []);
+  }, [showToast]);
 
   const updateCartQty = (id, delta) => {
     setCart((prev) =>
@@ -183,12 +211,10 @@ export default function App() {
     setCart((prev) => prev.filter((c) => c.id !== id));
   };
 
-  // Formulas strictly retained as required
   const subtotal = cart.reduce((acc, c) => acc + (c.price * c.qty), 0);
   const totalTransaksi = Math.max(0, subtotal - discountAmount);
   const kembalian = (parseFloat(cashReceived) || 0) - totalTransaksi;
 
-  // Checkout & Save Transaction
   const handleConfirmPayment = async () => {
     if (paymentMethod === 'TUNAI' && (parseFloat(cashReceived) || 0) < totalTransaksi) {
       alert('Transaksi Ditolak! Uang yang diterima kurang dari total transaksi.');
@@ -215,7 +241,6 @@ export default function App() {
     }
   };
 
-  // Menu Management Handlers
   const handleSaveMenu = async (e) => {
     e.preventDefault();
     try {
@@ -223,8 +248,8 @@ export default function App() {
         id: menuForm.id,
         name: menuForm.name,
         category: menuForm.category,
-        price: parseInt(menuForm.price) || 0,
-        stock: parseInt(menuForm.stock) || 0,
+        price: parseInt(menuForm.price, 10) || 0,
+        stock: parseInt(menuForm.stock, 10) || 0,
         active: menuForm.active,
         image: menuForm.image
       });
@@ -270,7 +295,6 @@ export default function App() {
     await loadData();
   };
 
-  // Employee Management Handlers
   const handleAddEmployee = async (e) => {
     e.preventDefault();
     if (!employeeForm.username || !employeeForm.password || !employeeForm.name) {
@@ -283,7 +307,6 @@ export default function App() {
     await loadData();
   };
 
-  // QRIS Handlers
   const handleUpdateQRIS = async (e) => {
     e.preventDefault();
     await QRISService.updateQRIS(qrisData);
@@ -291,7 +314,6 @@ export default function App() {
     await loadData();
   };
 
-  // Expense Handlers
   const handleAddExpense = async (e) => {
     e.preventDefault();
     const f = e.target;
@@ -311,7 +333,6 @@ export default function App() {
     }
   };
 
-  // If Not Logged In, Render Modular LoginPage
   if (!isLoggedIn) {
     return (
       <>
@@ -327,10 +348,8 @@ export default function App() {
     );
   }
 
-  // Main POS App Layout: Sidebar permanent on the left, Header only across the main content area
   return (
     <div className="min-h-screen flex bg-[#FAF8F5] font-poppins text-[#2A1D1F] overflow-x-hidden">
-      {/* Toast Notification */}
       {toast && (
         <div className="fixed top-20 right-6 z-50">
           <div className={`px-4 py-2.5 rounded-xl shadow-xl text-white text-xs font-semibold flex items-center gap-2 ${
@@ -347,7 +366,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Sidebar: Sticky top-0, h-screen mentok ke tepi paling atas */}
       <Sidebar
         currentView={currentView}
         setCurrentView={setCurrentView}
@@ -356,9 +374,7 @@ export default function App() {
         handleLogout={handleLogout}
       />
 
-      {/* Right Column: Contains Header & Main Content Views */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        {/* Header: Hanya membentang di atas area konten utama (sebelah kanan sidebar) */}
         <Header
           currentUser={currentUser}
           handleLogout={handleLogout}
@@ -366,7 +382,6 @@ export default function App() {
           sidebarOpen={sidebarOpen}
         />
 
-        {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto min-w-0">
           {currentView === 'kasir' && (
             <KasirPage
@@ -423,6 +438,8 @@ export default function App() {
               setAiBundleSize={setAiBundleSize}
               aiFallback={aiFallback}
               setAiFallback={setAiFallback}
+              aiMeta={aiMeta}
+              onGenerateBundling={handleFetchBundling}
               menus={menus}
               addToCart={addToCart}
               formatRp={formatRp}
@@ -457,7 +474,6 @@ export default function App() {
         </main>
       </div>
 
-      {/* Payment Modal */}
       <PaymentModal
         paymentModalOpen={paymentModalOpen}
         setPaymentModalOpen={setPaymentModalOpen}

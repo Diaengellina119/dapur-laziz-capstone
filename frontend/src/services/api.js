@@ -1,7 +1,6 @@
 import axios from 'axios';
 
-// Base API configuration
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api/v1';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -11,7 +10,6 @@ const apiClient = axios.create({
   timeout: 5000,
 });
 
-// Attach JWT token to requests if available
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('dapur_laziz_token');
   if (token) {
@@ -20,7 +18,6 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// Mock Initial Data (for offline frontend preview or dev fallback)
 let mockMenus = [
   { id: 1, name: "Ayam Krispi Hemat", category: "Makanan", price: 20000, stock: 5, sold: 100, active: true, image: "/assets/images/ayam-krispi.png" },
   { id: 2, name: "Ayam Celup Pedas", category: "Makanan", price: 22000, stock: 7, sold: 85, active: true, image: "/assets/images/ayam-krispi.png" },
@@ -71,9 +68,11 @@ export const AuthService = {
   login: async (username, password) => {
     try {
       const response = await apiClient.post('/auth/login', { username, password });
+      if (response.data?.token) {
+        localStorage.setItem('dapur_laziz_token', response.data.token);
+      }
       return response.data;
     } catch {
-      // Mock Fallback
       const found = mockEmployees.find(e => e.username === username);
       if (found && (password === 'dapurlaziz123' || password === 'admin123' || password === '123456')) {
         const token = 'mock_jwt_token_dia_stevan_a26';
@@ -114,10 +113,8 @@ export const MenuService = {
       return response.data;
     } catch {
       if (menu.id) {
-        // Edit existing
         mockMenus = mockMenus.map(m => m.id === menu.id ? { ...m, ...menu } : m);
       } else {
-        // Create new
         const newId = Math.max(...mockMenus.map(m => m.id), 0) + 1;
         const newMenu = {
           ...menu,
@@ -199,7 +196,6 @@ export const TransactionService = {
       const response = await apiClient.post('/transactions', transactionData);
       return response.data;
     } catch {
-      // Rumus Baku Perhitungan
       const newTrx = {
         id: `TRX-${String(mockTransactions.length + 1).padStart(3, '0')}`,
         date: new Date().toLocaleString('id-ID'),
@@ -267,7 +263,7 @@ export const ReportService = {
     } catch {
       const totalOmzet = mockTransactions.reduce((acc, t) => acc + t.total, 0);
       const totalBiaya = mockExpenses.reduce((acc, e) => acc + e.amount, 0);
-      const estimasiLaba = totalOmzet - totalBiaya; // Rumus: Estimasi Laba = Total Omzet - Total Biaya
+      const estimasiLaba = totalOmzet - totalBiaya;
       return {
         type,
         total_omzet: totalOmzet,
@@ -282,13 +278,19 @@ export const ReportService = {
 };
 
 export const RecommendationService = {
-  getBundling: async (period = 30) => {
+  getBundling: async (period = 30, bundleSize = 4) => {
     try {
-      const response = await apiClient.get('/recommendations/bundling', { params: { period } });
+      const response = await apiClient.get('/recommendations/bundling', {
+        params: { period, bundle_size: bundleSize },
+      });
       return response.data;
     } catch {
       return {
-        ai_status: 'success',
+        ai_status: 'fallback',
+        source: 'client-fallback',
+        fallback_reason: 'BACKEND_UNREACHABLE',
+        period,
+        bundle_size: bundleSize,
         recommendations: [
           {
             id: 1,
@@ -312,22 +314,6 @@ export const RecommendationService = {
             reason: "Nasi Cokot merupakan menu praktis favorit pelanggan jam makan siang, sering dibeli berpasangan dengan Es Jeruk segar",
             price: 19000,
             badge: "Paket Cepat Praktis",
-            isTop: false
-          },
-          {
-            id: 4,
-            title: "Paket 4: Ayam Krispi Jumbo + Es Teh Manis",
-            reason: "Pilihan porsi kenyang dengan minuman manis segar, sangat diminati oleh pelanggan pekerja kantor",
-            price: 30000,
-            badge: "Kombinasi 2 Menu",
-            isTop: false
-          },
-          {
-            id: 5,
-            title: "Paket 5: Ayam Krispi Sedang + Es Jeruk Peras",
-            reason: "Kombinasi pas untuk porsi standar dengan jus jeruk kaya vitamin C",
-            price: 28000,
-            badge: "Kombinasi 2 Menu",
             isTop: false
           }
         ]

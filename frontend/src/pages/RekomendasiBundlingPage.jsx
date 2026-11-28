@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 
 export default function RekomendasiBundlingPage({
-  recommendations,
+  recommendations = [],
   aiPeriod,
   setAiPeriod,
   aiBundleSize,
   setAiBundleSize,
   aiFallback,
   setAiFallback,
-  menus,
+  aiMeta = {},
+  onGenerateBundling,
+  menus = [],
   addToCart,
   formatRp,
   setCurrentView,
@@ -16,15 +18,23 @@ export default function RekomendasiBundlingPage({
 }) {
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // User requested: "Untuk screen RekomendasiBundlingPage.jsx itu yg ditampilin cukup top 3 aja yap."
   const top3Recommendations = recommendations.slice(0, 3);
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     setIsGenerating(true);
-    setTimeout(() => {
+    try {
+      const res = await onGenerateBundling?.(aiPeriod, aiBundleSize);
+      if (res?.ai_status === 'fallback') {
+        showToast('Layanan AI tidak aktif, menampilkan rekomendasi cadangan.', 'warning');
+      } else {
+        showToast('Analisis Bundling AI berhasil dimuat ulang!', 'success');
+      }
+    } catch (err) {
+      console.error('Gagal memuat rekomendasi bundling:', err);
+      showToast('Gagal memuat rekomendasi bundling.', 'error');
+    } finally {
       setIsGenerating(false);
-      showToast('Analisis Bundling AI berhasil dimuat ulang!', 'success');
-    }, 600);
+    }
   };
 
   const handleApplyToPOS = (rec) => {
@@ -43,24 +53,27 @@ export default function RekomendasiBundlingPage({
 
   return (
     <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
-      {/* Background pattern at 12% opacity (10-15%) */}
       <div
         className="absolute inset-0 bg-repeat pointer-events-none opacity-[0.12] z-0"
         style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
       />
 
       <div className="relative z-10 flex flex-col xl:flex-row items-start gap-6 w-full">
-        {/* Left 2 Cols: AI Controls & Maroon Cards (Gambar 10 Figma) */}
+        {/* Left: AI Controls & Bundling Cards */}
         <div className="flex-1 min-w-0 w-full space-y-6">
-          {/* Header & Controls Panel (Gambar 10 Figma) */}
           <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-4">
-            <h2 className="text-base sm:text-lg font-bold text-gray-800">
-              Pengaturan Analisis Bundling Berbasis AI
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-gray-800">
+                Pengaturan Analisis Bundling Berbasis AI
+              </h2>
+              {aiMeta?.source && (
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 border border-gray-200">
+                  Sumber: {aiMeta.source}
+                </span>
+              )}
+            </div>
 
-            {/* Filter Dropdowns with proper padding so chevron is not cramped (Gambar 10 Figma) */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 pt-1">
-              {/* Dropdown 1: Periode Data Penjualan */}
               <div className="flex-1">
                 <label className="text-xs font-semibold text-gray-700 block mb-1">
                   Periode Data Penjualan
@@ -75,7 +88,6 @@ export default function RekomendasiBundlingPage({
                     <option value="60 Hari Terakhir" className="bg-white text-gray-800">60 Hari Terakhir</option>
                     <option value="90 Hari Terakhir" className="bg-white text-gray-800">90 Hari Terakhir</option>
                   </select>
-                  {/* Custom Chevron with proper right spacing (Gambar 10) */}
                   <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-white">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
@@ -84,7 +96,6 @@ export default function RekomendasiBundlingPage({
                 </div>
               </div>
 
-              {/* Dropdown 2: Ukuran Paket */}
               <div className="flex-1">
                 <label className="text-xs font-semibold text-gray-700 block mb-1">
                   Ukuran Paket
@@ -99,7 +110,6 @@ export default function RekomendasiBundlingPage({
                     <option value="Kombinasi 3 Menu" className="bg-white text-gray-800">Kombinasi 3 Menu</option>
                     <option value="Kombinasi 4 Menu" className="bg-white text-gray-800">Kombinasi 4 Menu</option>
                   </select>
-                  {/* Custom Chevron with proper right spacing (Gambar 10) */}
                   <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-white">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
@@ -108,17 +118,16 @@ export default function RekomendasiBundlingPage({
                 </div>
               </div>
 
-              {/* Orange Action Button: Buat Bundling (Gambar 10) */}
               <button
+                type="button"
                 onClick={handleGenerate}
                 disabled={isGenerating}
-                className="py-2.5 px-7 bg-[#E67E22] hover:bg-[#d35400] text-white font-bold text-xs rounded-[8px] shadow-xs transition active:scale-95 shrink-0"
+                className="py-2.5 px-7 bg-[#E67E22] hover:bg-[#d35400] disabled:opacity-60 text-white font-bold text-xs rounded-[8px] shadow-xs transition active:scale-95 shrink-0"
               >
                 {isGenerating ? 'Menganalisis...' : 'Buat Bundling'}
               </button>
             </div>
 
-            {/* AI Fallback Simulator Switch */}
             <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-xs text-gray-500">
               <span>Simulasi Fallback UI (Jika Server AI offline):</span>
               <label className="relative inline-flex items-center cursor-pointer">
@@ -133,7 +142,6 @@ export default function RekomendasiBundlingPage({
             </div>
           </div>
 
-          {/* Section Title */}
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-gray-800">
               Hasil Rekomendasi Paket Bundling
@@ -143,14 +151,15 @@ export default function RekomendasiBundlingPage({
             </span>
           </div>
 
-          {/* Fallback Warning Notice */}
           {aiFallback && (
             <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs flex items-center gap-2">
-              <span>⚠️ Mode Fallback Aktif: Menampilkan rule-based bundling standar kedai.</span>
+              <span>
+                Mode Fallback Aktif: Menampilkan rekomendasi cadangan kedai
+                {aiMeta?.fallback_reason ? ` (${aiMeta.fallback_reason})` : ''}.
+              </span>
             </div>
           )}
 
-          {/* Top 3 Bundle Cards: Solid Maroon #830908 Plek Ketiplek Figma (Gambar 10) */}
           <div className="space-y-3">
             {top3Recommendations.map((rec, index) => {
               const isTop = index === 0;
@@ -159,12 +168,10 @@ export default function RekomendasiBundlingPage({
                   key={rec.id}
                   className="bg-[#830908] text-white rounded-[10px] p-4 sm:p-4.5 shadow-xs relative transition hover:shadow-md"
                 >
-                  {/* Card Header & Golden Crown */}
                   <div className="flex items-start justify-between gap-3 mb-1">
                     <h4 className="text-xs sm:text-sm font-bold text-white leading-snug flex-1">
                       {rec.title}
                     </h4>
-
                     {isTop && (
                       <span className="text-amber-300 text-base shrink-0" title="Paket Teratas">
                         👑
@@ -172,12 +179,10 @@ export default function RekomendasiBundlingPage({
                     )}
                   </div>
 
-                  {/* Reason explanation */}
                   <p className="text-[11px] sm:text-xs text-white/95 leading-relaxed font-normal mt-1">
                     <span className="font-bold text-amber-200">Alasan :</span> {rec.reason}
                   </p>
 
-                  {/* Price & Apply to POS Button */}
                   <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/20">
                     <div>
                       <span className="text-[10px] text-white/75 block">Harga Paket</span>
@@ -187,6 +192,7 @@ export default function RekomendasiBundlingPage({
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => handleApplyToPOS(rec)}
                       className="bg-white hover:bg-amber-100 text-[#830908] font-bold text-xs px-3.5 py-1.5 rounded-[6px] shadow-xs transition active:scale-95"
                     >
@@ -198,18 +204,19 @@ export default function RekomendasiBundlingPage({
             })}
           </div>
 
-          {/* Bottom Button: Muat Ulang Bundling (Gambar 10 Figma) */}
           <div className="text-center pt-2">
             <button
+              type="button"
               onClick={handleGenerate}
-              className="py-2.5 px-8 bg-[#E67E22] hover:bg-[#d35400] text-white font-bold text-xs rounded-[8px] shadow-xs transition active:scale-95"
+              disabled={isGenerating}
+              className="py-2.5 px-8 bg-[#E67E22] hover:bg-[#d35400] disabled:opacity-60 text-white font-bold text-xs rounded-[8px] shadow-xs transition active:scale-95"
             >
-              Muat Ulang Bundling
+              {isGenerating ? 'Memuat Ulang...' : 'Muat Ulang Bundling'}
             </button>
           </div>
         </div>
 
-        {/* Right Sidebar: Menu Terlaris (Gambar 10 Figma) */}
+        {/* Right Sidebar: Menu Terlaris */}
         <div className="w-full xl:w-[320px] shrink-0 bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-4">
           <h3 className="text-base font-bold text-gray-800">Menu Terlaris</h3>
 
@@ -225,7 +232,8 @@ export default function RekomendasiBundlingPage({
                     alt={item.name}
                     className="w-full h-full object-cover"
                     onError={(e) => {
-                      e.target.src = '/assets/images/ayam-krispi.png';
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = '/assets/images/ayam-krispi.png';
                     }}
                   />
                 </div>
@@ -242,6 +250,7 @@ export default function RekomendasiBundlingPage({
 
           <div className="pt-2">
             <button
+              type="button"
               onClick={() => setCurrentView('riwayat')}
               className="w-full py-2.5 bg-[#F4F4F4] hover:bg-gray-200 text-[#830908] font-bold text-xs rounded-xl transition text-center block"
             >
