@@ -20,6 +20,8 @@ apiClient.interceptors.request.use((config) => {
 
 const MENU_STORAGE_KEY = 'dapur_laziz_menus';
 const TRANSACTION_STORAGE_KEY = 'dapur_laziz_transactions';
+const EMPLOYEE_STORAGE_KEY = 'dapur_laziz_employees';
+const EXPENSE_STORAGE_KEY = 'dapur_laziz_expenses';
 
 let mockMenus = [
   { id: 1, name: "Ayam Krispi Hemat", category: "Ayam", price: 20000, stock: 5, sold: 100, active: true, image: "/assets/images/ayam-krispi.png" },
@@ -40,36 +42,12 @@ let mockTransactions = [
   { id: "TRX-005", date: "24/11/2026 10:50", items: "Es Jeruk Peras x3", total: 18000, category: "Minuman", method: "Cash", status: "Selesai", cashier: "Abdullah Zakiy" },
 ];
 
-const parseStoredList = (key) => {
-  try {
-    return JSON.parse(localStorage.getItem(key) || 'null');
-  } catch {
-    return null;
-  }
-};
-
-const persistMenus = () => {
-  try {
-    localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify(mockMenus));
-  } catch {
-  }
-};
-
-const persistTransactions = () => {
-  try {
-    localStorage.setItem(TRANSACTION_STORAGE_KEY, JSON.stringify(mockTransactions));
-  } catch {
-  }
-};
-
 let mockExpenses = [
   { id: "EXP-01", date: "24/11/2026", title: "Ayam Broiler 5 kg", amount: 125000, category: "Bahan Baku / Kulakan" },
   { id: "EXP-02", date: "24/11/2026", title: "Minyak Goreng 2 Liter", amount: 30000, category: "Bahan Baku / Kulakan" },
   { id: "EXP-03", date: "23/11/2026", title: "Box Kemasan & Plastik", amount: 45000, category: "Kemasan (Box / Plastik / Cup)" },
   { id: "EXP-04", date: "22/11/2026", title: "Refill Gas LPG 3kg", amount: 22000, category: "Operasional (Gas / Listrik / Air)" },
 ];
-
-const EMPLOYEE_STORAGE_KEY = 'dapur_laziz_employees';
 
 let mockEmployees = [
   { id: 1, employeeCode: "KRY-001", username: "zakiy", name: "Abdullah Zakiy", role: "Karyawan / Kasir", status: "Aktif", lastLogin: "25/11/2026 09:30", avatar: "/assets/images/user-avatar.png" },
@@ -91,6 +69,29 @@ let mockQRIS = {
   imageUrl: "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=00020101021126580014ID.LINKAJA.WWW01189360099900000000000215ID10200215000000303UMI51440014ID.CO.QRIS.WWW0215ID10200215000000303UMI5204581253033605802ID5912DAPUR+LAZIZ6009SURABAYA61056023162070703A016304"
 };
 
+const parseStoredList = (key) => {
+  try {
+    return JSON.parse(localStorage.getItem(key) || 'null');
+  } catch {
+    return null;
+  }
+};
+
+const persistList = (key, data) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+  }
+};
+
+const nextEmployeeCode = () => {
+  const max = mockEmployees.reduce((acc, emp) => {
+    const match = String(emp?.employeeCode || '').match(/\d+/);
+    return Math.max(acc, match ? Number(match[0]) : 0);
+  }, 0);
+  return `KRY-${String(max + 1).padStart(3, '0')}`;
+};
+
 export const AuthService = {
   login: async (username, password) => {
     try {
@@ -99,7 +100,10 @@ export const AuthService = {
         localStorage.setItem('dapur_laziz_token', response.data.token);
       }
       return response.data;
-    } catch {
+    } catch (err) {
+      if (err.response?.status === 401) {
+        throw new Error(err.response.data?.message || 'Username atau kata sandi tidak valid.');
+      }
       const found = mockEmployees.find(e => e.username === username);
       if (found && (password === 'dapurlaziz123' || password === 'admin123' || password === '123456')) {
         const token = 'mock_jwt_token_dia_stevan_a26';
@@ -131,7 +135,7 @@ export const MenuService = {
       const response = await apiClient.get('/menus');
       if (Array.isArray(response.data)) {
         mockMenus = response.data;
-        persistMenus();
+        persistList(MENU_STORAGE_KEY, mockMenus);
       }
       return response.data;
     } catch {
@@ -175,121 +179,141 @@ export const MenuService = {
         image: menuData.image || "/assets/images/ayam-krispi.png"
       });
     }
-    persistMenus();
+    persistList(MENU_STORAGE_KEY, mockMenus);
     return { status: 'success' };
   },
   deleteMenu: async (id) => {
     try {
       await apiClient.delete(`/menus/${id}`);
+      return { status: 'success' };
     } catch {
       mockMenus = mockMenus.filter(m => m.id !== id);
-      persistMenus();
+      persistList(MENU_STORAGE_KEY, mockMenus);
       return { status: 'success' };
     }
   },
   updateStock: async (id, delta) => {
-    const item = mockMenus.find(m => m.id === id);
-    if (item) {
-      item.stock = Math.max(0, Number(item.stock || 0) + delta);
-      persistMenus();
+    try {
+      const response = await apiClient.patch(`/menus/${id}/stock`, { delta });
+      return response.data;
+    } catch {
+      const item = mockMenus.find(m => m.id === id);
+      if (item) {
+        item.stock = Math.max(0, Number(item.stock || 0) + delta);
+        persistList(MENU_STORAGE_KEY, mockMenus);
+      }
+      return { status: 'success', newStock: item ? item.stock : 0 };
     }
-    return { status: 'success', newStock: item ? item.stock : 0 };
   }
-};
-
-const parseStoredEmployees = () => {
-  try {
-    return JSON.parse(localStorage.getItem(EMPLOYEE_STORAGE_KEY) || 'null');
-  } catch {
-    return null;
-  }
-};
-
-const persistEmployees = () => {
-  try {
-    localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(mockEmployees));
-  } catch {
-  }
-};
-
-const nextEmployeeCode = () => {
-  const max = mockEmployees.reduce((acc, emp) => {
-    const match = String(emp?.employeeCode || '').match(/\d+/);
-    return Math.max(acc, match ? Number(match[0]) : 0);
-  }, 0);
-  return `KRY-${String(max + 1).padStart(3, '0')}`;
 };
 
 export const EmployeeService = {
   getEmployees: async () => {
-    const stored = parseStoredEmployees();
-    if (Array.isArray(stored) && stored.length) {
-      mockEmployees = stored.map((emp, index) => ({
-        ...emp,
-        employeeCode: emp?.employeeCode || `KRY-${String(index + 1).padStart(3, '0')}`,
-        avatar: emp?.avatar || "/assets/images/user-avatar.png"
-      }));
+    try {
+      const response = await apiClient.get('/employees');
+      if (Array.isArray(response.data)) {
+        mockEmployees = response.data;
+        persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      }
+      return response.data;
+    } catch {
+      const stored = parseStoredList(EMPLOYEE_STORAGE_KEY);
+      if (Array.isArray(stored) && stored.length) {
+        mockEmployees = stored.map((emp, index) => ({
+          ...emp,
+          employeeCode: emp?.employeeCode || `KRY-${String(index + 1).padStart(3, '0')}`,
+          avatar: emp?.avatar || "/assets/images/user-avatar.png"
+        }));
+      }
+      return [...mockEmployees];
     }
-    return [...mockEmployees];
   },
-  addEmployee: async ({ username, name, role }) => {
-    const newEmp = {
-      id: Date.now(),
+  addEmployee: async ({ username, password, name, role }) => {
+    const payload = {
       employeeCode: nextEmployeeCode(),
       username,
+      password,
       name,
-      role: role || "Karyawan / Kasir",
-      status: "Aktif",
-      lastLogin: "Baru dibuat",
-      avatar: "/assets/images/user-avatar.png"
+      role: role || "Karyawan / Kasir"
     };
-    mockEmployees.push(newEmp);
-    persistEmployees();
-    mockActivityLogs.unshift({
-      id: Date.now(),
-      timestamp: new Date().toLocaleString('id-ID'),
-      user: "Ibu Titin Sofia",
-      activity: `Menambahkan karyawan baru: ${name} (${username})`,
-      type: 'employee'
-    });
-    return { status: 'success', employee: newEmp };
+    try {
+      const response = await apiClient.post('/employees', payload);
+      return response.data;
+    } catch {
+      const newEmp = {
+        id: Date.now(),
+        employeeCode: payload.employeeCode,
+        username: payload.username,
+        name: payload.name,
+        role: payload.role,
+        status: "Aktif",
+        lastLogin: "Baru dibuat",
+        avatar: "/assets/images/user-avatar.png"
+      };
+      mockEmployees.push(newEmp);
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      mockActivityLogs.unshift({
+        id: Date.now(),
+        timestamp: new Date().toLocaleString('id-ID'),
+        user: "Ibu Titin Sofia",
+        activity: `Menambahkan karyawan baru: ${name} (${username})`,
+        type: 'employee'
+      });
+      return { status: 'success', employee: newEmp };
+    }
   },
   updateEmployeePhoto: async (id, avatar, imageFile) => {
     const emp = mockEmployees.find((e) => e.id === id);
     if (!emp) return null;
-    emp.avatar = avatar || "/assets/images/user-avatar.png";
-    persistEmployees();
     if (imageFile) {
       const formData = new FormData();
       formData.append('employee_code', emp.employeeCode);
       formData.append('image', imageFile);
       const token = localStorage.getItem('dapur_laziz_token');
-      await axios.post(`${API_BASE_URL}/employees/${encodeURIComponent(emp.employeeCode)}/photo`, formData, {
+      const response = await axios.post(`${API_BASE_URL}/employees/${encodeURIComponent(emp.employeeCode)}/photo`, formData, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         timeout: 10000
       }).catch(() => null);
+      if (response?.data) return response.data;
     }
+    emp.avatar = avatar || "/assets/images/user-avatar.png";
+    persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
     return { ...emp };
   },
   getActivityLogs: async () => {
-    return [...mockActivityLogs];
+    try {
+      const response = await apiClient.get('/activity-logs');
+      return response.data;
+    } catch {
+      return [...mockActivityLogs];
+    }
   }
 };
 
 export const QRISService = {
   getQRIS: async () => {
-    return { ...mockQRIS };
+    try {
+      const response = await apiClient.get('/qris');
+      return response.data;
+    } catch {
+      return { ...mockQRIS };
+    }
   },
   updateQRIS: async (newQRIS) => {
-    mockQRIS = { ...mockQRIS, ...newQRIS };
-    mockActivityLogs.unshift({
-      id: Date.now(),
-      timestamp: new Date().toLocaleString('id-ID'),
-      user: "Ibu Titin Sofia",
-      activity: "Memperbarui kode QRIS toko Dapur Laziz",
-      type: 'settings'
-    });
-    return { status: 'success' };
+    try {
+      const response = await apiClient.put('/qris', newQRIS);
+      return response.data;
+    } catch {
+      mockQRIS = { ...mockQRIS, ...newQRIS };
+      mockActivityLogs.unshift({
+        id: Date.now(),
+        timestamp: new Date().toLocaleString('id-ID'),
+        user: "Ibu Titin Sofia",
+        activity: "Memperbarui kode QRIS toko Dapur Laziz",
+        type: 'settings'
+      });
+      return { status: 'success' };
+    }
   }
 };
 
@@ -317,9 +341,9 @@ export const TransactionService = {
         const qty = purchasedQty[menu.id] || 0;
         return qty ? { ...menu, stock: Math.max(0, Number(menu.stock || 0) - qty) } : menu;
       });
-      persistMenus();
+      persistList(MENU_STORAGE_KEY, mockMenus);
       mockTransactions.unshift(newTrx);
-      persistTransactions();
+      persistList(TRANSACTION_STORAGE_KEY, mockTransactions);
       mockActivityLogs.unshift({
         id: Date.now(),
         timestamp: new Date().toLocaleString('id-ID'),
@@ -335,9 +359,18 @@ export const TransactionService = {
     }
   },
   getTransactions: async () => {
-    const stored = parseStoredList(TRANSACTION_STORAGE_KEY);
-    if (Array.isArray(stored) && stored.length) mockTransactions = stored;
-    return [...mockTransactions];
+    try {
+      const response = await apiClient.get('/transactions');
+      if (Array.isArray(response.data)) {
+        mockTransactions = response.data;
+        persistList(TRANSACTION_STORAGE_KEY, mockTransactions);
+      }
+      return response.data;
+    } catch {
+      const stored = parseStoredList(TRANSACTION_STORAGE_KEY);
+      if (Array.isArray(stored) && stored.length) mockTransactions = stored;
+      return [...mockTransactions];
+    }
   }
 };
 
@@ -355,6 +388,7 @@ export const ExpenseService = {
         category: expenseData.kategori
       };
       mockExpenses.unshift(newExp);
+      persistList(EXPENSE_STORAGE_KEY, mockExpenses);
       mockActivityLogs.unshift({
         id: Date.now(),
         timestamp: new Date().toLocaleString('id-ID'),
@@ -366,7 +400,18 @@ export const ExpenseService = {
     }
   },
   getExpenses: async () => {
-    return [...mockExpenses];
+    try {
+      const response = await apiClient.get('/expenses');
+      if (Array.isArray(response.data)) {
+        mockExpenses = response.data;
+        persistList(EXPENSE_STORAGE_KEY, mockExpenses);
+      }
+      return response.data;
+    } catch {
+      const stored = parseStoredList(EXPENSE_STORAGE_KEY);
+      if (Array.isArray(stored) && stored.length) mockExpenses = stored;
+      return [...mockExpenses];
+    }
   }
 };
 
