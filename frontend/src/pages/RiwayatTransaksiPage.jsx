@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import Pagination from '../components/Pagination';
 
 export default function RiwayatTransaksiPage({ transactions, formatRp }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMethod, setFilterMethod] = useState('Semua');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
 
   const filtered = transactions.filter((t) => {
     const matchSearch =
@@ -12,24 +15,31 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
     const matchMethod = filterMethod === 'Semua' || t.method === filterMethod;
     return matchSearch && matchMethod;
   });
+  const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginated = filtered.slice(startIndex, startIndex + itemsPerPage);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [transactions, searchTerm, filterMethod]);
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
 
   return (
     <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
-      {/* Background pattern at 12% opacity (10-15%) */}
       <div
         className="absolute inset-0 bg-repeat pointer-events-none opacity-[0.12] z-0"
         style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
       />
 
       <div className="relative z-10 space-y-6">
-        {/* Header & Title */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold text-gray-800">Riwayat Transaksi Penjualan</h2>
             <p className="text-xs text-gray-500">Daftar rekaman pesanan POS Dapur Laziz</p>
           </div>
 
-          {/* Filter & Search */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
             <div className="relative">
               <svg
@@ -67,7 +77,6 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
           </div>
         </div>
 
-        {/* Transactions Table Card */}
         <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
@@ -83,14 +92,14 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 bg-white">
-                {filtered.length === 0 ? (
+                {paginated.length === 0 ? (
                   <tr>
                     <td colSpan="7" className="text-center py-10 text-gray-400">
                       Tidak ada transaksi ditemukan.
                     </td>
                   </tr>
                 ) : (
-                  filtered.map((t) => (
+                  paginated.map((t) => (
                     <tr key={t.id} className="hover:bg-gray-50 transition">
                       <td className="py-3 px-4 font-mono font-bold text-[#830908]">{t.id}</td>
                       <td className="py-3 px-4 text-gray-600">{t.date}</td>
@@ -120,20 +129,14 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
             </table>
           </div>
 
-          {/* Pagination Bar */}
-          <div className="p-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-            <span>Menampilkan {filtered.length} dari {transactions.length} transaksi</span>
-            <div className="flex items-center gap-1.5">
-              <button className="px-3 py-1 border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50">
-                &lt; Back
-              </button>
-              <button className="px-3 py-1 bg-[#830908] text-white rounded-lg font-bold">1</button>
-              <button className="px-3 py-1 border border-gray-200 rounded-lg hover:bg-gray-50">2</button>
-              <button className="px-3 py-1 border border-gray-200 rounded-lg hover:bg-gray-50">
-                Next &gt;
-              </button>
-            </div>
-          </div>
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            totalItems={filtered.length}
+            itemsPerPage={itemsPerPage}
+            label="transaksi"
+          />
         </div>
       </div>
     </div>

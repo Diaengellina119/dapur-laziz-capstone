@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Pagination from '../components/Pagination';
 import { DEFAULT_MENU_CATEGORY, MENU_CATEGORIES } from '../constants/menuCategories';
 
 export default function PengaturanPage({
@@ -25,10 +26,11 @@ export default function PengaturanPage({
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Semua');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [menuPage, setMenuPage] = useState(1);
+  const [employeePage, setEmployeePage] = useState(1);
+  const [logPage, setLogPage] = useState(1);
   const itemsPerPage = 5;
 
-  // Employee Edit Photo state
   const [editingEmpPhotoId, setEditingEmpPhotoId] = useState(null);
   const [tempEmpPhoto, setTempEmpPhoto] = useState('/assets/images/user-avatar.png');
   const [tempEmpPhotoFile, setTempEmpPhotoFile] = useState(null);
@@ -70,31 +72,49 @@ export default function PengaturanPage({
     const matchSearch = m.name.toLowerCase().includes(searchTerm.toLowerCase());
     return matchCat && matchSearch;
   });
-  const totalPages = Math.max(1, Math.ceil(filteredMenus.length / itemsPerPage));
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedMenus = filteredMenus.slice(startIndex, startIndex + itemsPerPage);
+  const menuTotalPages = Math.max(1, Math.ceil(filteredMenus.length / itemsPerPage));
+  const menuStartIndex = (menuPage - 1) * itemsPerPage;
+  const paginatedMenus = filteredMenus.slice(menuStartIndex, menuStartIndex + itemsPerPage);
+  const employeeTotalPages = Math.max(1, Math.ceil(employees.length / itemsPerPage));
+  const employeeStartIndex = (employeePage - 1) * itemsPerPage;
+  const paginatedEmployees = employees.slice(employeeStartIndex, employeeStartIndex + itemsPerPage);
+  const logTotalPages = Math.max(1, Math.ceil(activityLogs.length / itemsPerPage));
+  const logStartIndex = (logPage - 1) * itemsPerPage;
+  const paginatedLogs = activityLogs.slice(logStartIndex, logStartIndex + itemsPerPage);
 
   useEffect(() => {
-    if (currentPage > totalPages) setCurrentPage(totalPages);
-  }, [currentPage, totalPages]);
+    setMenuPage(1);
+  }, [menus, searchTerm, categoryFilter]);
+  useEffect(() => {
+    setEmployeePage(1);
+  }, [employees]);
+  useEffect(() => {
+    setLogPage(1);
+  }, [activityLogs]);
+  useEffect(() => {
+    if (menuPage > menuTotalPages) setMenuPage(menuTotalPages);
+  }, [menuPage, menuTotalPages]);
+  useEffect(() => {
+    if (employeePage > employeeTotalPages) setEmployeePage(employeeTotalPages);
+  }, [employeePage, employeeTotalPages]);
+  useEffect(() => {
+    if (logPage > logTotalPages) setLogPage(logTotalPages);
+  }, [logPage, logTotalPages]);
 
   return (
     <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
-      {/* Background pattern at 12% opacity (10-15%) */}
       <div
         className="absolute inset-0 bg-repeat pointer-events-none opacity-[0.12] z-0"
         style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
       />
 
       <div className="relative z-10 space-y-6">
-        {/* Top Header & Tab Pills (Wireframe 9 & Screen 8) */}
         <div>
           <h2 className="text-xl font-bold text-gray-900 tracking-tight">Pengaturan Sistem &amp; Kedai</h2>
           <p className="text-xs text-gray-500 mt-0.5">
             Kelola menu &amp; harga, profil QRIS kedai, akun karyawan, dan preferensi aplikasi
           </p>
 
-          {/* 4 Tab Navigation Pills */}
           <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-1">
             {[
               { id: 'menu', label: 'Kelola Menu & Harga' },
@@ -120,17 +140,14 @@ export default function PengaturanPage({
           </div>
         </div>
 
-        {/* ================= TAB 1: KELOLA MENU & HARGA (WIREFRAME 9 & SCREEN 8) ================= */}
         {settingsTab === 'menu' && (
           <div className="flex flex-col xl:flex-row items-start gap-6 w-full">
-            {/* Left Main Section: Table Daftar Menu */}
             <div className="flex-1 min-w-0 w-full bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs">
               <div className="space-y-4">
                 <h3 className="text-base font-bold text-gray-800">
                   Daftar Menu &amp; Harga Jual Dapur Laziz
                 </h3>
 
-                {/* Search & Category Filter Row (Wireframe 9) */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                   <div className="relative flex-1">
                     <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
@@ -144,7 +161,7 @@ export default function PengaturanPage({
                       value={searchTerm}
                       onChange={(e) => {
                         setSearchTerm(e.target.value);
-                        setCurrentPage(1);
+                        setMenuPage(1);
                       }}
                       className="w-full pl-9 pr-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908]"
                     />
@@ -155,7 +172,7 @@ export default function PengaturanPage({
                       value={categoryFilter}
                       onChange={(e) => {
                         setCategoryFilter(e.target.value);
-                        setCurrentPage(1);
+                        setMenuPage(1);
                       }}
                       className="appearance-none bg-white border border-[#C4C4C4] text-gray-700 text-xs py-2 pl-3 pr-8 rounded-[8px] focus:outline-none cursor-pointer"
                     >
@@ -172,7 +189,6 @@ export default function PengaturanPage({
                   </div>
                 </div>
 
-                {/* Table matching Wireframe 9 */}
                 <div className="overflow-x-auto rounded-xl border border-gray-200">
                   <table className="w-full text-xs">
                     <thead>
@@ -203,7 +219,6 @@ export default function PengaturanPage({
                           <td className="py-3 px-4 font-bold text-gray-900 whitespace-nowrap">
                             {formatRp(item.price)}
                           </td>
-                          {/* Stock adjustment +/- directly in table */}
                           <td className="py-3 px-4 text-center">
                             <div className="inline-flex items-center gap-1.5 bg-gray-50 px-2 py-0.5 rounded border border-gray-200">
                               <button
@@ -240,44 +255,18 @@ export default function PengaturanPage({
                   </table>
                 </div>
 
-                {/* Table Pagination (Wireframe 9) */}
-                <div className="flex items-center justify-between text-xs text-gray-500 pt-2">
-                  <span>Menampilkan {filteredMenus.length ? startIndex + 1 : 0}–{Math.min(startIndex + itemsPerPage, filteredMenus.length)} dari {filteredMenus.length} menu</span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                      disabled={currentPage === 1}
-                      className="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      &lt;
-                    </button>
-                    {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
-                      <button
-                        key={page}
-                        onClick={() => setCurrentPage(page)}
-                        className={`px-2.5 py-1 border rounded font-bold ${
-                          currentPage === page
-                            ? 'bg-gray-100 border-gray-300'
-                            : 'border-gray-200 hover:bg-gray-50'
-                        }`}
-                      >
-                        {page}
-                      </button>
-                    ))}
-                    <button
-                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                      disabled={currentPage === totalPages}
-                      className="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      &gt;
-                    </button>
-                  </div>
-                </div>
+                <Pagination
+                  currentPage={menuPage}
+                  totalPages={menuTotalPages}
+                  onPageChange={setMenuPage}
+                  totalItems={filteredMenus.length}
+                  itemsPerPage={itemsPerPage}
+                  label="menu"
+                />
               </div>
             </div>
 
             <div className="w-full xl:w-[320px] shrink-0 space-y-4 font-poppins">
-              {/* Form Tambah / Edit Menu */}
               <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-bold text-gray-800">
@@ -424,7 +413,6 @@ export default function PengaturanPage({
           </div>
         )}
 
-        {/* ================= TAB 2: PROFIL KEDAI & QRIS (WIREFRAME 9) ================= */}
         {settingsTab === 'qris' && (
           <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-6 max-w-xl mx-auto shadow-xs space-y-5">
             <h3 className="text-base font-bold text-gray-800 border-b border-gray-100 pb-2">
@@ -492,11 +480,9 @@ export default function PengaturanPage({
           </div>
         )}
 
-        {/* ================= TAB 3: AKUN & KARYAWAN (FITUR EDIT FOTO KARYAWAN) ================= */}
         {settingsTab === 'karyawan' && (
           <div className="space-y-6">
             <div className="flex flex-col xl:flex-row items-start gap-6 w-full">
-              {/* Left Side: Table of Employees with Avatar & Photo Edit Button */}
               <div className="flex-1 min-w-0 w-full bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-3">
                 <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
                   <h3 className="text-base font-bold text-gray-800">Manajemen Akun Pengguna &amp; Karyawan</h3>
@@ -517,7 +503,7 @@ export default function PengaturanPage({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 bg-white">
-                      {employees.map((emp) => (
+                      {paginatedEmployees.map((emp) => (
                         <tr key={emp.id} className="hover:bg-gray-50 transition">
                           <td className="py-2.5 px-3 font-bold text-gray-800">
                             <div className="flex items-center gap-2.5">
@@ -558,8 +544,15 @@ export default function PengaturanPage({
                     </tbody>
                   </table>
                 </div>
+                <Pagination
+                  currentPage={employeePage}
+                  totalPages={employeeTotalPages}
+                  onPageChange={setEmployeePage}
+                  totalItems={employees.length}
+                  itemsPerPage={itemsPerPage}
+                  label="karyawan"
+                />
 
-                {/* Modal / Dialog Edit Foto Karyawan */}
                 {editingEmpPhotoId && (
                   <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3 mt-3">
                     <div className="flex items-center justify-between">
@@ -623,7 +616,6 @@ export default function PengaturanPage({
                 )}
               </div>
 
-              {/* Right Side: Form Tambah Karyawan */}
               <div className="w-full xl:w-[320px] shrink-0 bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs font-poppins">
                 <h3 className="text-sm font-bold text-gray-800 mb-3">Tambah Akun Karyawan</h3>
                 <form onSubmit={handleAddEmployee} className="space-y-3 text-xs">
@@ -704,7 +696,6 @@ export default function PengaturanPage({
               </div>
             </div>
 
-            {/* Log Aktivitas Karyawan (Diminta dalam instruksi user) */}
             <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-3">
               <h3 className="text-base font-bold text-gray-800">Log Aktivitas Operasional Karyawan</h3>
               <div className="overflow-x-auto rounded-xl border border-gray-200">
@@ -718,7 +709,7 @@ export default function PengaturanPage({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 bg-white">
-                    {activityLogs.map((log) => (
+                    {paginatedLogs.map((log) => (
                       <tr key={log.id} className="hover:bg-gray-50">
                         <td className="py-2 px-3 text-gray-500 font-mono text-[11px] whitespace-nowrap">{log.timestamp}</td>
                         <td className="py-2 px-3 font-bold text-gray-800">{log.user}</td>
@@ -733,11 +724,18 @@ export default function PengaturanPage({
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={logPage}
+                totalPages={logTotalPages}
+                onPageChange={setLogPage}
+                totalItems={activityLogs.length}
+                itemsPerPage={itemsPerPage}
+                label="aktivitas"
+              />
             </div>
           </div>
         )}
 
-        {/* ================= TAB 4: PREFERENSI & PANDUAN PENGGUNAAN ================= */}
         {settingsTab === 'panduan' && (
           <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-6 shadow-xs space-y-5 font-poppins">
             <h3 className="text-base font-bold text-gray-800 border-b border-gray-100 pb-2">
