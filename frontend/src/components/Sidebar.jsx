@@ -62,7 +62,6 @@ export default function Sidebar({ currentView, setCurrentView, sidebarOpen, setS
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
@@ -70,17 +69,14 @@ export default function Sidebar({ currentView, setCurrentView, sidebarOpen, setS
         />
       )}
 
-      {/* Sidebar Panel: Sticky top-0, h-screen penuh layar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white border-r border-[#E5E7EB] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 h-screen shrink-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white border-r border-[#E5E7EB] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 h-screen shrink-0 overflow-y-auto ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {/* Top: Header Merah Mentok ke Paling Atas (top-0) */}
         <div>
           <div className="bg-[#830908] text-white p-5 rounded-br-3xl shadow-sm">
             <div className="flex items-center gap-3">
-              {/* White rounded card for logo */}
               <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center p-1.5 shadow-sm shrink-0">
                 <img
                   src="/assets/images/logo.png"
@@ -103,7 +99,6 @@ export default function Sidebar({ currentView, setCurrentView, sidebarOpen, setS
             </div>
           </div>
 
-          {/* Navigation Links */}
           <nav className="p-4 space-y-1.5">
             {navItems.map((item) => {
               const isActive = currentView === item.id;

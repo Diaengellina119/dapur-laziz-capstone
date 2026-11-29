@@ -375,7 +375,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#FAF8F5] font-poppins text-[#2A1D1F] overflow-x-hidden">
+    <div className="flex h-screen overflow-hidden bg-[#FAF8F5] font-poppins text-[#2A1D1F]">
       {toast && (
         <div className="fixed top-20 right-6 z-50">
           <div className={`px-4 py-2.5 rounded-xl shadow-xl text-white text-xs font-semibold flex items-center gap-2 ${
@@ -400,7 +400,7 @@ export default function App() {
         handleLogout={handleLogout}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
         <Header
           currentUser={currentUser}
           handleLogout={handleLogout}
@@ -408,7 +408,7 @@ export default function App() {
           sidebarOpen={sidebarOpen}
         />
 
-        <main className="flex-1 overflow-y-auto min-w-0">
+        <main className="flex-1 min-w-0">
           {currentView === 'kasir' && (
             <KasirPage
               menus={menus}

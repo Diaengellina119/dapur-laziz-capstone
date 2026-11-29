@@ -11,13 +11,6 @@ const MenuCard = memo(function MenuCard({ item, availableStock = item.stock, onA
       ? 'text-[11px] leading-snug'
       : 'text-xs leading-snug';
 
-  const descriptionSize =
-    nameLength > 22
-      ? 'text-[9px] leading-tight'
-      : nameLength > 16
-      ? 'text-[10px] leading-snug'
-      : 'text-[11px] leading-snug';
-
   const handleClick = useCallback(() => {
     if (!isOutOfStock) {
       onAddToCart(item);
@@ -25,7 +18,7 @@ const MenuCard = memo(function MenuCard({ item, availableStock = item.stock, onA
   }, [isOutOfStock, item, onAddToCart]);
 
   const handleImgError = (e) => {
-    e.currentTarget.onerror = null; // Mencegah infinite reload loop / flickering
+    e.currentTarget.onerror = null;
     e.currentTarget.src = '/assets/images/ayam-krispi.png';
   };
 
@@ -34,12 +27,11 @@ const MenuCard = memo(function MenuCard({ item, availableStock = item.stock, onA
   return (
     <div
       onClick={handleClick}
-      className={`w-full bg-white border border-[#E5E7EB] rounded-[14px] sm:rounded-[16px] overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between select-none group relative ${
+      className={`w-full h-full bg-white border border-[#E5E7EB] rounded-[14px] sm:rounded-[16px] overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between select-none group relative ${
         isOutOfStock ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98]'
       }`}
       title={isOutOfStock ? `${item.name} stok habis` : `Klik untuk menambahkan ${item.name} ke pesanan`}
     >
-      {/* Gambar Makanan Compact */}
       <div className="relative w-full h-[115px] sm:h-[125px] bg-gray-50 overflow-hidden shrink-0">
         <img
           src={imageSrc}
@@ -49,7 +41,6 @@ const MenuCard = memo(function MenuCard({ item, availableStock = item.stock, onA
           onError={handleImgError}
           className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
         />
-        {/* Badge Stok */}
         <span className={`absolute top-2 right-2 text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow-xs ${isOutOfStock ? 'bg-gray-500' : 'bg-[#830908]'}`}>
           Stok: {stock}
         </span>
@@ -62,7 +53,6 @@ const MenuCard = memo(function MenuCard({ item, availableStock = item.stock, onA
         )}
       </div>
 
-      {/* Judul & Harga Menu (Proporsional & Pas di Kotak) */}
       <div className="p-2 sm:p-2.5 flex-1 flex flex-col justify-center items-center text-center bg-white min-h-[58px]">
         <h4
           className={`font-semibold text-gray-800 line-clamp-2 px-0.5 group-hover:text-[#830908] transition ${titleSize}`}
@@ -71,8 +61,8 @@ const MenuCard = memo(function MenuCard({ item, availableStock = item.stock, onA
           {item.name}
         </h4>
         {item?.description ? (
-          <p className={`font-medium text-gray-600 line-clamp-2 px-0.5 mt-0.5 ${descriptionSize}`}>
-            {item.description}
+          <p className="text-[11px] leading-snug text-stone-500 whitespace-normal break-words line-clamp-2 px-1 text-center mt-0.5">
+            {item.description.replace(/\s*\+\s*/g, ' + ')}
           </p>
         ) : null}
         <p className="text-xs sm:text-sm font-extrabold text-[#830908] mt-0.5 tracking-tight">
