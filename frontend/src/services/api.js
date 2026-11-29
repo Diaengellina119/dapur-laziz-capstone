@@ -84,6 +84,38 @@ const persistList = (key, data) => {
   }
 };
 
+const normalizeMenu = (row) => {
+  if (!row) return row;
+  return {
+    ...row,
+    id: row.id ?? row.menu_id,
+    name: row.nama_menu ?? row.name,
+    category: row.kategori ?? row.category,
+    price: Number(row.harga ?? row.price ?? 0),
+    stock: Number(row.stok ?? row.stock ?? 0),
+    image: row.image_url ?? row.image ?? null,
+    active: row.is_active ?? row.active ?? true,
+    description: row.deskripsi ?? row.description ?? null,
+  };
+};
+
+const buildMenuPayload = (menu) => ({
+  nama_menu: String(menu.name ?? ''),
+  kategori: String(menu.category ?? ''),
+  harga: Number(menu.price ?? 0),
+  stok: Number(menu.stock ?? 0),
+  image_url: menu.image || null,
+  is_active: menu.active !== false,
+  deskripsi: menu.description ? String(menu.description) : null,
+});
+
+const readImageAsDataUrl = (file) => new Promise((resolve) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result));
+  reader.onerror = () => resolve(null);
+  reader.readAsDataURL(file);
+});
+
 const nextEmployeeCode = () => {
   const max = mockEmployees.reduce((acc, emp) => {
     const match = String(emp?.employeeCode || '').match(/\d+/);
@@ -134,53 +166,58 @@ export const MenuService = {
     try {
       const response = await apiClient.get('/menus');
       if (Array.isArray(response.data)) {
-        mockMenus = response.data;
+        mockMenus = response.data.map(normalizeMenu);
         persistList(MENU_STORAGE_KEY, mockMenus);
       }
-      return response.data;
+      return [...mockMenus];
     } catch {
       const stored = parseStoredList(MENU_STORAGE_KEY);
-      if (Array.isArray(stored) && stored.length) mockMenus = stored;
+      if (Array.isArray(stored) && stored.length) mockMenus = stored.map(normalizeMenu);
       return [...mockMenus];
     }
   },
   saveMenu: async (menu) => {
     const { imageFile, ...menuData } = menu;
+    const imageUrl = imageFile ? (await readImageAsDataUrl(imageFile)) || menuData.image : menuData.image;
+    const payload = buildMenuPayload({ ...menuData, image: imageUrl });
 
-    if (imageFile) {
-      const formData = new FormData();
-      Object.entries(menuData).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && key !== 'image') {
-          formData.append(key, String(value));
-        }
-      });
-      formData.append('image', imageFile);
+    try {
+      const response = menu.id
+        ? await apiClient.put(`/menus/${menu.id}`, payload)
+        : await apiClient.post('/menus', payload);
+      const saved = normalizeMenu(response.data);
+      if (menu.id) {
+        mockMenus = mockMenus.map((m) => (m.id === menu.id ? { ...m, ...saved } : m));
+        if (!mockMenus.some((m) => m.id === menu.id)) mockMenus.push(saved);
+      } else {
+        mockMenus.push(saved);
+      }
+      persistList(MENU_STORAGE_KEY, mockMenus);
+      return saved;
+    } catch (err) {
+      if (err.response) {
+        const message = err.response.data?.message || err.message || 'Gagal menyimpan menu';
+        throw new Error(message);
+      }
 
-      const token = localStorage.getItem('dapur_laziz_token');
-      const response = await axios.post(`${API_BASE_URL}/menus`, formData, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        timeout: 10000
-      }).catch(() => null);
-      if (response) return response.data;
-    } else {
-      const response = await apiClient.post('/menus', menuData).catch(() => null);
-      if (response) return response.data;
+      if (menu.id) {
+        mockMenus = mockMenus.map((m) => (m.id === menu.id
+          ? { ...m, ...menuData, image: imageUrl || m.image, description: menuData.description || null }
+          : m));
+      } else {
+        const newId = Math.max(...mockMenus.map((m) => Number(m.id) || 0), 0) + 1;
+        mockMenus.push({
+          ...menuData,
+          id: newId,
+          sold: 0,
+          active: menuData.active !== false,
+          image: imageUrl || '/assets/images/ayam-krispi.png',
+          description: menuData.description || null,
+        });
+      }
+      persistList(MENU_STORAGE_KEY, mockMenus);
+      return { status: 'success' };
     }
-
-    if (menu.id) {
-      mockMenus = mockMenus.map(m => m.id === menu.id ? { ...m, ...menuData } : m);
-    } else {
-      const newId = Math.max(...mockMenus.map(m => m.id), 0) + 1;
-      mockMenus.push({
-        ...menuData,
-        id: newId,
-        sold: 0,
-        active: menuData.active ?? true,
-        image: menuData.image || "/assets/images/ayam-krispi.png"
-      });
-    }
-    persistList(MENU_STORAGE_KEY, mockMenus);
-    return { status: 'success' };
   },
   deleteMenu: async (id) => {
     try {
@@ -193,13 +230,17 @@ export const MenuService = {
     }
   },
   updateStock: async (id, delta) => {
+    const item = mockMenus.find((m) => m.id === id);
+    const nextStock = Math.max(0, Number(item?.stock ?? 0) + Number(delta || 0));
     try {
-      const response = await apiClient.patch(`/menus/${id}/stock`, { delta });
-      return response.data;
+      const response = await apiClient.patch(`/menus/${id}/stock`, { stok: nextStock });
+      const updated = normalizeMenu(response.data);
+      mockMenus = mockMenus.map((m) => (m.id === id ? { ...m, ...updated } : m));
+      persistList(MENU_STORAGE_KEY, mockMenus);
+      return { status: 'success', newStock: updated.stock };
     } catch {
-      const item = mockMenus.find(m => m.id === id);
       if (item) {
-        item.stock = Math.max(0, Number(item.stock || 0) + delta);
+        item.stock = nextStock;
         persistList(MENU_STORAGE_KEY, mockMenus);
       }
       return { status: 'success', newStock: item ? item.stock : 0 };

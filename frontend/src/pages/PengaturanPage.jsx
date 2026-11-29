@@ -25,6 +25,8 @@ export default function PengaturanPage({
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Semua');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
 
   // Employee Edit Photo state
   const [editingEmpPhotoId, setEditingEmpPhotoId] = useState(null);
@@ -68,6 +70,13 @@ export default function PengaturanPage({
     const matchSearch = m.name.toLowerCase().includes(searchTerm.toLowerCase());
     return matchCat && matchSearch;
   });
+  const totalPages = Math.max(1, Math.ceil(filteredMenus.length / itemsPerPage));
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedMenus = filteredMenus.slice(startIndex, startIndex + itemsPerPage);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
 
   return (
     <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
@@ -133,7 +142,10 @@ export default function PengaturanPage({
                       type="text"
                       placeholder="Cari nama menu..."
                       value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
+                      onChange={(e) => {
+                        setSearchTerm(e.target.value);
+                        setCurrentPage(1);
+                      }}
                       className="w-full pl-9 pr-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908]"
                     />
                   </div>
@@ -141,7 +153,10 @@ export default function PengaturanPage({
                   <div className="relative shrink-0">
                     <select
                       value={categoryFilter}
-                      onChange={(e) => setCategoryFilter(e.target.value)}
+                      onChange={(e) => {
+                        setCategoryFilter(e.target.value);
+                        setCurrentPage(1);
+                      }}
                       className="appearance-none bg-white border border-[#C4C4C4] text-gray-700 text-xs py-2 pl-3 pr-8 rounded-[8px] focus:outline-none cursor-pointer"
                     >
                       <option value="Semua">Semua Kategori</option>
@@ -171,7 +186,7 @@ export default function PengaturanPage({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 bg-white">
-                      {filteredMenus.map((item) => (
+                      {paginatedMenus.map((item) => (
                         <tr key={item.id} className="hover:bg-gray-50 transition">
                           <td className="py-3 px-4 font-bold text-gray-800">
                             <div className="flex items-center gap-2">
@@ -227,12 +242,35 @@ export default function PengaturanPage({
 
                 {/* Table Pagination (Wireframe 9) */}
                 <div className="flex items-center justify-between text-xs text-gray-500 pt-2">
-                  <span>Menampilkan 1-{Math.min(5, filteredMenus.length)} dari {menus.length} menu</span>
+                  <span>Menampilkan {filteredMenus.length ? startIndex + 1 : 0}–{Math.min(startIndex + itemsPerPage, filteredMenus.length)} dari {filteredMenus.length} menu</span>
                   <div className="flex items-center gap-1">
-                    <button className="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50">&lt;</button>
-                    <button className="px-2.5 py-1 bg-gray-100 border border-gray-300 font-bold rounded">1</button>
-                    <button className="px-2.5 py-1 border border-gray-200 rounded hover:bg-gray-50">2</button>
-                    <button className="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50">&gt;</button>
+                    <button
+                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                      disabled={currentPage === 1}
+                      className="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      &lt;
+                    </button>
+                    {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                      <button
+                        key={page}
+                        onClick={() => setCurrentPage(page)}
+                        className={`px-2.5 py-1 border rounded font-bold ${
+                          currentPage === page
+                            ? 'bg-gray-100 border-gray-300'
+                            : 'border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                      disabled={currentPage === totalPages}
+                      className="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      &gt;
+                    </button>
                   </div>
                 </div>
               </div>
