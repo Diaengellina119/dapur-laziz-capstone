@@ -19,14 +19,14 @@ apiClient.interceptors.request.use((config) => {
 });
 
 let mockMenus = [
-  { id: 1, name: "Ayam Krispi Hemat", category: "Makanan", price: 20000, stock: 5, sold: 100, active: true, image: "/assets/images/ayam-krispi.png" },
-  { id: 2, name: "Ayam Celup Pedas", category: "Makanan", price: 22000, stock: 7, sold: 85, active: true, image: "/assets/images/ayam-krispi.png" },
-  { id: 3, name: "Ayam Krispi Sedang", category: "Makanan", price: 24000, stock: 11, sold: 65, active: true, image: "/assets/images/menu-card.png" },
-  { id: 4, name: "Ayam Krispi Jumbo", category: "Makanan", price: 28000, stock: 13, sold: 50, active: true, image: "/assets/images/menu-card.png" },
-  { id: 5, name: "Nasi Cokot Geprek", category: "Makanan", price: 15000, stock: 9, sold: 72, active: true, image: "/assets/images/menu-card.png" },
+  { id: 1, name: "Ayam Krispi Hemat", category: "Ayam", price: 20000, stock: 5, sold: 100, active: true, image: "/assets/images/ayam-krispi.png" },
+  { id: 2, name: "Ayam Celup Pedas", category: "Ayam", price: 22000, stock: 7, sold: 85, active: true, image: "/assets/images/ayam-krispi.png" },
+  { id: 3, name: "Ayam Krispi Sedang", category: "Ayam", price: 24000, stock: 11, sold: 65, active: true, image: "/assets/images/menu-card.png" },
+  { id: 4, name: "Ayam Krispi Jumbo", category: "Ayam", price: 28000, stock: 13, sold: 50, active: true, image: "/assets/images/menu-card.png" },
+  { id: 5, name: "Nasi Cokot Geprek", category: "Nasi Cokot", price: 15000, stock: 9, sold: 72, active: true, image: "/assets/images/menu-card.png" },
   { id: 6, name: "Es Teh Manis", category: "Minuman", price: 4000, stock: 45, sold: 130, active: true, image: "/assets/images/menu-card.png" },
   { id: 7, name: "Es Jeruk Peras", category: "Minuman", price: 6000, stock: 30, sold: 80, active: true, image: "/assets/images/menu-card.png" },
-  { id: 8, name: "Paket 1: Hemat Komplit", category: "Paket", price: 26000, stock: 25, sold: 95, active: true, image: "/assets/images/ayam-krispi.png" },
+  { id: 8, name: "Paket 1: Hemat Komplit", category: "Paket", description: "Ayam Krispi + Nasi + Es Teh", price: 26000, stock: 25, sold: 95, active: true, image: "/assets/images/ayam-krispi.png" },
 ];
 
 let mockTransactions = [
@@ -44,10 +44,12 @@ let mockExpenses = [
   { id: "EXP-04", date: "22/11/2026", title: "Refill Gas LPG 3kg", amount: 22000, category: "Operasional (Gas / Listrik / Air)" },
 ];
 
+const EMPLOYEE_STORAGE_KEY = 'dapur_laziz_employees';
+
 let mockEmployees = [
-  { id: 1, username: "zakiy", name: "Abdullah Zakiy", role: "Karyawan / Kasir", status: "Aktif", lastLogin: "25/11/2026 09:30" },
-  { id: 2, username: "titin", name: "Ibu Titin Sofia", role: "Owner / Pemilik", status: "Aktif", lastLogin: "25/11/2026 08:15" },
-  { id: 3, username: "enjel", name: "Dia Engellina", role: "Admin Sistem", status: "Aktif", lastLogin: "25/11/2026 09:45" },
+  { id: 1, employeeCode: "KRY-001", username: "zakiy", name: "Abdullah Zakiy", role: "Karyawan / Kasir", status: "Aktif", lastLogin: "25/11/2026 09:30", avatar: "/assets/images/user-avatar.png" },
+  { id: 2, employeeCode: "KRY-002", username: "titin", name: "Ibu Titin Sofia", role: "Owner / Pemilik", status: "Aktif", lastLogin: "25/11/2026 08:15", avatar: "/assets/images/user-avatar.png" },
+  { id: 3, employeeCode: "KRY-003", username: "enjel", name: "Dia Engellina", role: "Admin Sistem", status: "Aktif", lastLogin: "25/11/2026 09:45", avatar: "/assets/images/user-avatar.png" },
 ];
 
 let mockActivityLogs = [
@@ -108,25 +110,41 @@ export const MenuService = {
     }
   },
   saveMenu: async (menu) => {
-    try {
-      const response = await apiClient.post('/menus', menu);
-      return response.data;
-    } catch {
-      if (menu.id) {
-        mockMenus = mockMenus.map(m => m.id === menu.id ? { ...m, ...menu } : m);
-      } else {
-        const newId = Math.max(...mockMenus.map(m => m.id), 0) + 1;
-        const newMenu = {
-          ...menu,
-          id: newId,
-          sold: 0,
-          active: menu.active ?? true,
-          image: menu.image || "/assets/images/ayam-krispi.png"
-        };
-        mockMenus.push(newMenu);
-      }
-      return { status: 'success' };
+    const { imageFile, ...menuData } = menu;
+
+    if (imageFile) {
+      const formData = new FormData();
+      Object.entries(menuData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && key !== 'image') {
+          formData.append(key, String(value));
+        }
+      });
+      formData.append('image', imageFile);
+
+      const token = localStorage.getItem('dapur_laziz_token');
+      const response = await axios.post(`${API_BASE_URL}/menus`, formData, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        timeout: 10000
+      }).catch(() => null);
+      if (response) return response.data;
+    } else {
+      const response = await apiClient.post('/menus', menuData).catch(() => null);
+      if (response) return response.data;
     }
+
+    if (menu.id) {
+      mockMenus = mockMenus.map(m => m.id === menu.id ? { ...m, ...menuData } : m);
+    } else {
+      const newId = Math.max(...mockMenus.map(m => m.id), 0) + 1;
+      mockMenus.push({
+        ...menuData,
+        id: newId,
+        sold: 0,
+        active: menuData.active ?? true,
+        image: menuData.image || "/assets/images/ayam-krispi.png"
+      });
+    }
+    return { status: 'success' };
   },
   deleteMenu: async (id) => {
     try {
@@ -145,20 +163,54 @@ export const MenuService = {
   }
 };
 
+const parseStoredEmployees = () => {
+  try {
+    return JSON.parse(localStorage.getItem(EMPLOYEE_STORAGE_KEY) || 'null');
+  } catch {
+    return null;
+  }
+};
+
+const persistEmployees = () => {
+  try {
+    localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(mockEmployees));
+  } catch {
+  }
+};
+
+const nextEmployeeCode = () => {
+  const max = mockEmployees.reduce((acc, emp) => {
+    const match = String(emp?.employeeCode || '').match(/\d+/);
+    return Math.max(acc, match ? Number(match[0]) : 0);
+  }, 0);
+  return `KRY-${String(max + 1).padStart(3, '0')}`;
+};
+
 export const EmployeeService = {
   getEmployees: async () => {
+    const stored = parseStoredEmployees();
+    if (Array.isArray(stored) && stored.length) {
+      mockEmployees = stored.map((emp, index) => ({
+        ...emp,
+        employeeCode: emp?.employeeCode || `KRY-${String(index + 1).padStart(3, '0')}`,
+        avatar: emp?.avatar || "/assets/images/user-avatar.png"
+      }));
+    }
     return [...mockEmployees];
   },
   addEmployee: async ({ username, name, role }) => {
     const newEmp = {
       id: Date.now(),
+      employeeCode: nextEmployeeCode(),
       username,
       name,
       role: role || "Karyawan / Kasir",
       status: "Aktif",
-      lastLogin: "Baru dibuat"
+      lastLogin: "Baru dibuat",
+      avatar: "/assets/images/user-avatar.png"
     };
     mockEmployees.push(newEmp);
+    persistEmployees();
     mockActivityLogs.unshift({
       id: Date.now(),
       timestamp: new Date().toLocaleString('id-ID'),
@@ -167,6 +219,23 @@ export const EmployeeService = {
       type: 'employee'
     });
     return { status: 'success', employee: newEmp };
+  },
+  updateEmployeePhoto: async (id, avatar, imageFile) => {
+    const emp = mockEmployees.find((e) => e.id === id);
+    if (!emp) return null;
+    emp.avatar = avatar || "/assets/images/user-avatar.png";
+    persistEmployees();
+    if (imageFile) {
+      const formData = new FormData();
+      formData.append('employee_code', emp.employeeCode);
+      formData.append('image', imageFile);
+      const token = localStorage.getItem('dapur_laziz_token');
+      await axios.post(`${API_BASE_URL}/employees/${encodeURIComponent(emp.employeeCode)}/photo`, formData, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        timeout: 10000
+      }).catch(() => null);
+    }
+    return { ...emp };
   },
   getActivityLogs: async () => {
     return [...mockActivityLogs];

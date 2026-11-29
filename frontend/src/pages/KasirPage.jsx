@@ -1,5 +1,6 @@
 import React from 'react';
 import MenuCard from '../components/MenuCard';
+import { POS_CATEGORIES } from '../constants/menuCategories';
 
 export default function KasirPage({
   menus,
@@ -18,33 +19,24 @@ export default function KasirPage({
   setPaymentModalOpen,
   formatRp
 }) {
-  // Categories: Semua, Ayam, Nasi Cokot, Minuman, Add On
-  const categories = ['Semua', 'Ayam', 'Nasi Cokot', 'Minuman', 'Add On'];
+  const categories = POS_CATEGORIES;
 
   const filteredMenus = menus.filter((item) => {
-    let matchCat = false;
-    if (posCategory === 'Semua') {
-      matchCat = true;
-    } else if (posCategory === 'Ayam') {
-      matchCat = item.name.toLowerCase().includes('ayam') || item.category.toLowerCase() === 'ayam';
-    } else if (posCategory === 'Nasi Cokot') {
-      matchCat = item.name.toLowerCase().includes('nasi') || item.category.toLowerCase().includes('nasi cokot');
-    } else if (posCategory === 'Minuman') {
-      matchCat =
-        item.category.toLowerCase() === 'minuman' ||
-        item.name.toLowerCase().includes('es ') ||
-        item.name.toLowerCase().includes('teh');
-    } else if (posCategory === 'Add On') {
-      matchCat =
-        item.category.toLowerCase() === 'add on' ||
-        item.category.toLowerCase() === 'tambahan' ||
-        item.category.toLowerCase() === 'paket' ||
-        item.name.toLowerCase().includes('paket');
-    } else {
-      matchCat = item.category.toLowerCase() === posCategory.toLowerCase();
+    const category = String(item?.category ?? '').trim().toLowerCase();
+    const name = String(item?.name ?? '').toLowerCase();
+    const selected = String(posCategory ?? '').toLowerCase();
+
+    let matchCat = selected === 'semua' || category === selected;
+
+    if (!matchCat && category === 'makanan') {
+      if (selected === 'ayam') matchCat = name.includes('ayam');
+      if (selected === 'paket') matchCat = name.includes('paket');
+      if (selected === 'nasi cokot') matchCat = name.includes('nasi cokot') || name.includes('nasi');
+      if (selected === 'add on') matchCat = name.includes('sambel') || name.includes('tambahan');
+      if (selected === 'minuman') matchCat = name.includes('es ') || name.includes('teh');
     }
 
-    const matchSearch = item.name.toLowerCase().includes(posSearch.toLowerCase());
+    const matchSearch = name.includes(String(posSearch ?? '').toLowerCase());
     return matchCat && matchSearch && item.active !== false;
   });
 

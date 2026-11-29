@@ -9,6 +9,13 @@ const MenuCard = memo(function MenuCard({ item, onAddToCart, formatRp }) {
       ? 'text-[11px] leading-snug'
       : 'text-xs leading-snug';
 
+  const descriptionSize =
+    nameLength > 22
+      ? 'text-[9px] leading-tight'
+      : nameLength > 16
+      ? 'text-[10px] leading-snug'
+      : 'text-[11px] leading-snug';
+
   const handleClick = useCallback(() => {
     if (item.stock > 0) {
       onAddToCart(item);
@@ -54,6 +61,11 @@ const MenuCard = memo(function MenuCard({ item, onAddToCart, formatRp }) {
         >
           {item.name}
         </h4>
+        {item?.description ? (
+          <p className={`font-medium text-gray-600 line-clamp-2 px-0.5 mt-0.5 ${descriptionSize}`}>
+            {item.description}
+          </p>
+        ) : null}
         <p className="text-xs sm:text-sm font-extrabold text-[#830908] mt-0.5 tracking-tight">
           {formatRp(item.price)}
         </p>

@@ -21,6 +21,7 @@ import RiwayatTransaksiPage from './pages/RiwayatTransaksiPage';
 import PengeluaranPage from './pages/PengeluaranPage';
 import RekomendasiBundlingPage from './pages/RekomendasiBundlingPage';
 import PengaturanPage from './pages/PengaturanPage';
+import { DEFAULT_MENU_CATEGORY } from './constants/menuCategories';
 
 const parsePeriodDays = (label) => {
   const match = String(label || '').match(/\d+/);
@@ -42,11 +43,13 @@ export default function App() {
   const [menuForm, setMenuForm] = useState({
     id: null,
     name: '',
-    category: 'Makanan',
+    category: DEFAULT_MENU_CATEGORY,
     price: '',
     stock: 10,
     active: true,
-    image: '/assets/images/ayam-krispi.png'
+    image: '/assets/images/ayam-krispi.png',
+    imageFile: null,
+    description: ''
   });
   const [employeeForm, setEmployeeForm] = useState({
     username: '',
@@ -140,6 +143,11 @@ export default function App() {
         fallback_reason: r?.fallback_reason || ''
       });
       setEmployees(emps || []);
+      setCurrentUser((prev) => {
+        const emp = (emps || []).find((item) => item?.username === prev?.username);
+        if (!emp?.avatar || prev?.avatar === emp.avatar) return prev;
+        return { ...prev, avatar: emp.avatar };
+      });
       setActivityLogs(logs || []);
       if (qris) setQrisData(qris);
     } catch (err) {
@@ -251,17 +259,21 @@ export default function App() {
         price: parseInt(menuForm.price, 10) || 0,
         stock: parseInt(menuForm.stock, 10) || 0,
         active: menuForm.active,
-        image: menuForm.image
+        image: menuForm.image,
+        imageFile: menuForm.imageFile,
+        description: menuForm.description
       });
       showToast(menuForm.id ? 'Menu berhasil diperbarui!' : 'Menu baru berhasil ditambahkan!', 'success');
       setMenuForm({
         id: null,
         name: '',
-        category: 'Makanan',
+        category: DEFAULT_MENU_CATEGORY,
         price: '',
         stock: 10,
         active: true,
-        image: '/assets/images/ayam-krispi.png'
+        image: '/assets/images/ayam-krispi.png',
+        imageFile: null,
+        description: ''
       });
       await loadData();
     } catch {
@@ -277,7 +289,9 @@ export default function App() {
       price: item.price,
       stock: item.stock,
       active: item.active !== false,
-      image: item.image
+      image: item.image,
+      imageFile: null,
+      description: item.description || ''
     });
     setSettingsTab('menu');
   };
@@ -304,6 +318,14 @@ export default function App() {
     await EmployeeService.addEmployee(employeeForm);
     showToast(`Akun karyawan ${employeeForm.name} berhasil dibuat!`, 'success');
     setEmployeeForm({ username: '', password: '', name: '', role: 'Karyawan / Kasir' });
+    await loadData();
+  };
+
+  const handleUpdateEmployeePhoto = async (employee) => {
+    const updated = await EmployeeService.updateEmployeePhoto(employee.id, employee.avatar, employee.imageFile);
+    if (updated && currentUser?.username === updated.username) {
+      setCurrentUser((prev) => ({ ...prev, avatar: updated.avatar }));
+    }
     await loadData();
   };
 
@@ -463,6 +485,7 @@ export default function App() {
               employeeForm={employeeForm}
               setEmployeeForm={setEmployeeForm}
               handleAddEmployee={handleAddEmployee}
+              handleUpdateEmployeePhoto={handleUpdateEmployeePhoto}
               activityLogs={activityLogs}
               qrisData={qrisData}
               setQrisData={setQrisData}

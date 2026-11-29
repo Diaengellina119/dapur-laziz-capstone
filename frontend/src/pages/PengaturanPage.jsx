@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { DEFAULT_MENU_CATEGORY, MENU_CATEGORIES } from '../constants/menuCategories';
 
 export default function PengaturanPage({
   settingsTab,
@@ -14,6 +15,7 @@ export default function PengaturanPage({
   employeeForm,
   setEmployeeForm,
   handleAddEmployee,
+  handleUpdateEmployeePhoto,
   activityLogs,
   qrisData,
   setQrisData,
@@ -27,6 +29,39 @@ export default function PengaturanPage({
   // Employee Edit Photo state
   const [editingEmpPhotoId, setEditingEmpPhotoId] = useState(null);
   const [tempEmpPhoto, setTempEmpPhoto] = useState('/assets/images/user-avatar.png');
+  const [tempEmpPhotoFile, setTempEmpPhotoFile] = useState(null);
+  const [showEmployeePassword, setShowEmployeePassword] = useState(false);
+
+  const menuImagePreviewRef = useRef(null);
+  useEffect(() => () => {
+    if (menuImagePreviewRef.current) URL.revokeObjectURL(menuImagePreviewRef.current);
+  }, []);
+  useEffect(() => {
+    if (!employeeForm.password) setShowEmployeePassword(false);
+  }, [employeeForm.password]);
+
+  const handleMenuImageChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (menuImagePreviewRef.current) URL.revokeObjectURL(menuImagePreviewRef.current);
+    const previewUrl = URL.createObjectURL(file);
+    menuImagePreviewRef.current = previewUrl;
+    setMenuForm({ ...menuForm, image: previewUrl, imageFile: file });
+  };
+
+  const handleEmpPhotoChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setTempEmpPhoto(String(reader.result));
+    reader.readAsDataURL(file);
+    setTempEmpPhotoFile(file);
+  };
+
+  const closeEmpPhotoPanel = () => {
+    setTempEmpPhotoFile(null);
+    setEditingEmpPhotoId(null);
+  };
 
   const filteredMenus = menus.filter((m) => {
     const matchCat = categoryFilter === 'Semua' || m.category === categoryFilter;
@@ -110,9 +145,9 @@ export default function PengaturanPage({
                       className="appearance-none bg-white border border-[#C4C4C4] text-gray-700 text-xs py-2 pl-3 pr-8 rounded-[8px] focus:outline-none cursor-pointer"
                     >
                       <option value="Semua">Semua Kategori</option>
-                      <option value="Makanan">Makanan</option>
-                      <option value="Minuman">Minuman</option>
-                      <option value="Paket">Paket</option>
+                      {MENU_CATEGORIES.map((category) => (
+                        <option key={category} value={category}>{category}</option>
+                      ))}
                     </select>
                     <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-500">
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -203,7 +238,6 @@ export default function PengaturanPage({
               </div>
             </div>
 
-            {/* Right Side: Tambah / Edit Menu Form & Ringkasan Konfigurasi (Wireframe 9) */}
             <div className="w-full xl:w-[320px] shrink-0 space-y-4 font-poppins">
               {/* Form Tambah / Edit Menu */}
               <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs">
@@ -213,7 +247,23 @@ export default function PengaturanPage({
                   </h3>
                   {menuForm.id && (
                     <button
-                      onClick={() => setMenuForm({ id: null, name: '', category: 'Makanan', price: '', stock: 10, active: true, image: '/assets/images/ayam-krispi.png' })}
+                      onClick={() => {
+                        if (menuImagePreviewRef.current) {
+                          URL.revokeObjectURL(menuImagePreviewRef.current);
+                          menuImagePreviewRef.current = null;
+                        }
+                        setMenuForm({
+                          id: null,
+                          name: '',
+                          category: DEFAULT_MENU_CATEGORY,
+                          price: '',
+                          stock: 10,
+                          active: true,
+                          image: '/assets/images/ayam-krispi.png',
+                          imageFile: null,
+                          description: ''
+                        });
+                      }}
                       className="text-xs text-gray-400 hover:text-gray-600 underline"
                     >
                       Batal
@@ -239,12 +289,19 @@ export default function PengaturanPage({
                     <div className="relative">
                       <select
                         value={menuForm.category}
-                        onChange={(e) => setMenuForm({ ...menuForm, category: e.target.value })}
+                        onChange={(e) => {
+                          const category = e.target.value;
+                          setMenuForm({
+                            ...menuForm,
+                            category,
+                            description: category === 'Paket' ? (menuForm.description || '') : ''
+                          });
+                        }}
                         className="w-full appearance-none px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none cursor-pointer pr-8"
                       >
-                        <option value="Makanan">Makanan</option>
-                        <option value="Minuman">Minuman</option>
-                        <option value="Paket">Paket</option>
+                        {MENU_CATEGORIES.map((category) => (
+                          <option key={category} value={category}>{category}</option>
+                        ))}
                       </select>
                       <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-400">
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -253,6 +310,19 @@ export default function PengaturanPage({
                       </span>
                     </div>
                   </div>
+
+                  {menuForm.category === 'Paket' && (
+                    <div>
+                      <label className="text-xs text-gray-700 block mb-1">Deskripsi Singkat</label>
+                      <input
+                        type="text"
+                        value={menuForm.description || ''}
+                        onChange={(e) => setMenuForm({ ...menuForm, description: e.target.value })}
+                        placeholder="Contoh: Ayam Krispi + Nasi + Es Teh"
+                        className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908]"
+                      />
+                    </div>
+                  )}
 
                   <div>
                     <label className="text-xs text-gray-700 block mb-1">Harga Jual (Rp)</label>
@@ -268,15 +338,27 @@ export default function PengaturanPage({
                   </div>
 
                   <div>
-                    <label className="text-xs text-gray-700 block mb-1">Pilihan Gambar</label>
-                    <select
-                      value={menuForm.image}
-                      onChange={(e) => setMenuForm({ ...menuForm, image: e.target.value })}
-                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none cursor-pointer"
-                    >
-                      <option value="/assets/images/ayam-krispi.png">Ayam Krispi (ayam-krispi.png)</option>
-                      <option value="/assets/images/menu-card.png">Menu Card Standard (menu-card.png)</option>
-                    </select>
+                    <label className="text-xs text-gray-700 block mb-1">Gambar Menu (Unggah dari Perangkat)</label>
+                    <input
+                      type="file"
+                      accept="image/png, image/jpeg, image/webp"
+                      onChange={handleMenuImageChange}
+                      className="w-full text-xs text-gray-600 file:mr-2 file:px-2 file:py-1.5 file:border file:border-[#C4C4C4] file:rounded-[8px] file:bg-white file:text-xs file:font-medium file:text-gray-700 hover:file:bg-gray-50"
+                    />
+                    <div className="mt-2 flex items-center gap-2">
+                      <img
+                        src={menuForm.image || '/assets/images/ayam-krispi.png'}
+                        alt="Pratinjau gambar menu"
+                        className="w-14 h-14 rounded-lg object-cover bg-gray-100 border border-gray-200 shrink-0"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = '/assets/images/ayam-krispi.png';
+                        }}
+                      />
+                      <p className="text-[11px] text-gray-500 leading-snug">
+                        {menuForm.imageFile ? menuForm.imageFile.name : 'Belum ada gambar dipilih.'}
+                      </p>
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-2 pt-1">
@@ -299,50 +381,6 @@ export default function PengaturanPage({
                     Simpan Menu
                   </button>
                 </form>
-              </div>
-
-              {/* Ringkasan Konfigurasi Lainnya (Wireframe 9) */}
-              <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-3 text-xs">
-                <h4 className="font-bold text-gray-800">Ringkasan Konfigurasi Lainnya</h4>
-
-                <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-                  <span className="text-gray-600">Gambar QRIS Kedai: Terpasang</span>
-                  <button
-                    onClick={() => setSettingsTab('qris')}
-                    className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 text-[11px] font-semibold"
-                  >
-                    Ubah
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-                  <span className="text-gray-600">Akun &amp; Karyawan: {employees.length} Akun Aktif</span>
-                  <button
-                    onClick={() => setSettingsTab('karyawan')}
-                    className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 text-[11px] font-semibold"
-                  >
-                    Kelola
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between pb-1">
-                  <span className="text-gray-600">Fitur Stok Dasar (Opsional): Aktif</span>
-                  <button
-                    onClick={() => setSettingsTab('menu')}
-                    className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 text-[11px] font-semibold"
-                  >
-                    Atur
-                  </button>
-                </div>
-
-                <div className="pt-2">
-                  <button
-                    onClick={handleLogout}
-                    className="w-full py-2 border border-gray-300 hover:bg-gray-50 text-gray-800 rounded-[8px] font-medium text-center block"
-                  >
-                    Keluar (Logout)
-                  </button>
-                </div>
               </div>
             </div>
           </div>
@@ -432,6 +470,7 @@ export default function PengaturanPage({
                     <thead>
                       <tr className="bg-gray-100 text-gray-700 font-bold text-left border-b border-gray-200">
                         <th className="py-2.5 px-3">Foto &amp; Nama</th>
+                        <th className="py-2.5 px-3">Kode Karyawan</th>
                         <th className="py-2.5 px-3">Username</th>
                         <th className="py-2.5 px-3">Peran</th>
                         <th className="py-2.5 px-3 text-center">Status</th>
@@ -455,6 +494,7 @@ export default function PengaturanPage({
                               <span>{emp.name}</span>
                             </div>
                           </td>
+                          <td className="py-2.5 px-3 font-mono text-gray-600">{emp.employeeCode}</td>
                           <td className="py-2.5 px-3 font-mono text-gray-600">{emp.username}</td>
                           <td className="py-2.5 px-3 text-gray-600">{emp.role}</td>
                           <td className="py-2.5 px-3 text-center">
@@ -468,6 +508,7 @@ export default function PengaturanPage({
                               onClick={() => {
                                 setEditingEmpPhotoId(emp.id);
                                 setTempEmpPhoto(emp.avatar || '/assets/images/user-avatar.png');
+                                setTempEmpPhotoFile(null);
                               }}
                               className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#830908] border border-amber-200 rounded text-[11px] font-semibold transition"
                             >
@@ -485,10 +526,10 @@ export default function PengaturanPage({
                   <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3 mt-3">
                     <div className="flex items-center justify-between">
                       <p className="text-xs font-bold text-gray-800">
-                        Pilih / Edit Foto Profil Karyawan (ID: {editingEmpPhotoId})
+                        Pilih / Edit Foto Profil Karyawan ({employees.find((e) => e.id === editingEmpPhotoId)?.employeeCode})
                       </p>
                       <button
-                        onClick={() => setEditingEmpPhotoId(null)}
+                        onClick={closeEmpPhotoPanel}
                         className="text-xs text-gray-400 hover:text-gray-600"
                       >
                         ✕ Tutup
@@ -497,29 +538,34 @@ export default function PengaturanPage({
 
                     <div className="flex items-center gap-4">
                       <img
-                        src={tempEmpPhoto}
-                        alt="Preview"
-                        className="w-14 h-14 rounded-full object-cover border-2 border-[#830908] shadow-sm shrink-0"
+                        src={tempEmpPhoto || '/assets/images/user-avatar.png'}
+                        alt="Pratinjau foto profil"
+                        className="w-14 h-14 rounded-full object-cover border-2 border-[#830908] shadow-sm shrink-0 bg-gray-100"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = '/assets/images/user-avatar.png';
+                        }}
                       />
                       <div className="flex-1 space-y-2">
-                        <select
-                          value={tempEmpPhoto}
-                          onChange={(e) => setTempEmpPhoto(e.target.value)}
-                          className="w-full text-xs px-2.5 py-1.5 border border-gray-300 rounded-lg bg-white focus:outline-none"
-                        >
-                          <option value="/assets/images/user-avatar.png">Avatar Standar (Abdullah Zakiy)</option>
-                          <option value="/assets/images/mascot.png">Logo Maskot Dapur Laziz</option>
-                          <option value="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60">Foto Karyawan Wanita 1</option>
-                          <option value="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=60">Foto Karyawan Pria 1</option>
-                        </select>
+                        <input
+                          type="file"
+                          accept="image/png, image/jpeg, image/webp"
+                          onChange={handleEmpPhotoChange}
+                          className="w-full text-xs text-gray-600 file:mr-2 file:px-2 file:py-1.5 file:border file:border-[#C4C4C4] file:rounded-[8px] file:bg-white file:text-xs file:font-medium file:text-gray-700 hover:file:bg-gray-50"
+                        />
+                        <p className="text-[11px] text-gray-500 truncate">
+                          {tempEmpPhotoFile ? tempEmpPhotoFile.name : 'Belum ada gambar dipilih.'}
+                        </p>
 
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => {
+                            onClick={async () => {
                               const emp = employees.find((e) => e.id === editingEmpPhotoId);
-                              if (emp) emp.avatar = tempEmpPhoto;
-                              setEditingEmpPhotoId(null);
+                              if (emp) {
+                                await handleUpdateEmployeePhoto({ ...emp, avatar: tempEmpPhoto, imageFile: tempEmpPhotoFile });
+                              }
+                              closeEmpPhotoPanel();
                             }}
                             className="px-3 py-1 bg-[#830908] text-white text-xs font-bold rounded-lg shadow-xs hover:bg-[#6c0706]"
                           >
@@ -527,7 +573,7 @@ export default function PengaturanPage({
                           </button>
                           <button
                             type="button"
-                            onClick={() => setEditingEmpPhotoId(null)}
+                            onClick={closeEmpPhotoPanel}
                             className="px-3 py-1 bg-white border border-gray-300 text-gray-700 text-xs rounded-lg hover:bg-gray-50"
                           >
                             Batal
@@ -567,29 +613,34 @@ export default function PengaturanPage({
                     />
                   </div>
 
-                  <div>
+                  <div className="relative">
                     <label className="text-gray-700 block mb-1">Kata Sandi</label>
                     <input
-                      type="password"
+                      type={showEmployeePassword ? 'text' : 'password'}
                       value={employeeForm.password}
                       onChange={(e) => setEmployeeForm({ ...employeeForm, password: e.target.value })}
                       placeholder="Minimal 6 karakter"
                       required
-                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908]"
+                      className="w-full px-3 py-2 pr-10 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908]"
                     />
-                  </div>
-
-                  <div>
-                    <label className="text-gray-700 block mb-1">Pilihan Foto Profil</label>
-                    <select
-                      value={employeeForm.avatar || '/assets/images/user-avatar.png'}
-                      onChange={(e) => setEmployeeForm({ ...employeeForm, avatar: e.target.value })}
-                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none cursor-pointer"
+                    <button
+                      type="button"
+                      onClick={() => setShowEmployeePassword((prev) => !prev)}
+                      className="absolute right-0 top-5 bottom-0 flex items-center pr-3 text-gray-500 hover:text-[#830908]"
+                      aria-label={showEmployeePassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                      title={showEmployeePassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                     >
-                      <option value="/assets/images/user-avatar.png">Avatar Standar</option>
-                      <option value="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60">Avatar Staff 1 (Wanita)</option>
-                      <option value="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=60">Avatar Staff 2 (Pria)</option>
-                    </select>
+                      {showEmployeePassword ? (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29-7.25-7.25M3 3l18 18" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                      )}
+                    </button>
                   </div>
 
                   <div>

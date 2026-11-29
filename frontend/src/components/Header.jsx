@@ -37,7 +37,7 @@ export default function Header({ currentUser, handleLogout, setSidebarOpen, side
         {/* User Info */}
         <div className="flex items-center gap-2.5">
           <img
-            src="/assets/images/user-avatar.png"
+            src={currentUser?.avatar || '/assets/images/user-avatar.png'}
             alt={currentUser?.name || "User"}
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border-2 border-[#830908]/20 shadow-xs"
             onError={(e) => {
