@@ -18,6 +18,9 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+const MENU_STORAGE_KEY = 'dapur_laziz_menus';
+const TRANSACTION_STORAGE_KEY = 'dapur_laziz_transactions';
+
 let mockMenus = [
   { id: 1, name: "Ayam Krispi Hemat", category: "Ayam", price: 20000, stock: 5, sold: 100, active: true, image: "/assets/images/ayam-krispi.png" },
   { id: 2, name: "Ayam Celup Pedas", category: "Ayam", price: 22000, stock: 7, sold: 85, active: true, image: "/assets/images/ayam-krispi.png" },
@@ -36,6 +39,28 @@ let mockTransactions = [
   { id: "TRX-004", date: "24/11/2026 11:35", items: "Ayam Krispi Sedang x2", total: 48000, category: "Makanan", method: "QRIS", status: "Selesai", cashier: "Abdullah Zakiy" },
   { id: "TRX-005", date: "24/11/2026 10:50", items: "Es Jeruk Peras x3", total: 18000, category: "Minuman", method: "Cash", status: "Selesai", cashier: "Abdullah Zakiy" },
 ];
+
+const parseStoredList = (key) => {
+  try {
+    return JSON.parse(localStorage.getItem(key) || 'null');
+  } catch {
+    return null;
+  }
+};
+
+const persistMenus = () => {
+  try {
+    localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify(mockMenus));
+  } catch {
+  }
+};
+
+const persistTransactions = () => {
+  try {
+    localStorage.setItem(TRANSACTION_STORAGE_KEY, JSON.stringify(mockTransactions));
+  } catch {
+  }
+};
 
 let mockExpenses = [
   { id: "EXP-01", date: "24/11/2026", title: "Ayam Broiler 5 kg", amount: 125000, category: "Bahan Baku / Kulakan" },
@@ -104,8 +129,14 @@ export const MenuService = {
   getMenus: async () => {
     try {
       const response = await apiClient.get('/menus');
+      if (Array.isArray(response.data)) {
+        mockMenus = response.data;
+        persistMenus();
+      }
       return response.data;
     } catch {
+      const stored = parseStoredList(MENU_STORAGE_KEY);
+      if (Array.isArray(stored) && stored.length) mockMenus = stored;
       return [...mockMenus];
     }
   },
@@ -144,6 +175,7 @@ export const MenuService = {
         image: menuData.image || "/assets/images/ayam-krispi.png"
       });
     }
+    persistMenus();
     return { status: 'success' };
   },
   deleteMenu: async (id) => {
@@ -151,13 +183,15 @@ export const MenuService = {
       await apiClient.delete(`/menus/${id}`);
     } catch {
       mockMenus = mockMenus.filter(m => m.id !== id);
+      persistMenus();
       return { status: 'success' };
     }
   },
   updateStock: async (id, delta) => {
     const item = mockMenus.find(m => m.id === id);
     if (item) {
-      item.stock = Math.max(0, item.stock + delta);
+      item.stock = Math.max(0, Number(item.stock || 0) + delta);
+      persistMenus();
     }
     return { status: 'success', newStock: item ? item.stock : 0 };
   }
@@ -275,7 +309,17 @@ export const TransactionService = {
         status: 'Selesai',
         cashier: 'Abdullah Zakiy'
       };
+      const purchasedQty = {};
+      (transactionData.items || []).forEach((item) => {
+        purchasedQty[item.id] = (purchasedQty[item.id] || 0) + Number(item.qty || 0);
+      });
+      mockMenus = mockMenus.map((menu) => {
+        const qty = purchasedQty[menu.id] || 0;
+        return qty ? { ...menu, stock: Math.max(0, Number(menu.stock || 0) - qty) } : menu;
+      });
+      persistMenus();
       mockTransactions.unshift(newTrx);
+      persistTransactions();
       mockActivityLogs.unshift({
         id: Date.now(),
         timestamp: new Date().toLocaleString('id-ID'),
@@ -291,6 +335,8 @@ export const TransactionService = {
     }
   },
   getTransactions: async () => {
+    const stored = parseStoredList(TRANSACTION_STORAGE_KEY);
+    if (Array.isArray(stored) && stored.length) mockTransactions = stored;
     return [...mockTransactions];
   }
 };

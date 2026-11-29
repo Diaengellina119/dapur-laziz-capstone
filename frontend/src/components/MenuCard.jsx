@@ -1,6 +1,8 @@
 import React, { memo, useCallback } from 'react';
 
-const MenuCard = memo(function MenuCard({ item, onAddToCart, formatRp }) {
+const MenuCard = memo(function MenuCard({ item, availableStock = item.stock, onAddToCart, formatRp }) {
+  const stock = Number(availableStock ?? item.stock ?? 0);
+  const isOutOfStock = stock <= 0;
   const nameLength = item.name.length;
   const titleSize =
     nameLength > 22
@@ -17,10 +19,10 @@ const MenuCard = memo(function MenuCard({ item, onAddToCart, formatRp }) {
       : 'text-[11px] leading-snug';
 
   const handleClick = useCallback(() => {
-    if (item.stock > 0) {
+    if (!isOutOfStock) {
       onAddToCart(item);
     }
-  }, [item, onAddToCart]);
+  }, [isOutOfStock, item, onAddToCart]);
 
   const handleImgError = (e) => {
     e.currentTarget.onerror = null; // Mencegah infinite reload loop / flickering
@@ -32,10 +34,10 @@ const MenuCard = memo(function MenuCard({ item, onAddToCart, formatRp }) {
   return (
     <div
       onClick={handleClick}
-      className={`w-full bg-white border border-[#E5E7EB] rounded-[14px] sm:rounded-[16px] overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between cursor-pointer select-none group relative ${
-        item.stock <= 0 ? 'opacity-60 cursor-not-allowed' : 'active:scale-[0.98]'
+      className={`w-full bg-white border border-[#E5E7EB] rounded-[14px] sm:rounded-[16px] overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between select-none group relative ${
+        isOutOfStock ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98]'
       }`}
-      title={`Klik untuk menambahkan ${item.name} ke pesanan`}
+      title={isOutOfStock ? `${item.name} stok habis` : `Klik untuk menambahkan ${item.name} ke pesanan`}
     >
       {/* Gambar Makanan Compact */}
       <div className="relative w-full h-[115px] sm:h-[125px] bg-gray-50 overflow-hidden shrink-0">
@@ -48,9 +50,16 @@ const MenuCard = memo(function MenuCard({ item, onAddToCart, formatRp }) {
           className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
         />
         {/* Badge Stok */}
-        <span className="absolute top-2 right-2 bg-[#830908] text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow-xs">
-          Stok: {item.stock}
+        <span className={`absolute top-2 right-2 text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow-xs ${isOutOfStock ? 'bg-gray-500' : 'bg-[#830908]'}`}>
+          Stok: {stock}
         </span>
+        {isOutOfStock && (
+          <div className="absolute inset-0 bg-black/35 flex items-center justify-center">
+            <span className="bg-white/95 text-[#830908] text-[10px] font-bold px-2.5 py-1 rounded-full shadow-xs">
+              STOK HABIS
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Judul & Harga Menu (Proporsional & Pas di Kotak) */}

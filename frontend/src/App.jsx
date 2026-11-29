@@ -408,6 +408,7 @@ export default function App() {
           {currentView === 'kasir' && (
             <KasirPage
               menus={menus}
+              transactions={transactions}
               cart={cart}
               addToCart={addToCart}
               updateCartQty={updateCartQty}

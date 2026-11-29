@@ -4,6 +4,7 @@ import { POS_CATEGORIES } from '../constants/menuCategories';
 
 export default function KasirPage({
   menus,
+  transactions = [],
   cart,
   addToCart,
   updateCartQty,
@@ -20,6 +21,11 @@ export default function KasirPage({
   formatRp
 }) {
   const categories = POS_CATEGORIES;
+  const notaNumber = `#${String(transactions.length + 1).padStart(4, '0')}`;
+  const cartQtyById = cart.reduce((acc, item) => {
+    acc[item.id] = (acc[item.id] || 0) + Number(item.qty || 0);
+    return acc;
+  }, {});
 
   const filteredMenus = menus.filter((item) => {
     const category = String(item?.category ?? '').trim().toLowerCase();
@@ -119,6 +125,7 @@ export default function KasirPage({
                 <MenuCard
                   key={item.id}
                   item={item}
+                  availableStock={Math.max(0, Number(item.stock ?? 0) - (cartQtyById[item.id] || 0))}
                   onAddToCart={addToCart}
                   formatRp={formatRp}
                 />
@@ -133,7 +140,7 @@ export default function KasirPage({
           <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-3.5">
             <h3 className="text-base font-bold text-gray-800">Pesanan Baru</h3>
             <span className="bg-red-50 text-[#830908] font-bold text-xs px-2.5 py-1 rounded-full border border-red-100">
-              #0001
+              {notaNumber}
             </span>
           </div>
 
