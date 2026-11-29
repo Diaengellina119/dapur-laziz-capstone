@@ -116,6 +116,26 @@ const readImageAsDataUrl = (file) => new Promise((resolve) => {
   reader.readAsDataURL(file);
 });
 
+const normalizeEmployee = (row) => {
+  if (!row) return row;
+  const isActive = row.is_active ?? row.isActive ?? true;
+  return {
+    ...row,
+    id: row.id,
+    employee_code: row.employee_code ?? row.employeeCode ?? null,
+    employeeCode: row.employee_code ?? row.employeeCode ?? null,
+    username: row.username,
+    nama: row.nama ?? row.name,
+    name: row.nama ?? row.name,
+    role: row.role,
+    photo_url: row.photo_url ?? row.photoUrl ?? null,
+    avatar: row.photo_url ?? row.avatar ?? '/assets/images/user-avatar.png',
+    is_active: isActive,
+    status: isActive === false ? 'Nonaktif' : 'Aktif',
+    lastLogin: row.lastLogin ?? '-',
+  };
+};
+
 const nextEmployeeCode = () => {
   const max = mockEmployees.reduce((acc, emp) => {
     const match = String(emp?.employeeCode || '').match(/\d+/);
@@ -253,51 +273,62 @@ export const EmployeeService = {
     try {
       const response = await apiClient.get('/employees');
       if (Array.isArray(response.data)) {
-        mockEmployees = response.data;
+        mockEmployees = response.data.map(normalizeEmployee);
         persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
       }
-      return response.data;
-    } catch {
+      return [...mockEmployees];
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal memuat daftar karyawan');
+      }
       const stored = parseStoredList(EMPLOYEE_STORAGE_KEY);
       if (Array.isArray(stored) && stored.length) {
-        mockEmployees = stored.map((emp, index) => ({
-          ...emp,
-          employeeCode: emp?.employeeCode || `KRY-${String(index + 1).padStart(3, '0')}`,
-          avatar: emp?.avatar || "/assets/images/user-avatar.png"
-        }));
+        mockEmployees = stored.map(normalizeEmployee);
       }
       return [...mockEmployees];
     }
   },
   addEmployee: async ({ username, password, name, role }) => {
     const payload = {
-      employeeCode: nextEmployeeCode(),
-      username,
-      password,
-      name,
-      role: role || "Karyawan / Kasir"
+      name: String(name ?? ''),
+      username: String(username ?? ''),
+      password: String(password ?? ''),
+      role: String(role || 'Karyawan / Kasir'),
     };
     try {
       const response = await apiClient.post('/employees', payload);
-      return response.data;
-    } catch {
-      const newEmp = {
+      const saved = normalizeEmployee(response.data);
+      if (!mockEmployees.some((emp) => emp.id === saved.id)) mockEmployees.push(saved);
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      mockActivityLogs.unshift({
         id: Date.now(),
-        employeeCode: payload.employeeCode,
+        timestamp: new Date().toLocaleString('id-ID'),
+        user: 'Ibu Titin Sofia',
+        activity: `Menambahkan karyawan baru: ${saved.name} (${saved.username})`,
+        type: 'employee'
+      });
+      return { status: 'success', employee: saved };
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal menambahkan karyawan');
+      }
+      const newEmp = normalizeEmployee({
+        id: Date.now(),
+        employee_code: nextEmployeeCode(),
         username: payload.username,
-        name: payload.name,
+        nama: payload.name,
         role: payload.role,
-        status: "Aktif",
-        lastLogin: "Baru dibuat",
-        avatar: "/assets/images/user-avatar.png"
-      };
+        is_active: true,
+        photo_url: null,
+        lastLogin: '-',
+      });
       mockEmployees.push(newEmp);
       persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
       mockActivityLogs.unshift({
         id: Date.now(),
         timestamp: new Date().toLocaleString('id-ID'),
-        user: "Ibu Titin Sofia",
-        activity: `Menambahkan karyawan baru: ${name} (${username})`,
+        user: 'Ibu Titin Sofia',
+        activity: `Menambahkan karyawan baru: ${newEmp.name} (${newEmp.username})`,
         type: 'employee'
       });
       return { status: 'success', employee: newEmp };
@@ -306,26 +337,43 @@ export const EmployeeService = {
   updateEmployeePhoto: async (id, avatar, imageFile) => {
     const emp = mockEmployees.find((e) => e.id === id);
     if (!emp) return null;
-    if (imageFile) {
-      const formData = new FormData();
-      formData.append('employee_code', emp.employeeCode);
-      formData.append('image', imageFile);
-      const token = localStorage.getItem('dapur_laziz_token');
-      const response = await axios.post(`${API_BASE_URL}/employees/${encodeURIComponent(emp.employeeCode)}/photo`, formData, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        timeout: 10000
-      }).catch(() => null);
-      if (response?.data) return response.data;
+    try {
+      if (imageFile) {
+        const formData = new FormData();
+        formData.append('image', imageFile);
+        const token = localStorage.getItem('dapur_laziz_token');
+        const response = await axios.post(`${API_BASE_URL}/employees/${encodeURIComponent(emp.employeeCode)}/photo`, formData, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          timeout: 10000
+        });
+        const saved = normalizeEmployee(response.data);
+        mockEmployees = mockEmployees.map((e) => (e.id === id ? { ...e, ...saved } : e));
+        persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+        return saved;
+      }
+      emp.avatar = avatar || '/assets/images/user-avatar.png';
+      emp.photo_url = emp.avatar;
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      return { ...emp };
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal memperbarui foto karyawan');
+      }
+      emp.avatar = avatar || '/assets/images/user-avatar.png';
+      emp.photo_url = emp.avatar;
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      return { ...emp };
     }
-    emp.avatar = avatar || "/assets/images/user-avatar.png";
-    persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
-    return { ...emp };
   },
   getActivityLogs: async () => {
     try {
       const response = await apiClient.get('/activity-logs');
-      return response.data;
-    } catch {
+      if (Array.isArray(response.data) && response.data.length) {
+        mockActivityLogs = response.data;
+      }
+      return [...mockActivityLogs];
+    } catch (err) {
+      if (err.response && err.response.status !== 404) return [...mockActivityLogs];
       return [...mockActivityLogs];
     }
   }
@@ -335,8 +383,12 @@ export const QRISService = {
   getQRIS: async () => {
     try {
       const response = await apiClient.get('/qris');
-      return response.data;
-    } catch {
+      if (response.data && typeof response.data === 'object') {
+        return { ...mockQRIS, ...response.data };
+      }
+      return { ...mockQRIS };
+    } catch (err) {
+      if (err.response && err.response.status !== 404) return { ...mockQRIS };
       return { ...mockQRIS };
     }
   },

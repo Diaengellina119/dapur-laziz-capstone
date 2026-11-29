@@ -315,10 +315,14 @@ export default function App() {
       showToast('Mohon lengkapi username, kata sandi, dan nama lengkap', 'warning');
       return;
     }
-    await EmployeeService.addEmployee(employeeForm);
-    showToast(`Akun karyawan ${employeeForm.name} berhasil dibuat!`, 'success');
-    setEmployeeForm({ username: '', password: '', name: '', role: 'Karyawan / Kasir' });
-    await loadData();
+    try {
+      await EmployeeService.addEmployee(employeeForm);
+      showToast(`Akun karyawan ${employeeForm.name} berhasil dibuat!`, 'success');
+      setEmployeeForm({ username: '', password: '', name: '', role: 'Karyawan / Kasir' });
+      await loadData();
+    } catch (err) {
+      showToast(err.message || 'Gagal menambahkan karyawan', 'error');
+    }
   };
 
   const handleUpdateEmployeePhoto = async (employee) => {
