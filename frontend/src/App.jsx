@@ -235,7 +235,8 @@ export default function App() {
         items: cart,
         total_bayar: totalTransaksi,
         metode_bayar: paymentMethod,
-        uang_diterima: paymentMethod === 'TUNAI' ? parseFloat(cashReceived) : totalTransaksi
+        uang_diterima: paymentMethod === 'TUNAI' ? parseFloat(cashReceived) : totalTransaksi,
+        created_by: currentUser?.id ?? null
       };
       const res = await TransactionService.createTransaction(trxData);
       showToast(`Transaksi ${res.transaction_id} berhasil disimpan! (${paymentMethod})`, 'success');
@@ -244,8 +245,8 @@ export default function App() {
       setCashReceived('');
       setPaymentModalOpen(false);
       await loadData();
-    } catch {
-      showToast('Gagal memproses transaksi', 'error');
+    } catch (err) {
+      showToast(err.message || 'Gagal memproses transaksi', 'error');
     }
   };
 
@@ -347,15 +348,36 @@ export default function App() {
       tanggal: f.date.value,
       kategori: f.category.value,
       keterangan: f.title.value,
-      nominal: parseFloat(f.amount.value) || 0
+      nominal: parseFloat(f.amount.value) || 0,
+      created_by: currentUser?.id ?? null
     };
     try {
       await ExpenseService.createExpense(expData);
       showToast('Pencatatan pengeluaran usaha berhasil disimpan!', 'success');
       f.reset();
       await loadData();
-    } catch {
-      showToast('Gagal mencatat pengeluaran', 'error');
+    } catch (err) {
+      showToast(err.message || 'Gagal mencatat pengeluaran', 'error');
+    }
+  };
+
+  const handleUpdateExpense = async (id, expData) => {
+    try {
+      await ExpenseService.updateExpense(id, { ...expData, created_by: currentUser?.id ?? null });
+      showToast('Pengeluaran usaha berhasil diperbarui!', 'success');
+      await loadData();
+    } catch (err) {
+      showToast(err.message || 'Gagal memperbarui pengeluaran', 'error');
+    }
+  };
+
+  const handleDeleteExpense = async (id) => {
+    try {
+      await ExpenseService.deleteExpense(id);
+      showToast('Pengeluaran usaha berhasil dihapus!', 'success');
+      await loadData();
+    } catch (err) {
+      showToast(err.message || 'Gagal menghapus pengeluaran', 'error');
     }
   };
 
@@ -451,7 +473,10 @@ export default function App() {
           {currentView === 'pengeluaran' && (
             <PengeluaranPage
               expenses={expenses}
+              transactions={transactions}
               handleAddExpense={handleAddExpense}
+              handleUpdateExpense={handleUpdateExpense}
+              handleDeleteExpense={handleDeleteExpense}
               formatRp={formatRp}
             />
           )}

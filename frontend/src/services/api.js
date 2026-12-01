@@ -22,6 +22,7 @@ const MENU_STORAGE_KEY = 'dapur_laziz_menus';
 const TRANSACTION_STORAGE_KEY = 'dapur_laziz_transactions';
 const EMPLOYEE_STORAGE_KEY = 'dapur_laziz_employees';
 const EXPENSE_STORAGE_KEY = 'dapur_laziz_expenses';
+const CURRENT_USER_STORAGE_KEY = 'dapur_laziz_user';
 
 let mockMenus = [
   { id: 1, name: "Ayam Krispi Hemat", category: "Ayam", price: 20000, stock: 5, sold: 100, active: true, image: "/assets/images/ayam-krispi.png" },
@@ -83,6 +84,60 @@ const persistList = (key, data) => {
   } catch {
   }
 };
+
+const getCurrentUserId = () => {
+  try {
+    const user = JSON.parse(localStorage.getItem(CURRENT_USER_STORAGE_KEY) || 'null');
+    const id = Number(user?.id ?? user?.user_profile?.id);
+    if (Number.isInteger(id) && id > 0) return id;
+  } catch {
+  }
+  return null;
+};
+
+const normalizeTransactionItem = (row) => ({
+  id: row?.id ?? row?.menu_id ?? null,
+  menu_id: row?.menu_id ?? row?.id ?? null,
+  name: row?.name ?? row?.nama_item ?? '',
+  nama_item: row?.nama_item ?? row?.name ?? '',
+  qty: Number(row?.qty ?? row?.jumlah ?? 0),
+  jumlah: Number(row?.jumlah ?? row?.qty ?? 0),
+  price: Number(row?.price ?? row?.harga_satuan ?? 0),
+  harga_satuan: Number(row?.harga_satuan ?? row?.price ?? 0),
+  subtotal: Number(row?.subtotal ?? 0),
+});
+
+const normalizeTransaction = (row) => {
+  const rawItems = Array.isArray(row?.items)
+    ? row.items
+    : String(row?.items || '').split(', ').filter(Boolean).map((text) => ({ nama_item: text, jumlah: 1, harga_satuan: 0 }));
+  const items = rawItems.map(normalizeTransactionItem);
+  return {
+    ...row,
+    id: row?.id ?? row?.kode_transaksi ?? '',
+    transaction_id: row?.transaction_id ?? row?.id ?? null,
+    kode_transaksi: row?.kode_transaksi ?? null,
+    date: row?.date ?? row?.tanggal ?? '',
+    items,
+    items_text: items.map((item) => `${item.name} (${item.qty}x)`).join(', '),
+    total: Number(row?.total ?? row?.total_bayar ?? 0),
+    method: row?.method ?? row?.metode_bayar ?? 'TUNAI',
+    cashier: row?.cashier ?? row?.created_by_name ?? 'Abdullah Zakiy',
+    created_by: row?.created_by ?? null,
+    status: row?.status ?? 'Selesai',
+  };
+};
+
+const normalizeExpense = (row) => ({
+  ...row,
+  id: row?.id,
+  date: row?.date ?? row?.tanggal ?? '',
+  title: row?.title ?? row?.keterangan ?? '',
+  amount: Number(row?.amount ?? row?.nominal ?? 0),
+  category: row?.category ?? row?.kategori ?? '',
+  created_by: row?.created_by ?? null,
+  cashier: row?.cashier ?? null,
+});
 
 const normalizeMenu = (row) => {
   if (!row) return row;
@@ -151,6 +206,9 @@ export const AuthService = {
       if (response.data?.token) {
         localStorage.setItem('dapur_laziz_token', response.data.token);
       }
+      if (response.data?.user_profile) {
+        localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(response.data.user_profile));
+      }
       return response.data;
     } catch (err) {
       if (err.response?.status === 401) {
@@ -160,6 +218,12 @@ export const AuthService = {
       if (found && (password === 'dapurlaziz123' || password === 'admin123' || password === '123456')) {
         const token = 'mock_jwt_token_dia_stevan_a26';
         localStorage.setItem('dapur_laziz_token', token);
+        localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify({
+          id: found.id,
+          name: found.name,
+          username: found.username,
+          role: found.role,
+        }));
         mockActivityLogs.unshift({
           id: Date.now(),
           timestamp: new Date().toLocaleString('id-ID'),
@@ -178,6 +242,7 @@ export const AuthService = {
   },
   logout: () => {
     localStorage.removeItem('dapur_laziz_token');
+    localStorage.removeItem(CURRENT_USER_STORAGE_KEY);
   }
 };
 
@@ -412,10 +477,17 @@ export const QRISService = {
 
 export const TransactionService = {
   createTransaction: async (transactionData) => {
+    const payload = {
+      ...transactionData,
+      created_by: transactionData.created_by ?? getCurrentUserId(),
+    };
     try {
-      const response = await apiClient.post('/transactions', transactionData);
+      const response = await apiClient.post('/transactions', payload);
       return response.data;
-    } catch {
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal menyimpan transaksi');
+      }
       const newTrx = {
         id: `TRX-${String(mockTransactions.length + 1).padStart(3, '0')}`,
         date: new Date().toLocaleString('id-ID'),
@@ -455,13 +527,16 @@ export const TransactionService = {
     try {
       const response = await apiClient.get('/transactions');
       if (Array.isArray(response.data)) {
-        mockTransactions = response.data;
+        mockTransactions = response.data.map(normalizeTransaction);
         persistList(TRANSACTION_STORAGE_KEY, mockTransactions);
       }
-      return response.data;
-    } catch {
+      return Array.isArray(response.data) ? [...mockTransactions] : response.data;
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal memuat transaksi');
+      }
       const stored = parseStoredList(TRANSACTION_STORAGE_KEY);
-      if (Array.isArray(stored) && stored.length) mockTransactions = stored;
+      if (Array.isArray(stored) && stored.length) mockTransactions = stored.map(normalizeTransaction);
       return [...mockTransactions];
     }
   }
@@ -469,17 +544,25 @@ export const TransactionService = {
 
 export const ExpenseService = {
   createExpense: async (expenseData) => {
+    const payload = {
+      ...expenseData,
+      created_by: expenseData.created_by ?? getCurrentUserId(),
+    };
     try {
-      const response = await apiClient.post('/expenses', expenseData);
+      const response = await apiClient.post('/expenses', payload);
       return response.data;
-    } catch {
-      const newExp = {
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal menyimpan pengeluaran');
+      }
+      const newExp = normalizeExpense({
         id: `EXP-${String(mockExpenses.length + 1).padStart(2, '0')}`,
         date: expenseData.tanggal,
         title: expenseData.keterangan,
         amount: expenseData.nominal,
-        category: expenseData.kategori
-      };
+        category: expenseData.kategori,
+        created_by: payload.created_by,
+      });
       mockExpenses.unshift(newExp);
       persistList(EXPENSE_STORAGE_KEY, mockExpenses);
       mockActivityLogs.unshift({
@@ -492,17 +575,40 @@ export const ExpenseService = {
       return { status: 'success', expense_id: newExp.id };
     }
   },
+  updateExpense: async (id, expenseData) => {
+    const payload = {
+      ...expenseData,
+      created_by: expenseData.created_by ?? getCurrentUserId(),
+    };
+    try {
+      const response = await apiClient.put(`/expenses/${encodeURIComponent(id)}`, payload);
+      return response.data;
+    } catch (err) {
+      throw new Error(err.response?.data?.message || err.message || 'Gagal memperbarui pengeluaran');
+    }
+  },
+  deleteExpense: async (id) => {
+    try {
+      const response = await apiClient.delete(`/expenses/${encodeURIComponent(id)}`);
+      return response.data;
+    } catch (err) {
+      throw new Error(err.response?.data?.message || err.message || 'Gagal menghapus pengeluaran');
+    }
+  },
   getExpenses: async () => {
     try {
       const response = await apiClient.get('/expenses');
       if (Array.isArray(response.data)) {
-        mockExpenses = response.data;
+        mockExpenses = response.data.map(normalizeExpense);
         persistList(EXPENSE_STORAGE_KEY, mockExpenses);
       }
-      return response.data;
-    } catch {
+      return Array.isArray(response.data) ? [...mockExpenses] : response.data;
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal memuat pengeluaran');
+      }
       const stored = parseStoredList(EXPENSE_STORAGE_KEY);
-      if (Array.isArray(stored) && stored.length) mockExpenses = stored;
+      if (Array.isArray(stored) && stored.length) mockExpenses = stored.map(normalizeExpense);
       return [...mockExpenses];
     }
   }
