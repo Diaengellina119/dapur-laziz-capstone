@@ -18,15 +18,21 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+const MENU_STORAGE_KEY = 'dapur_laziz_menus';
+const TRANSACTION_STORAGE_KEY = 'dapur_laziz_transactions';
+const EMPLOYEE_STORAGE_KEY = 'dapur_laziz_employees';
+const EXPENSE_STORAGE_KEY = 'dapur_laziz_expenses';
+const CURRENT_USER_STORAGE_KEY = 'dapur_laziz_user';
+
 let mockMenus = [
-  { id: 1, name: "Ayam Krispi Hemat", category: "Makanan", price: 20000, stock: 5, sold: 100, active: true, image: "/assets/images/ayam-krispi.png" },
-  { id: 2, name: "Ayam Celup Pedas", category: "Makanan", price: 22000, stock: 7, sold: 85, active: true, image: "/assets/images/ayam-krispi.png" },
-  { id: 3, name: "Ayam Krispi Sedang", category: "Makanan", price: 24000, stock: 11, sold: 65, active: true, image: "/assets/images/menu-card.png" },
-  { id: 4, name: "Ayam Krispi Jumbo", category: "Makanan", price: 28000, stock: 13, sold: 50, active: true, image: "/assets/images/menu-card.png" },
-  { id: 5, name: "Nasi Cokot Geprek", category: "Makanan", price: 15000, stock: 9, sold: 72, active: true, image: "/assets/images/menu-card.png" },
+  { id: 1, name: "Ayam Krispi Hemat", category: "Ayam", price: 20000, stock: 5, sold: 100, active: true, image: "/assets/images/ayam-krispi.png" },
+  { id: 2, name: "Ayam Celup Pedas", category: "Ayam", price: 22000, stock: 7, sold: 85, active: true, image: "/assets/images/ayam-krispi.png" },
+  { id: 3, name: "Ayam Krispi Sedang", category: "Ayam", price: 24000, stock: 11, sold: 65, active: true, image: "/assets/images/menu-card.png" },
+  { id: 4, name: "Ayam Krispi Jumbo", category: "Ayam", price: 28000, stock: 13, sold: 50, active: true, image: "/assets/images/menu-card.png" },
+  { id: 5, name: "Nasi Cokot Geprek", category: "Nasi Cokot", price: 15000, stock: 9, sold: 72, active: true, image: "/assets/images/menu-card.png" },
   { id: 6, name: "Es Teh Manis", category: "Minuman", price: 4000, stock: 45, sold: 130, active: true, image: "/assets/images/menu-card.png" },
   { id: 7, name: "Es Jeruk Peras", category: "Minuman", price: 6000, stock: 30, sold: 80, active: true, image: "/assets/images/menu-card.png" },
-  { id: 8, name: "Paket 1: Hemat Komplit", category: "Paket", price: 26000, stock: 25, sold: 95, active: true, image: "/assets/images/ayam-krispi.png" },
+  { id: 8, name: "Paket 1: Hemat Komplit", category: "Paket", description: "Ayam Krispi + Nasi + Es Teh", price: 26000, stock: 25, sold: 95, active: true, image: "/assets/images/ayam-krispi.png" },
 ];
 
 let mockTransactions = [
@@ -45,9 +51,9 @@ let mockExpenses = [
 ];
 
 let mockEmployees = [
-  { id: 1, username: "zakiy", name: "Abdullah Zakiy", role: "Karyawan / Kasir", status: "Aktif", lastLogin: "25/11/2026 09:30" },
-  { id: 2, username: "titin", name: "Ibu Titin Sofia", role: "Owner / Pemilik", status: "Aktif", lastLogin: "25/11/2026 08:15" },
-  { id: 3, username: "enjel", name: "Dia Engellina", role: "Admin Sistem", status: "Aktif", lastLogin: "25/11/2026 09:45" },
+  { id: 1, employeeCode: "KRY-001", username: "zakiy", name: "Abdullah Zakiy", role: "Karyawan / Kasir", status: "Aktif", lastLogin: "25/11/2026 09:30", avatar: "/assets/images/user-avatar.png" },
+  { id: 2, employeeCode: "KRY-002", username: "titin", name: "Ibu Titin Sofia", role: "Owner / Pemilik", status: "Aktif", lastLogin: "25/11/2026 08:15", avatar: "/assets/images/user-avatar.png" },
+  { id: 3, employeeCode: "KRY-003", username: "enjel", name: "Dia Engellina", role: "Admin Sistem", status: "Aktif", lastLogin: "25/11/2026 09:45", avatar: "/assets/images/user-avatar.png" },
 ];
 
 let mockActivityLogs = [
@@ -64,6 +70,150 @@ let mockQRIS = {
   imageUrl: "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=00020101021126580014ID.LINKAJA.WWW01189360099900000000000215ID10200215000000303UMI51440014ID.CO.QRIS.WWW0215ID10200215000000303UMI5204581253033605802ID5912DAPUR+LAZIZ6009SURABAYA61056023162070703A016304"
 };
 
+const parseStoredList = (key) => {
+  try {
+    return JSON.parse(localStorage.getItem(key) || 'null');
+  } catch {
+    return null;
+  }
+};
+
+const persistList = (key, data) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+  }
+};
+
+const getCurrentUserId = () => {
+  try {
+    const user = JSON.parse(localStorage.getItem(CURRENT_USER_STORAGE_KEY) || 'null');
+    const id = Number(user?.id ?? user?.user_profile?.id);
+    if (Number.isInteger(id) && id > 0) return id;
+  } catch {
+  }
+  return null;
+};
+
+const formatLogTimestamp = (value) => {
+  if (!value) return '-';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return String(value);
+  return parsed.toLocaleString('id-ID');
+};
+
+const normalizeActivityLog = (row, index) => ({
+  id: row?.id ?? `${row?.tipe ?? row?.type ?? 'LOG'}-${row?.waktu ?? row?.timestamp ?? ''}-${index}`,
+  timestamp: formatLogTimestamp(row?.waktu ?? row?.timestamp),
+  user: row?.pengguna ?? row?.user ?? '',
+  activity: row?.aktivitas ?? row?.activity ?? '',
+  type: row?.tipe ?? row?.type ?? '',
+});
+
+const normalizeTransactionItem = (row) => ({
+  id: row?.id ?? row?.menu_id ?? null,
+  menu_id: row?.menu_id ?? row?.id ?? null,
+  name: row?.name ?? row?.nama_item ?? '',
+  nama_item: row?.nama_item ?? row?.name ?? '',
+  qty: Number(row?.qty ?? row?.jumlah ?? 0),
+  jumlah: Number(row?.jumlah ?? row?.qty ?? 0),
+  price: Number(row?.price ?? row?.harga_satuan ?? 0),
+  harga_satuan: Number(row?.harga_satuan ?? row?.price ?? 0),
+  subtotal: Number(row?.subtotal ?? 0),
+});
+
+const normalizeTransaction = (row) => {
+  const rawItems = Array.isArray(row?.items)
+    ? row.items
+    : String(row?.items || '').split(', ').filter(Boolean).map((text) => ({ nama_item: text, jumlah: 1, harga_satuan: 0 }));
+  const items = rawItems.map(normalizeTransactionItem);
+  return {
+    ...row,
+    id: row?.id ?? row?.kode_transaksi ?? '',
+    transaction_id: row?.transaction_id ?? row?.id ?? null,
+    kode_transaksi: row?.kode_transaksi ?? null,
+    date: row?.date ?? row?.tanggal ?? '',
+    items,
+    items_text: items.map((item) => `${item.name} (${item.qty}x)`).join(', '),
+    total: Number(row?.total ?? row?.total_bayar ?? 0),
+    method: row?.method ?? row?.metode_bayar ?? 'TUNAI',
+    cashier: row?.cashier ?? row?.created_by_name ?? 'Abdullah Zakiy',
+    created_by: row?.created_by ?? null,
+    status: row?.status ?? 'Selesai',
+  };
+};
+
+const normalizeExpense = (row) => ({
+  ...row,
+  id: row?.id,
+  date: row?.date ?? row?.tanggal ?? '',
+  title: row?.title ?? row?.keterangan ?? '',
+  amount: Number(row?.amount ?? row?.nominal ?? 0),
+  category: row?.category ?? row?.kategori ?? '',
+  created_by: row?.created_by ?? null,
+  cashier: row?.cashier ?? null,
+});
+
+const normalizeMenu = (row) => {
+  if (!row) return row;
+  return {
+    ...row,
+    id: row.id ?? row.menu_id,
+    name: row.nama_menu ?? row.name,
+    category: row.kategori ?? row.category,
+    price: Number(row.harga ?? row.price ?? 0),
+    stock: Number(row.stok ?? row.stock ?? 0),
+    image: row.image_url ?? row.image ?? null,
+    active: row.is_active ?? row.active ?? true,
+    description: row.deskripsi ?? row.description ?? null,
+  };
+};
+
+const buildMenuPayload = (menu) => ({
+  nama_menu: String(menu.name ?? ''),
+  kategori: String(menu.category ?? ''),
+  harga: Number(menu.price ?? 0),
+  stok: Number(menu.stock ?? 0),
+  image_url: menu.image || null,
+  is_active: menu.active !== false,
+  deskripsi: menu.description ? String(menu.description) : null,
+});
+
+const readImageAsDataUrl = (file) => new Promise((resolve) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result));
+  reader.onerror = () => resolve(null);
+  reader.readAsDataURL(file);
+});
+
+const normalizeEmployee = (row) => {
+  if (!row) return row;
+  const isActive = row.is_active ?? row.isActive ?? true;
+  return {
+    ...row,
+    id: row.id,
+    employee_code: row.employee_code ?? row.employeeCode ?? null,
+    employeeCode: row.employee_code ?? row.employeeCode ?? null,
+    username: row.username,
+    nama: row.nama ?? row.name,
+    name: row.nama ?? row.name,
+    role: row.role,
+    photo_url: row.photo_url ?? row.photoUrl ?? null,
+    avatar: row.photo_url ?? row.avatar ?? '/assets/images/user-avatar.png',
+    is_active: isActive,
+    status: isActive === false ? 'Nonaktif' : 'Aktif',
+    lastLogin: row.lastLogin ?? '-',
+  };
+};
+
+const nextEmployeeCode = () => {
+  const max = mockEmployees.reduce((acc, emp) => {
+    const match = String(emp?.employeeCode || '').match(/\d+/);
+    return Math.max(acc, match ? Number(match[0]) : 0);
+  }, 0);
+  return `KRY-${String(max + 1).padStart(3, '0')}`;
+};
+
 export const AuthService = {
   login: async (username, password) => {
     try {
@@ -71,12 +221,24 @@ export const AuthService = {
       if (response.data?.token) {
         localStorage.setItem('dapur_laziz_token', response.data.token);
       }
+      if (response.data?.user_profile) {
+        localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(response.data.user_profile));
+      }
       return response.data;
-    } catch {
+    } catch (err) {
+      if (err.response?.status === 401) {
+        throw new Error(err.response.data?.message || 'Username atau kata sandi tidak valid.');
+      }
       const found = mockEmployees.find(e => e.username === username);
       if (found && (password === 'dapurlaziz123' || password === 'admin123' || password === '123456')) {
         const token = 'mock_jwt_token_dia_stevan_a26';
         localStorage.setItem('dapur_laziz_token', token);
+        localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify({
+          id: found.id,
+          name: found.name,
+          username: found.username,
+          role: found.role,
+        }));
         mockActivityLogs.unshift({
           id: Date.now(),
           timestamp: new Date().toLocaleString('id-ID'),
@@ -95,6 +257,7 @@ export const AuthService = {
   },
   logout: () => {
     localStorage.removeItem('dapur_laziz_token');
+    localStorage.removeItem(CURRENT_USER_STORAGE_KEY);
   }
 };
 
@@ -102,100 +265,247 @@ export const MenuService = {
   getMenus: async () => {
     try {
       const response = await apiClient.get('/menus');
-      return response.data;
+      if (Array.isArray(response.data)) {
+        mockMenus = response.data.map(normalizeMenu);
+        persistList(MENU_STORAGE_KEY, mockMenus);
+      }
+      return [...mockMenus];
     } catch {
+      const stored = parseStoredList(MENU_STORAGE_KEY);
+      if (Array.isArray(stored) && stored.length) mockMenus = stored.map(normalizeMenu);
       return [...mockMenus];
     }
   },
   saveMenu: async (menu) => {
+    const { imageFile, ...menuData } = menu;
+    const imageUrl = imageFile ? (await readImageAsDataUrl(imageFile)) || menuData.image : menuData.image;
+    const payload = buildMenuPayload({ ...menuData, image: imageUrl });
+
     try {
-      const response = await apiClient.post('/menus', menu);
-      return response.data;
-    } catch {
+      const response = menu.id
+        ? await apiClient.put(`/menus/${menu.id}`, payload)
+        : await apiClient.post('/menus', payload);
+      const saved = normalizeMenu(response.data);
       if (menu.id) {
-        mockMenus = mockMenus.map(m => m.id === menu.id ? { ...m, ...menu } : m);
+        mockMenus = mockMenus.map((m) => (m.id === menu.id ? { ...m, ...saved } : m));
+        if (!mockMenus.some((m) => m.id === menu.id)) mockMenus.push(saved);
       } else {
-        const newId = Math.max(...mockMenus.map(m => m.id), 0) + 1;
-        const newMenu = {
-          ...menu,
+        mockMenus.push(saved);
+      }
+      persistList(MENU_STORAGE_KEY, mockMenus);
+      return saved;
+    } catch (err) {
+      if (err.response) {
+        const message = err.response.data?.message || err.message || 'Gagal menyimpan menu';
+        throw new Error(message);
+      }
+
+      if (menu.id) {
+        mockMenus = mockMenus.map((m) => (m.id === menu.id
+          ? { ...m, ...menuData, image: imageUrl || m.image, description: menuData.description || null }
+          : m));
+      } else {
+        const newId = Math.max(...mockMenus.map((m) => Number(m.id) || 0), 0) + 1;
+        mockMenus.push({
+          ...menuData,
           id: newId,
           sold: 0,
-          active: menu.active ?? true,
-          image: menu.image || "/assets/images/ayam-krispi.png"
-        };
-        mockMenus.push(newMenu);
+          active: menuData.active !== false,
+          image: imageUrl || '/assets/images/ayam-krispi.png',
+          description: menuData.description || null,
+        });
       }
+      persistList(MENU_STORAGE_KEY, mockMenus);
       return { status: 'success' };
     }
   },
   deleteMenu: async (id) => {
     try {
       await apiClient.delete(`/menus/${id}`);
+      return { status: 'success' };
     } catch {
       mockMenus = mockMenus.filter(m => m.id !== id);
+      persistList(MENU_STORAGE_KEY, mockMenus);
       return { status: 'success' };
     }
   },
   updateStock: async (id, delta) => {
-    const item = mockMenus.find(m => m.id === id);
-    if (item) {
-      item.stock = Math.max(0, item.stock + delta);
+    const item = mockMenus.find((m) => m.id === id);
+    const nextStock = Math.max(0, Number(item?.stock ?? 0) + Number(delta || 0));
+    try {
+      const response = await apiClient.patch(`/menus/${id}/stock`, { stok: nextStock });
+      const updated = normalizeMenu(response.data);
+      mockMenus = mockMenus.map((m) => (m.id === id ? { ...m, ...updated } : m));
+      persistList(MENU_STORAGE_KEY, mockMenus);
+      return { status: 'success', newStock: updated.stock };
+    } catch {
+      if (item) {
+        item.stock = nextStock;
+        persistList(MENU_STORAGE_KEY, mockMenus);
+      }
+      return { status: 'success', newStock: item ? item.stock : 0 };
     }
-    return { status: 'success', newStock: item ? item.stock : 0 };
   }
 };
 
 export const EmployeeService = {
   getEmployees: async () => {
-    return [...mockEmployees];
+    try {
+      const response = await apiClient.get('/employees');
+      if (Array.isArray(response.data)) {
+        mockEmployees = response.data.map(normalizeEmployee);
+        persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      }
+      return [...mockEmployees];
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal memuat daftar karyawan');
+      }
+      const stored = parseStoredList(EMPLOYEE_STORAGE_KEY);
+      if (Array.isArray(stored) && stored.length) {
+        mockEmployees = stored.map(normalizeEmployee);
+      }
+      return [...mockEmployees];
+    }
   },
-  addEmployee: async ({ username, name, role }) => {
-    const newEmp = {
-      id: Date.now(),
-      username,
-      name,
-      role: role || "Karyawan / Kasir",
-      status: "Aktif",
-      lastLogin: "Baru dibuat"
+  addEmployee: async ({ username, password, name, role }) => {
+    const payload = {
+      name: String(name ?? ''),
+      username: String(username ?? ''),
+      password: String(password ?? ''),
+      role: String(role || 'Karyawan / Kasir'),
     };
-    mockEmployees.push(newEmp);
-    mockActivityLogs.unshift({
-      id: Date.now(),
-      timestamp: new Date().toLocaleString('id-ID'),
-      user: "Ibu Titin Sofia",
-      activity: `Menambahkan karyawan baru: ${name} (${username})`,
-      type: 'employee'
-    });
-    return { status: 'success', employee: newEmp };
+    try {
+      const response = await apiClient.post('/employees', payload);
+      const saved = normalizeEmployee(response.data);
+      if (!mockEmployees.some((emp) => emp.id === saved.id)) mockEmployees.push(saved);
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      mockActivityLogs.unshift({
+        id: Date.now(),
+        timestamp: new Date().toLocaleString('id-ID'),
+        user: 'Ibu Titin Sofia',
+        activity: `Menambahkan karyawan baru: ${saved.name} (${saved.username})`,
+        type: 'employee'
+      });
+      return { status: 'success', employee: saved };
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal menambahkan karyawan');
+      }
+      const newEmp = normalizeEmployee({
+        id: Date.now(),
+        employee_code: nextEmployeeCode(),
+        username: payload.username,
+        nama: payload.name,
+        role: payload.role,
+        is_active: true,
+        photo_url: null,
+        lastLogin: '-',
+      });
+      mockEmployees.push(newEmp);
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      mockActivityLogs.unshift({
+        id: Date.now(),
+        timestamp: new Date().toLocaleString('id-ID'),
+        user: 'Ibu Titin Sofia',
+        activity: `Menambahkan karyawan baru: ${newEmp.name} (${newEmp.username})`,
+        type: 'employee'
+      });
+      return { status: 'success', employee: newEmp };
+    }
+  },
+  updateEmployeePhoto: async (id, avatar, imageFile) => {
+    const emp = mockEmployees.find((e) => e.id === id);
+    if (!emp) return null;
+    try {
+      if (imageFile) {
+        const formData = new FormData();
+        formData.append('image', imageFile);
+        const token = localStorage.getItem('dapur_laziz_token');
+        const response = await axios.post(`${API_BASE_URL}/employees/${encodeURIComponent(emp.employeeCode)}/photo`, formData, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          timeout: 10000
+        });
+        const saved = normalizeEmployee(response.data);
+        mockEmployees = mockEmployees.map((e) => (e.id === id ? { ...e, ...saved } : e));
+        persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+        return saved;
+      }
+      emp.avatar = avatar || '/assets/images/user-avatar.png';
+      emp.photo_url = emp.avatar;
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      return { ...emp };
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal memperbarui foto karyawan');
+      }
+      emp.avatar = avatar || '/assets/images/user-avatar.png';
+      emp.photo_url = emp.avatar;
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      return { ...emp };
+    }
   },
   getActivityLogs: async () => {
-    return [...mockActivityLogs];
+    try {
+      const response = await apiClient.get('/activity-logs');
+      if (Array.isArray(response.data)) {
+        mockActivityLogs = response.data.map(normalizeActivityLog);
+        return [...mockActivityLogs];
+      }
+      return [];
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal memuat log aktivitas');
+      }
+      return [...mockActivityLogs];
+    }
   }
 };
 
 export const QRISService = {
   getQRIS: async () => {
-    return { ...mockQRIS };
+    try {
+      const response = await apiClient.get('/qris');
+      if (response.data && typeof response.data === 'object') {
+        return { ...mockQRIS, ...response.data };
+      }
+      return { ...mockQRIS };
+    } catch (err) {
+      if (err.response && err.response.status !== 404) return { ...mockQRIS };
+      return { ...mockQRIS };
+    }
   },
   updateQRIS: async (newQRIS) => {
-    mockQRIS = { ...mockQRIS, ...newQRIS };
-    mockActivityLogs.unshift({
-      id: Date.now(),
-      timestamp: new Date().toLocaleString('id-ID'),
-      user: "Ibu Titin Sofia",
-      activity: "Memperbarui kode QRIS toko Dapur Laziz",
-      type: 'settings'
-    });
-    return { status: 'success' };
+    try {
+      const response = await apiClient.put('/qris', newQRIS);
+      return response.data;
+    } catch {
+      mockQRIS = { ...mockQRIS, ...newQRIS };
+      mockActivityLogs.unshift({
+        id: Date.now(),
+        timestamp: new Date().toLocaleString('id-ID'),
+        user: "Ibu Titin Sofia",
+        activity: "Memperbarui kode QRIS toko Dapur Laziz",
+        type: 'settings'
+      });
+      return { status: 'success' };
+    }
   }
 };
 
 export const TransactionService = {
   createTransaction: async (transactionData) => {
+    const payload = {
+      ...transactionData,
+      created_by: transactionData.created_by ?? getCurrentUserId(),
+    };
     try {
-      const response = await apiClient.post('/transactions', transactionData);
+      const response = await apiClient.post('/transactions', payload);
       return response.data;
-    } catch {
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal menyimpan transaksi');
+      }
       const newTrx = {
         id: `TRX-${String(mockTransactions.length + 1).padStart(3, '0')}`,
         date: new Date().toLocaleString('id-ID'),
@@ -206,7 +516,17 @@ export const TransactionService = {
         status: 'Selesai',
         cashier: 'Abdullah Zakiy'
       };
+      const purchasedQty = {};
+      (transactionData.items || []).forEach((item) => {
+        purchasedQty[item.id] = (purchasedQty[item.id] || 0) + Number(item.qty || 0);
+      });
+      mockMenus = mockMenus.map((menu) => {
+        const qty = purchasedQty[menu.id] || 0;
+        return qty ? { ...menu, stock: Math.max(0, Number(menu.stock || 0) - qty) } : menu;
+      });
+      persistList(MENU_STORAGE_KEY, mockMenus);
       mockTransactions.unshift(newTrx);
+      persistList(TRANSACTION_STORAGE_KEY, mockTransactions);
       mockActivityLogs.unshift({
         id: Date.now(),
         timestamp: new Date().toLocaleString('id-ID'),
@@ -222,24 +542,47 @@ export const TransactionService = {
     }
   },
   getTransactions: async () => {
-    return [...mockTransactions];
+    try {
+      const response = await apiClient.get('/transactions');
+      if (Array.isArray(response.data)) {
+        mockTransactions = response.data.map(normalizeTransaction);
+        persistList(TRANSACTION_STORAGE_KEY, mockTransactions);
+      }
+      return Array.isArray(response.data) ? [...mockTransactions] : response.data;
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal memuat transaksi');
+      }
+      const stored = parseStoredList(TRANSACTION_STORAGE_KEY);
+      if (Array.isArray(stored) && stored.length) mockTransactions = stored.map(normalizeTransaction);
+      return [...mockTransactions];
+    }
   }
 };
 
 export const ExpenseService = {
   createExpense: async (expenseData) => {
+    const payload = {
+      ...expenseData,
+      created_by: expenseData.created_by ?? getCurrentUserId(),
+    };
     try {
-      const response = await apiClient.post('/expenses', expenseData);
+      const response = await apiClient.post('/expenses', payload);
       return response.data;
-    } catch {
-      const newExp = {
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal menyimpan pengeluaran');
+      }
+      const newExp = normalizeExpense({
         id: `EXP-${String(mockExpenses.length + 1).padStart(2, '0')}`,
         date: expenseData.tanggal,
         title: expenseData.keterangan,
         amount: expenseData.nominal,
-        category: expenseData.kategori
-      };
+        category: expenseData.kategori,
+        created_by: payload.created_by,
+      });
       mockExpenses.unshift(newExp);
+      persistList(EXPENSE_STORAGE_KEY, mockExpenses);
       mockActivityLogs.unshift({
         id: Date.now(),
         timestamp: new Date().toLocaleString('id-ID'),
@@ -250,8 +593,42 @@ export const ExpenseService = {
       return { status: 'success', expense_id: newExp.id };
     }
   },
+  updateExpense: async (id, expenseData) => {
+    const payload = {
+      ...expenseData,
+      created_by: expenseData.created_by ?? getCurrentUserId(),
+    };
+    try {
+      const response = await apiClient.put(`/expenses/${encodeURIComponent(id)}`, payload);
+      return response.data;
+    } catch (err) {
+      throw new Error(err.response?.data?.message || err.message || 'Gagal memperbarui pengeluaran');
+    }
+  },
+  deleteExpense: async (id) => {
+    try {
+      const response = await apiClient.delete(`/expenses/${encodeURIComponent(id)}`);
+      return response.data;
+    } catch (err) {
+      throw new Error(err.response?.data?.message || err.message || 'Gagal menghapus pengeluaran');
+    }
+  },
   getExpenses: async () => {
-    return [...mockExpenses];
+    try {
+      const response = await apiClient.get('/expenses');
+      if (Array.isArray(response.data)) {
+        mockExpenses = response.data.map(normalizeExpense);
+        persistList(EXPENSE_STORAGE_KEY, mockExpenses);
+      }
+      return Array.isArray(response.data) ? [...mockExpenses] : response.data;
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal memuat pengeluaran');
+      }
+      const stored = parseStoredList(EXPENSE_STORAGE_KEY);
+      if (Array.isArray(stored) && stored.length) mockExpenses = stored.map(normalizeExpense);
+      return [...mockExpenses];
+    }
   }
 };
 

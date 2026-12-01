@@ -21,6 +21,7 @@ import RiwayatTransaksiPage from './pages/RiwayatTransaksiPage';
 import PengeluaranPage from './pages/PengeluaranPage';
 import RekomendasiBundlingPage from './pages/RekomendasiBundlingPage';
 import PengaturanPage from './pages/PengaturanPage';
+import { DEFAULT_MENU_CATEGORY } from './constants/menuCategories';
 
 const parsePeriodDays = (label) => {
   const match = String(label || '').match(/\d+/);
@@ -42,11 +43,13 @@ export default function App() {
   const [menuForm, setMenuForm] = useState({
     id: null,
     name: '',
-    category: 'Makanan',
+    category: DEFAULT_MENU_CATEGORY,
     price: '',
     stock: 10,
     active: true,
-    image: '/assets/images/ayam-krispi.png'
+    image: '/assets/images/ayam-krispi.png',
+    imageFile: null,
+    description: ''
   });
   const [employeeForm, setEmployeeForm] = useState({
     username: '',
@@ -140,6 +143,11 @@ export default function App() {
         fallback_reason: r?.fallback_reason || ''
       });
       setEmployees(emps || []);
+      setCurrentUser((prev) => {
+        const emp = (emps || []).find((item) => item?.username === prev?.username);
+        if (!emp?.avatar || prev?.avatar === emp.avatar) return prev;
+        return { ...prev, avatar: emp.avatar };
+      });
       setActivityLogs(logs || []);
       if (qris) setQrisData(qris);
     } catch (err) {
@@ -227,7 +235,8 @@ export default function App() {
         items: cart,
         total_bayar: totalTransaksi,
         metode_bayar: paymentMethod,
-        uang_diterima: paymentMethod === 'TUNAI' ? parseFloat(cashReceived) : totalTransaksi
+        uang_diterima: paymentMethod === 'TUNAI' ? parseFloat(cashReceived) : totalTransaksi,
+        created_by: currentUser?.id ?? null
       };
       const res = await TransactionService.createTransaction(trxData);
       showToast(`Transaksi ${res.transaction_id} berhasil disimpan! (${paymentMethod})`, 'success');
@@ -236,8 +245,8 @@ export default function App() {
       setCashReceived('');
       setPaymentModalOpen(false);
       await loadData();
-    } catch {
-      showToast('Gagal memproses transaksi', 'error');
+    } catch (err) {
+      showToast(err.message || 'Gagal memproses transaksi', 'error');
     }
   };
 
@@ -251,17 +260,21 @@ export default function App() {
         price: parseInt(menuForm.price, 10) || 0,
         stock: parseInt(menuForm.stock, 10) || 0,
         active: menuForm.active,
-        image: menuForm.image
+        image: menuForm.image,
+        imageFile: menuForm.imageFile,
+        description: menuForm.description
       });
       showToast(menuForm.id ? 'Menu berhasil diperbarui!' : 'Menu baru berhasil ditambahkan!', 'success');
       setMenuForm({
         id: null,
         name: '',
-        category: 'Makanan',
+        category: DEFAULT_MENU_CATEGORY,
         price: '',
         stock: 10,
         active: true,
-        image: '/assets/images/ayam-krispi.png'
+        image: '/assets/images/ayam-krispi.png',
+        imageFile: null,
+        description: ''
       });
       await loadData();
     } catch {
@@ -277,7 +290,9 @@ export default function App() {
       price: item.price,
       stock: item.stock,
       active: item.active !== false,
-      image: item.image
+      image: item.image,
+      imageFile: null,
+      description: item.description || ''
     });
     setSettingsTab('menu');
   };
@@ -301,9 +316,21 @@ export default function App() {
       showToast('Mohon lengkapi username, kata sandi, dan nama lengkap', 'warning');
       return;
     }
-    await EmployeeService.addEmployee(employeeForm);
-    showToast(`Akun karyawan ${employeeForm.name} berhasil dibuat!`, 'success');
-    setEmployeeForm({ username: '', password: '', name: '', role: 'Karyawan / Kasir' });
+    try {
+      await EmployeeService.addEmployee(employeeForm);
+      showToast(`Akun karyawan ${employeeForm.name} berhasil dibuat!`, 'success');
+      setEmployeeForm({ username: '', password: '', name: '', role: 'Karyawan / Kasir' });
+      await loadData();
+    } catch (err) {
+      showToast(err.message || 'Gagal menambahkan karyawan', 'error');
+    }
+  };
+
+  const handleUpdateEmployeePhoto = async (employee) => {
+    const updated = await EmployeeService.updateEmployeePhoto(employee.id, employee.avatar, employee.imageFile);
+    if (updated && currentUser?.username === updated.username) {
+      setCurrentUser((prev) => ({ ...prev, avatar: updated.avatar }));
+    }
     await loadData();
   };
 
@@ -321,15 +348,36 @@ export default function App() {
       tanggal: f.date.value,
       kategori: f.category.value,
       keterangan: f.title.value,
-      nominal: parseFloat(f.amount.value) || 0
+      nominal: parseFloat(f.amount.value) || 0,
+      created_by: currentUser?.id ?? null
     };
     try {
       await ExpenseService.createExpense(expData);
       showToast('Pencatatan pengeluaran usaha berhasil disimpan!', 'success');
       f.reset();
       await loadData();
-    } catch {
-      showToast('Gagal mencatat pengeluaran', 'error');
+    } catch (err) {
+      showToast(err.message || 'Gagal mencatat pengeluaran', 'error');
+    }
+  };
+
+  const handleUpdateExpense = async (id, expData) => {
+    try {
+      await ExpenseService.updateExpense(id, { ...expData, created_by: currentUser?.id ?? null });
+      showToast('Pengeluaran usaha berhasil diperbarui!', 'success');
+      await loadData();
+    } catch (err) {
+      showToast(err.message || 'Gagal memperbarui pengeluaran', 'error');
+    }
+  };
+
+  const handleDeleteExpense = async (id) => {
+    try {
+      await ExpenseService.deleteExpense(id);
+      showToast('Pengeluaran usaha berhasil dihapus!', 'success');
+      await loadData();
+    } catch (err) {
+      showToast(err.message || 'Gagal menghapus pengeluaran', 'error');
     }
   };
 
@@ -349,7 +397,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#FAF8F5] font-poppins text-[#2A1D1F] overflow-x-hidden">
+    <div className="flex h-screen overflow-hidden bg-[#FAF8F5] font-poppins text-[#2A1D1F]">
       {toast && (
         <div className="fixed top-20 right-6 z-50">
           <div className={`px-4 py-2.5 rounded-xl shadow-xl text-white text-xs font-semibold flex items-center gap-2 ${
@@ -374,7 +422,7 @@ export default function App() {
         handleLogout={handleLogout}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
         <Header
           currentUser={currentUser}
           handleLogout={handleLogout}
@@ -382,10 +430,11 @@ export default function App() {
           sidebarOpen={sidebarOpen}
         />
 
-        <main className="flex-1 overflow-y-auto min-w-0">
+        <main className="flex-1 min-w-0">
           {currentView === 'kasir' && (
             <KasirPage
               menus={menus}
+              transactions={transactions}
               cart={cart}
               addToCart={addToCart}
               updateCartQty={updateCartQty}
@@ -424,7 +473,10 @@ export default function App() {
           {currentView === 'pengeluaran' && (
             <PengeluaranPage
               expenses={expenses}
+              transactions={transactions}
               handleAddExpense={handleAddExpense}
+              handleUpdateExpense={handleUpdateExpense}
+              handleDeleteExpense={handleDeleteExpense}
               formatRp={formatRp}
             />
           )}
@@ -463,6 +515,7 @@ export default function App() {
               employeeForm={employeeForm}
               setEmployeeForm={setEmployeeForm}
               handleAddEmployee={handleAddEmployee}
+              handleUpdateEmployeePhoto={handleUpdateEmployeePhoto}
               activityLogs={activityLogs}
               qrisData={qrisData}
               setQrisData={setQrisData}

@@ -1,35 +1,80 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import Pagination from '../components/Pagination';
+
+const getItems = (transaction) => (Array.isArray(transaction?.items) ? transaction.items : []);
+
+const getItemName = (item) => item?.name ?? item?.nama_item ?? '-';
+const getItemQty = (item) => Number(item?.qty ?? item?.jumlah ?? 0);
+const getItemPrice = (item) => Number(item?.price ?? item?.harga_satuan ?? 0);
+const getItemSubtotal = (item) => Number(item?.subtotal ?? getItemQty(item) * getItemPrice(item));
+
+const getItemsText = (transaction) => {
+  if (transaction?.items_text) return transaction.items_text;
+  const items = getItems(transaction);
+  if (items.length) return items.map((item) => `${getItemName(item)} (${getItemQty(item)}x)`).join(', ');
+  return String(transaction?.items ?? '');
+};
+
+const getCashier = (transaction) => transaction?.cashier || 'Abdullah Zakiy';
+
+const formatDateTime = (value) => {
+  if (!value) return '-';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return String(value);
+  return parsed.toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const isCashMethod = (method) => ['TUNAI', 'CASH'].includes(String(method || '').toUpperCase());
 
 export default function RiwayatTransaksiPage({ transactions, formatRp }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMethod, setFilterMethod] = useState('Semua');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedTransaction, setSelectedTransaction] = useState(null);
+  const itemsPerPage = 5;
 
   const filtered = transactions.filter((t) => {
-    const matchSearch =
-      t.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      t.items.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (t.cashier && t.cashier.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchMethod = filterMethod === 'Semua' || t.method === filterMethod;
+    const haystack = [String(t.id ?? ''), getItemsText(t), getCashier(t)].join(' ').toLowerCase();
+    const matchSearch = haystack.includes(searchTerm.toLowerCase());
+    const method = String(t.method || '').toUpperCase();
+    const matchMethod =
+      filterMethod === 'Semua' ||
+      (filterMethod === 'Cash' && isCashMethod(method)) ||
+      method === filterMethod.toUpperCase();
     return matchSearch && matchMethod;
   });
+  const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginated = filtered.slice(startIndex, startIndex + itemsPerPage);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [transactions, searchTerm, filterMethod]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
 
   return (
     <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
-      {/* Background pattern at 12% opacity (10-15%) */}
       <div
         className="absolute inset-0 bg-repeat pointer-events-none opacity-[0.12] z-0"
         style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
       />
 
       <div className="relative z-10 space-y-6">
-        {/* Header & Title */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold text-gray-800">Riwayat Transaksi Penjualan</h2>
             <p className="text-xs text-gray-500">Daftar rekaman pesanan POS Dapur Laziz</p>
           </div>
 
-          {/* Filter & Search */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
             <div className="relative">
               <svg
@@ -67,7 +112,6 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
           </div>
         </div>
 
-        {/* Transactions Table Card */}
         <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
@@ -80,26 +124,27 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
                   <th className="py-3.5 px-4 text-center">Metode</th>
                   <th className="py-3.5 px-4">Kasir</th>
                   <th className="py-3.5 px-4 text-center">Status</th>
+                  <th className="py-3.5 px-4 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 bg-white">
-                {filtered.length === 0 ? (
+                {paginated.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="text-center py-10 text-gray-400">
+                    <td colSpan="8" className="text-center py-10 text-gray-400">
                       Tidak ada transaksi ditemukan.
                     </td>
                   </tr>
                 ) : (
-                  filtered.map((t) => (
+                  paginated.map((t) => (
                     <tr key={t.id} className="hover:bg-gray-50 transition">
                       <td className="py-3 px-4 font-mono font-bold text-[#830908]">{t.id}</td>
-                      <td className="py-3 px-4 text-gray-600">{t.date}</td>
-                      <td className="py-3 px-4 font-medium text-gray-800 max-w-xs truncate">{t.items}</td>
+                      <td className="py-3 px-4 text-gray-600 whitespace-nowrap">{formatDateTime(t.date)}</td>
+                      <td className="py-3 px-4 font-medium text-gray-800 max-w-xs truncate">{getItemsText(t)}</td>
                       <td className="py-3 px-4 text-right font-extrabold text-gray-900">{formatRp(t.total)}</td>
                       <td className="py-3 px-4 text-center">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            t.method === 'QRIS'
+                            String(t.method || '').toUpperCase() === 'QRIS'
                               ? 'bg-amber-100 text-amber-800'
                               : 'bg-emerald-100 text-emerald-800'
                           }`}
@@ -107,11 +152,20 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
                           {t.method}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-gray-700 font-medium">{t.cashier || 'Abdullah Zakiy'}</td>
+                      <td className="py-3 px-4 text-gray-700 font-medium">{getCashier(t)}</td>
                       <td className="py-3 px-4 text-center">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700">
                           {t.status || 'Selesai'}
                         </span>
+                      </td>
+                      <td className="py-3 px-4 text-center">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTransaction(t)}
+                          className="px-2.5 py-1 rounded-[8px] border border-[#830908] text-[#830908] font-semibold text-[10px] hover:bg-[#830908] hover:text-white transition"
+                        >
+                          Detail Struk
+                        </button>
                       </td>
                     </tr>
                   ))
@@ -120,22 +174,94 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
             </table>
           </div>
 
-          {/* Pagination Bar */}
-          <div className="p-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-            <span>Menampilkan {filtered.length} dari {transactions.length} transaksi</span>
-            <div className="flex items-center gap-1.5">
-              <button className="px-3 py-1 border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50">
-                &lt; Back
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            totalItems={filtered.length}
+            itemsPerPage={itemsPerPage}
+            label="transaksi"
+          />
+        </div>
+      </div>
+
+      {selectedTransaction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden font-poppins">
+            <div className="flex items-center justify-between bg-[#830908] text-white px-5 py-4">
+              <div>
+                <p className="text-sm font-bold">Detail Struk Transaksi</p>
+                <p className="text-[11px] text-white/80">{selectedTransaction.id}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTransaction(null)}
+                className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-sm font-bold"
+                aria-label="Tutup detail struk"
+              >
+                x
               </button>
-              <button className="px-3 py-1 bg-[#830908] text-white rounded-lg font-bold">1</button>
-              <button className="px-3 py-1 border border-gray-200 rounded-lg hover:bg-gray-50">2</button>
-              <button className="px-3 py-1 border border-gray-200 rounded-lg hover:bg-gray-50">
-                Next &gt;
-              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-3 text-gray-600">
+                <p>
+                  <span className="block text-[10px] uppercase tracking-wide text-gray-400">Tanggal</span>
+                  <span className="font-semibold text-gray-800">{formatDateTime(selectedTransaction.date)}</span>
+                </p>
+                <p>
+                  <span className="block text-[10px] uppercase tracking-wide text-gray-400">Kasir</span>
+                  <span className="font-semibold text-gray-800">{getCashier(selectedTransaction)}</span>
+                </p>
+                <p>
+                  <span className="block text-[10px] uppercase tracking-wide text-gray-400">Metode</span>
+                  <span className="font-semibold text-gray-800">{selectedTransaction.method}</span>
+                </p>
+                <p>
+                  <span className="block text-[10px] uppercase tracking-wide text-gray-400">Status</span>
+                  <span className="font-semibold text-gray-800">{selectedTransaction.status || 'Selesai'}</span>
+                </p>
+              </div>
+
+              <div className="overflow-hidden rounded-xl border border-gray-200">
+                <table className="w-full text-[11px]">
+                  <thead className="bg-gray-50 text-gray-500">
+                    <tr>
+                      <th className="py-2 px-3 text-left">Menu</th>
+                      <th className="py-2 px-3 text-center">Qty</th>
+                      <th className="py-2 px-3 text-right">Harga</th>
+                      <th className="py-2 px-3 text-right">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {getItems(selectedTransaction).length === 0 ? (
+                      <tr>
+                        <td colSpan="4" className="py-4 text-center text-gray-400">
+                          Tidak ada item pada transaksi ini.
+                        </td>
+                      </tr>
+                    ) : (
+                      getItems(selectedTransaction).map((item, index) => (
+                        <tr key={item.id ?? index} className="text-gray-700">
+                          <td className="py-2 px-3 font-medium">{getItemName(item)}</td>
+                          <td className="py-2 px-3 text-center">{getItemQty(item)}</td>
+                          <td className="py-2 px-3 text-right">{formatRp(getItemPrice(item))}</td>
+                          <td className="py-2 px-3 text-right font-semibold">{formatRp(getItemSubtotal(item))}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-dashed border-gray-300 pt-3">
+                <span className="font-bold text-gray-600">Total Bayar</span>
+                <span className="text-lg font-black text-[#830908]">{formatRp(selectedTransaction.total)}</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

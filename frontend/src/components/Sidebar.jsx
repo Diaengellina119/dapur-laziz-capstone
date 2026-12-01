@@ -62,7 +62,6 @@ export default function Sidebar({ currentView, setCurrentView, sidebarOpen, setS
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
@@ -70,17 +69,14 @@ export default function Sidebar({ currentView, setCurrentView, sidebarOpen, setS
         />
       )}
 
-      {/* Sidebar Panel: Sticky top-0, h-screen penuh layar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white border-r border-[#E5E7EB] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 h-screen shrink-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white border-r border-[#E5E7EB] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 h-screen shrink-0 overflow-y-auto ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {/* Top: Header Merah Mentok ke Paling Atas (top-0) */}
         <div>
           <div className="bg-[#830908] text-white p-5 rounded-br-3xl shadow-sm">
             <div className="flex items-center gap-3">
-              {/* White rounded card for logo */}
               <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center p-1.5 shadow-sm shrink-0">
                 <img
                   src="/assets/images/logo.png"
@@ -103,7 +99,6 @@ export default function Sidebar({ currentView, setCurrentView, sidebarOpen, setS
             </div>
           </div>
 
-          {/* Navigation Links */}
           <nav className="p-4 space-y-1.5">
             {navItems.map((item) => {
               const isActive = currentView === item.id;
@@ -133,19 +128,6 @@ export default function Sidebar({ currentView, setCurrentView, sidebarOpen, setS
               );
             })}
           </nav>
-        </div>
-
-        {/* Bottom: Logout Button */}
-        <div className="p-4 border-t border-gray-100">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-[#830908] rounded-xl font-semibold text-xs transition border border-red-200"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-            <span>Keluar Akun</span>
-          </button>
         </div>
       </aside>
     </>

@@ -1,7 +1,53 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+
+const padDatePart = (value) => String(value).padStart(2, '0');
+
+const formatDateKey = (date) => `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`;
+
+const toDateKey = (value) => {
+  if (value == null || value === '') return '';
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : formatDateKey(value);
+  const raw = String(value).trim();
+  const iso = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (iso) return iso[1];
+  const slash = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (slash) return `${slash[3]}-${padDatePart(slash[2])}-${padDatePart(slash[1])}`;
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? '' : formatDateKey(parsed);
+};
+
+const getPeriodRange = (period) => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const todayKey = formatDateKey(now);
+  if (period === 'Hari ini') return [todayKey, todayKey];
+  if (period === 'Minggu') {
+    const start = new Date(year, month, now.getDate() - ((now.getDay() + 6) % 7));
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    return [formatDateKey(start), formatDateKey(end)];
+  }
+  if (period === 'Bulan') {
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    return [`${year}-${padDatePart(month + 1)}-01`, `${year}-${padDatePart(month + 1)}-${padDatePart(lastDay)}`];
+  }
+  if (period === 'Tahun') return [`${year}-01-01`, `${year}-12-31`];
+  return null;
+};
+
+const matchesFilter = (dateKey, range, searchDate) => {
+  if (searchDate) return dateKey === searchDate;
+  if (!range) return true;
+  return Boolean(dateKey) && dateKey >= range[0] && dateKey <= range[1];
+};
+
+const getTransactionDate = (item) => toDateKey(item.tanggal ?? item.date ?? item.created_at ?? item.timestamp);
+const getExpenseDate = (item) => toDateKey(item.tanggal ?? item.date ?? item.created_at);
+const getTransactionTotal = (item) => Number(item.total_bayar ?? item.total ?? item.amount ?? 0) || 0;
+const getExpenseAmount = (item) => Number(item.nominal ?? item.amount ?? 0) || 0;
+const getSoldCount = (item) => Number(item.sold ?? item.terjual ?? 0) || 0;
 
 export default function RekapPenjualanPage({
-  summary,
   transactions,
   expenses,
   menus,
@@ -10,35 +56,51 @@ export default function RekapPenjualanPage({
 }) {
   const [selectedPeriod, setSelectedPeriod] = useState('Semua');
   const [searchDate, setSearchDate] = useState('');
+  const dateInputRef = useRef(null);
 
-  // Computations
-  const tunaiTotal =
-    summary?.tunai_total ||
-    transactions
-      .filter((t) => t.method === 'Cash' || t.method === 'TUNAI')
-      .reduce((acc, t) => acc + t.total, 0) ||
-    115050;
+  const range = useMemo(() => getPeriodRange(selectedPeriod), [selectedPeriod]);
+  const filteredTransactions = useMemo(
+    () => transactions.filter((item) => matchesFilter(getTransactionDate(item), range, searchDate)),
+    [transactions, range, searchDate]
+  );
+  const filteredExpenses = useMemo(
+    () => expenses.filter((item) => matchesFilter(getExpenseDate(item), range, searchDate)),
+    [expenses, range, searchDate]
+  );
 
-  const qrisTotal =
-    summary?.qris_total ||
-    transactions
-      .filter((t) => t.method === 'QRIS')
-      .reduce((acc, t) => acc + t.total, 0) ||
-    61950;
+  const totalOmzet = filteredTransactions.reduce((acc, item) => acc + getTransactionTotal(item), 0);
+  const totalTransaksi = filteredTransactions.length;
+  const totalBiaya = filteredExpenses.reduce((acc, item) => acc + getExpenseAmount(item), 0);
+  const estimasiLaba = totalOmzet - totalBiaya;
+  const tunaiTotal = filteredTransactions
+    .filter((item) => {
+      const method = String(item.metode_bayar ?? item.method ?? item.payment_method ?? '').toLowerCase();
+      return method === 'tunai' || method === 'cash';
+    })
+    .reduce((acc, item) => acc + getTransactionTotal(item), 0);
+  const qrisTotal = filteredTransactions
+    .filter((item) => String(item.metode_bayar ?? item.method ?? item.payment_method ?? '').toLowerCase() === 'qris')
+    .reduce((acc, item) => acc + getTransactionTotal(item), 0);
 
   const totalMetode = tunaiTotal + qrisTotal || 1;
   const tunaiPercent = Math.round((tunaiTotal / totalMetode) * 100);
-  const qrisPercent = 100 - tunaiPercent;
 
-  // Best selling menus
-  const sortedMenus = [...menus].sort((a, b) => (b.sold || 0) - (a.sold || 0));
+  const openDatePicker = () => {
+    const input = dateInputRef.current;
+    if (!input) return;
+    try {
+      input.showPicker?.();
+    } catch {
+      input.focus();
+    }
+  };
 
-  // Low stock list (items with stock < 20)
+  const sortedMenus = [...menus].sort((a, b) => getSoldCount(b) - getSoldCount(a));
+
   const lowStockItems = menus
-    .filter((m) => m.stock < 20)
-    .sort((a, b) => a.stock - b.stock);
+    .filter((m) => Number(m.stock ?? 0) < 20)
+    .sort((a, b) => Number(a.stock ?? 0) - Number(b.stock ?? 0));
 
-  // Bar chart sample monthly data
   const monthlyData = [
     { month: 'Januari', height: '55%' },
     { month: 'Februari', height: '22%' },
@@ -56,27 +118,26 @@ export default function RekapPenjualanPage({
 
   return (
     <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
-      {/* Background pattern at 12% opacity (10-15%) */}
       <div
         className="absolute inset-0 bg-repeat pointer-events-none opacity-[0.12] z-0"
         style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
       />
 
       <div className="relative z-10 flex flex-col xl:flex-row items-start gap-6 w-full">
-        {/* Left / Main Section */}
         <div className="flex-1 min-w-0 w-full space-y-6">
-          {/* Top Filter & Period Bar (Gambar 12 Figma) */}
           <div className="space-y-3">
             <h2 className="text-base font-bold text-gray-800">Pilih Periode</h2>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              {/* Filter Pills */}
               <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
                 {['Semua', 'Hari ini', 'Minggu', 'Bulan', 'Tahun'].map((p) => {
                   const isActive = selectedPeriod === p;
                   return (
                     <button
                       key={p}
-                      onClick={() => setSelectedPeriod(p)}
+                      onClick={() => {
+                        setSelectedPeriod(p);
+                        setSearchDate('');
+                      }}
                       className={`px-4 py-1.5 rounded-[8px] text-xs font-semibold transition ${
                         isActive
                           ? 'bg-[#830908] text-white shadow-xs'
@@ -89,59 +150,77 @@ export default function RekapPenjualanPage({
                 })}
               </div>
 
-              {/* Search by Date Input */}
-              <div className="relative">
+              <div className="relative min-w-[235px] w-64" onClick={openDatePicker}>
                 <input
-                  type="text"
+                  ref={dateInputRef}
+                  type="date"
                   placeholder="Cari Berdasarkan Tanggal"
                   value={searchDate}
-                  onChange={(e) => setSearchDate(e.target.value)}
-                  className="pl-8 pr-9 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908] w-full sm:w-56"
+                  onChange={(e) => {
+                    setSearchDate(e.target.value);
+                    setSelectedPeriod('');
+                  }}
+                  className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                 />
-                <span className="absolute left-2.5 top-2.5 text-gray-400">
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
-                </span>
-                <span className="absolute right-2.5 top-2.5 text-gray-400">
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                </span>
+                <div className="flex min-w-[235px] w-64 items-center gap-2 rounded-[8px] border border-[#C4C4C4] bg-white py-2 pl-8 pr-9 text-xs cursor-pointer">
+                  <span className="absolute left-2.5 text-gray-400">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </span>
+                  <span className={searchDate ? 'text-gray-800' : 'text-gray-400'}>
+                    {searchDate || 'Cari Berdasarkan Tanggal'}
+                  </span>
+                  {!searchDate && (
+                    <span className="absolute right-2.5 text-gray-400">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </span>
+                  )}
+                </div>
+                {searchDate && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSearchDate('');
+                      setSelectedPeriod('Semua');
+                    }}
+                    className="absolute right-2 top-1/2 z-20 -translate-y-1/2 text-sm font-bold text-gray-400 hover:text-gray-700"
+                    aria-label="Reset filter tanggal"
+                  >
+                    x
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Top 3 Golden Yellow Cards (Gambar 12 Figma: bg-[#F6C85F]) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Card 1: Total Penjualan (Omzet) */}
             <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
               <p className="text-xs font-bold text-[#1F1607] mb-2">Total Penjualan (Omzet)</p>
               <p className="text-2xl font-black text-[#1F1607]">
-                {formatRp(summary.total_omzet || 180000)},00
+                {formatRp(totalOmzet)},00
               </p>
             </div>
 
-            {/* Card 2: Total Transaksi */}
             <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
               <p className="text-xs font-bold text-[#1F1607] mb-2">Total Transaksi</p>
               <p className="text-2xl font-black text-[#1F1607]">
-                {summary.total_transaksi || 45} Pesanan
+                {totalTransaksi} Pesanan
               </p>
             </div>
 
-            {/* Card 3: Estimasi Laba Bersih */}
             <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
               <p className="text-xs font-bold text-[#1F1607] mb-2">Estimasi Laba Bersih</p>
               <p className="text-2xl font-black text-[#1F1607]">
-                {formatRp(summary.estimasi_laba || 25000)},00
+                {formatRp(estimasiLaba)},00
               </p>
             </div>
           </div>
 
-          {/* Middle Row: Stok Tersisa & Metode Pembayaran (Cream Cards) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Left Cream Card: Stok Tersisa */}
             <div className="bg-[#FFF5DC] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
               <div>
                 <h3 className="text-sm font-bold text-gray-800">Stok Tersisa</h3>
@@ -163,7 +242,6 @@ export default function RekapPenjualanPage({
               </div>
             </div>
 
-            {/* Right Cream Card: Metode Pembayaran (Pie Chart) */}
             <div className="bg-[#FFF5DC] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-gray-800">Metode Pembayaran</h3>
@@ -173,7 +251,6 @@ export default function RekapPenjualanPage({
                 <span className="text-[#830908]">Tunai: +{formatRp(tunaiTotal)}</span>
               </div>
 
-              {/* Pie Chart Visual (Identik dengan Figma Gambar 12) */}
               <div className="flex items-center justify-center my-3">
                 <div
                   className="w-32 h-32 rounded-full shadow-inner relative flex items-center justify-center"
@@ -189,28 +266,6 @@ export default function RekapPenjualanPage({
             </div>
           </div>
 
-          {/* AI Bundling Brief Preview Box (User Prompt 8.3 & 10) */}
-          <div className="bg-gradient-to-r from-[#830908] to-red-950 text-white rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div>
-              <span className="bg-[#E67E22] text-white text-[10px] font-bold px-2 py-0.5 rounded-full inline-block mb-1">
-                ✨ Rekomendasi Cerdas AI
-              </span>
-              <p className="text-xs font-bold text-amber-200">
-                Paket Hemat: Ayam Krispi Hemat + Es Teh Manis
-              </p>
-              <p className="text-[11px] text-white/80 mt-0.5">
-                Kombinasi ini diprediksi meningkatkan penjualan harian hingga 25%!
-              </p>
-            </div>
-            <button
-              onClick={() => setCurrentView('ai-analytics')}
-              className="bg-white hover:bg-amber-100 text-[#830908] font-bold text-xs px-3.5 py-1.5 rounded-[8px] shadow-xs shrink-0 transition"
-            >
-              Lihat Selengkapnya &gt;&gt;
-            </button>
-          </div>
-
-          {/* Bottom Section: Total Penjualan Monthly Bar Chart (Gambar 12 Figma) */}
           <div className="bg-white/80 border border-gray-200 rounded-2xl p-5 shadow-xs backdrop-blur-xs">
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -226,7 +281,6 @@ export default function RekapPenjualanPage({
               </button>
             </div>
 
-            {/* Bar Chart Container */}
             <div className="h-44 w-full flex items-end gap-2 sm:gap-4 pt-6 border-b border-l border-gray-200 px-2 relative">
               <div className="absolute top-2 left-0 right-0 border-b border-dashed border-gray-200 pointer-events-none" />
               <div className="absolute top-1/2 left-0 right-0 border-b border-dashed border-gray-200 pointer-events-none" />
@@ -246,12 +300,11 @@ export default function RekapPenjualanPage({
           </div>
         </div>
 
-        {/* Right Sidebar: Menu Terlaris (Gambar 12 Figma) */}
         <div className="w-full xl:w-[320px] shrink-0 bg-white/90 border border-gray-200 rounded-2xl p-5 shadow-xs space-y-4">
           <h3 className="text-base font-bold text-gray-800">Menu Terlaris</h3>
 
           <div className="space-y-3">
-            {sortedMenus.slice(0, 5).map((item) => (
+            {sortedMenus.slice(0, 4).map((item) => (
               <div
                 key={item.id}
                 className="flex items-center gap-3 p-2.5 bg-[#F9F9F9] rounded-xl border border-gray-100"
@@ -270,7 +323,7 @@ export default function RekapPenjualanPage({
                   <p className="text-xs font-bold text-gray-800 truncate">{item.name}</p>
                   <p className="text-xs text-[#830908] font-bold mt-0.5">{formatRp(item.price)}</p>
                   <p className="text-[11px] text-gray-700 font-medium mt-0.5">
-                    Terjual <span className="font-bold">{item.sold || 100}</span>
+                    Terjual <span className="font-bold">{getSoldCount(item)}</span>
                   </p>
                 </div>
               </div>
@@ -282,7 +335,7 @@ export default function RekapPenjualanPage({
               onClick={() => setCurrentView('riwayat')}
               className="w-full py-2.5 bg-[#F4F4F4] hover:bg-gray-200 text-[#830908] font-bold text-xs rounded-xl transition text-center block"
             >
-              Lihat Riwayat Penjualan &gt;&gt;
+              Lihat Riwayat Transaksi &gt;&gt;
             </button>
           </div>
         </div>
