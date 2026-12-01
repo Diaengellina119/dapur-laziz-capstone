@@ -95,6 +95,21 @@ const getCurrentUserId = () => {
   return null;
 };
 
+const formatLogTimestamp = (value) => {
+  if (!value) return '-';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return String(value);
+  return parsed.toLocaleString('id-ID');
+};
+
+const normalizeActivityLog = (row, index) => ({
+  id: row?.id ?? `${row?.tipe ?? row?.type ?? 'LOG'}-${row?.waktu ?? row?.timestamp ?? ''}-${index}`,
+  timestamp: formatLogTimestamp(row?.waktu ?? row?.timestamp),
+  user: row?.pengguna ?? row?.user ?? '',
+  activity: row?.aktivitas ?? row?.activity ?? '',
+  type: row?.tipe ?? row?.type ?? '',
+});
+
 const normalizeTransactionItem = (row) => ({
   id: row?.id ?? row?.menu_id ?? null,
   menu_id: row?.menu_id ?? row?.id ?? null,
@@ -433,12 +448,15 @@ export const EmployeeService = {
   getActivityLogs: async () => {
     try {
       const response = await apiClient.get('/activity-logs');
-      if (Array.isArray(response.data) && response.data.length) {
-        mockActivityLogs = response.data;
+      if (Array.isArray(response.data)) {
+        mockActivityLogs = response.data.map(normalizeActivityLog);
+        return [...mockActivityLogs];
       }
-      return [...mockActivityLogs];
+      return [];
     } catch (err) {
-      if (err.response && err.response.status !== 404) return [...mockActivityLogs];
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal memuat log aktivitas');
+      }
       return [...mockActivityLogs];
     }
   }
