@@ -1,0 +1,83 @@
+﻿file,kolom,tipe_data,wajib,peran_kunci,definisi,asal_data,contoh
+data/master_menu.csv,menu_id,string,Ya,PK,ID menu dari Master_Menu; identitas M001–M016 dipertahankan.,MASTER_SUMBER,M001
+data/master_menu.csv,nama_menu,string,Ya,Atribut,Nama menu pada workbook sumber.,MASTER_SUMBER,Ayam Krispy Hemat (saja)
+data/master_menu.csv,kategori_menu,string,Ya,Atribut,"Ayam, Paket, Add-on, Nasi Cokot, atau Minuman.",MASTER_SUMBER,Ayam
+data/master_menu.csv,ukuran,string,Ya,Atribut,Kategori ukuran dari sumber; Reguler (ASUMSI_DUMMY) untuk es teh tetap merupakan asumsi.,MASTER_SUMBER,Kecil
+data/master_menu.csv,harga_menu_rp,integer,Ya,Atribut,Harga jual referensi dalam rupiah; dianggap konstan sepanjang simulasi.,MASTER_SUMBER,7000
+data/kalender.csv,tanggal,date,Ya,PK,"Tanggal kalender/kejadian, ISO YYYY-MM-DD; tanggal sintetis bukan tanggal transaksi aktual.",TURUNAN_KALENDER,2026-01-01
+data/kalender.csv,hari,string,Ya,Atribut,"Nama hari dalam bahasa Indonesia, diturunkan dari tanggal.",TURUNAN_KALENDER,Kamis
+data/kalender.csv,bulan,integer,Ya,Atribut,Nomor bulan 1–12.,TURUNAN_KALENDER,1
+data/kalender.csv,nama_bulan,string,Ya,Atribut,Nama bulan dalam bahasa Indonesia.,TURUNAN_KALENDER,Januari
+data/kalender.csv,tahun,integer,Ya,Atribut,Tahun empat digit.,TURUNAN_KALENDER,2026
+data/kalender.csv,tahun_bulan,string,Ya,Atribut,Kunci bulan YYYY-MM.,TURUNAN_KALENDER,2026-01
+data/transaksi_header_sintetis.csv,transaction_id,string,Ya,PK,"ID satu pesanan; berulang pada detail, unik pada header dan basket.",SINTETIS,SYN-LADZ-20260101-000001
+data/transaksi_header_sintetis.csv,tanggal,date,Ya,FK Kalender,"Tanggal kalender/kejadian, ISO YYYY-MM-DD; tanggal sintetis bukan tanggal transaksi aktual.",SINTETIS,2026-01-01
+data/transaksi_header_sintetis.csv,jumlah_menu_berbeda,integer,Ya,Atribut,Jumlah menu_id berbeda dalam pesanan (1–3).,SINTETIS,3
+data/transaksi_header_sintetis.csv,total_quantity,integer,Ya,Atribut,"Jumlah seluruh unit dalam pesanan; rentang 1–15, bukan batas 5 per pesanan.",SINTETIS,8
+data/transaksi_header_sintetis.csv,total_omzet_rp,integer,Ya,Atribut,Jumlah omzet_hitung_rp seluruh item dalam pesanan sintetis.,SINTETIS,89000
+data/transaksi_header_sintetis.csv,ada_minuman,boolean,Ya,Atribut,True jika sedikitnya satu item dalam pesanan berkategori Minuman.,SINTETIS,False
+data/transaksi_header_sintetis.csv,data_origin,string,Ya,Atribut,SINTETIS untuk data buatan; AKTUAL hanya pada referensi rekap aktual.,SINTETIS,SINTETIS
+data/transaksi_header_sintetis.csv,is_synthetic,boolean,Ya,Atribut,True menandai data buatan. CSV memakai literal True/False.,SINTETIS,True
+data/transaksi_header_sintetis.csv,generation_version,string,Ya,Atribut,Versi aturan generator untuk penelusuran hasil.,SINTETIS,dapurladziz_synthetic_v1
+data/transaksi_header_sintetis.csv,seed,integer,Ya,Atribut,Seed generator pesanan. Split menggunakan seed + 1.,SINTETIS,20261202
+data/transaksi_header_sintetis.csv,split,string,Ya,Atribut,"train, validation atau test; pembagian opsional 80/10/10 berdasarkan ID pesanan, bukan baris.",SINTETIS,train
+data/transaksi_detail_sintetis.csv,line_id,string,Ya,PK,ID unik satu item pesanan; transaction_id diikuti -LNN.,SINTETIS,SYN-LADZ-20260101-000001-L01
+data/transaksi_detail_sintetis.csv,transaction_id,string,Ya,FK Header,"ID satu pesanan; berulang pada detail, unik pada header dan basket.",SINTETIS,SYN-LADZ-20260101-000001
+data/transaksi_detail_sintetis.csv,tanggal,date,Ya,FK Kalender,"Tanggal kalender/kejadian, ISO YYYY-MM-DD; tanggal sintetis bukan tanggal transaksi aktual.",SINTETIS,2026-01-01
+data/transaksi_detail_sintetis.csv,menu_id,string,Ya,FK Master_Menu,ID menu dari Master_Menu; identitas M001–M016 dipertahankan.,SINTETIS,M004
+data/transaksi_detail_sintetis.csv,nama_menu,string,Ya,Atribut,Nama menu pada workbook sumber.,SINTETIS,Paket 1 (Hemat + Nasi + Sambal + Lalapan)
+data/transaksi_detail_sintetis.csv,kategori_menu,string,Ya,Atribut,"Ayam, Paket, Add-on, Nasi Cokot, atau Minuman.",SINTETIS,Paket
+data/transaksi_detail_sintetis.csv,quantity,integer,Ya,Atribut,Unit menu pada satu baris pesanan; integer 1–5.,SINTETIS,3
+data/transaksi_detail_sintetis.csv,harga_satuan_rp,integer,Ya,Atribut,"Harga satuan; di detail sintetis berasal dari harga master, di pengeluaran merupakan harga beli tercatat.",SINTETIS,11000
+data/transaksi_detail_sintetis.csv,omzet_hitung_rp,integer,Ya,Atribut,Detail: quantity × harga_satuan_rp. Harian: jumlah omzet tiap tanggal-menu. Sumber aktual tetap nominal sumber.,SINTETIS,33000
+data/transaksi_detail_sintetis.csv,asal_angka,string,Ya,Atribut,"SINTETIS: quantity dan nominal transaksi baru dibuat generator, bukan alokasi rekap aktual.",SINTETIS,SINTETIS
+data/transaksi_detail_sintetis.csv,asal_transaksi,string,Ya,Atribut,SINTETIS: komposisi pesanan dibuat generator.,SINTETIS,SINTETIS
+data/transaksi_detail_sintetis.csv,data_origin,string,Ya,Atribut,SINTETIS untuk data buatan; AKTUAL hanya pada referensi rekap aktual.,SINTETIS,SINTETIS
+data/transaksi_detail_sintetis.csv,is_synthetic,boolean,Ya,Atribut,True menandai data buatan. CSV memakai literal True/False.,SINTETIS,True
+data/transaksi_detail_sintetis.csv,generation_version,string,Ya,Atribut,Versi aturan generator untuk penelusuran hasil.,SINTETIS,dapurladziz_synthetic_v1
+data/transaksi_detail_sintetis.csv,split,string,Ya,Atribut,"train, validation atau test; pembagian opsional 80/10/10 berdasarkan ID pesanan, bukan baris.",SINTETIS,train
+data/penjualan_harian_sintetis.csv,tanggal,date,Ya,PK gabungan + FK Kalender,"Tanggal kalender/kejadian, ISO YYYY-MM-DD; tanggal sintetis bukan tanggal transaksi aktual.",SINTETIS,2026-01-01
+data/penjualan_harian_sintetis.csv,menu_id,string,Ya,PK gabungan + FK Master_Menu,ID menu dari Master_Menu; identitas M001–M016 dipertahankan.,SINTETIS,M001
+data/penjualan_harian_sintetis.csv,jumlah_terjual,integer,Ya,Atribut,Jumlah unit per tanggal-menu; satuan berbeda dari jumlah pesanan.,SINTETIS,25
+data/penjualan_harian_sintetis.csv,omzet_hitung_rp,integer,Ya,Atribut,Detail: quantity × harga_satuan_rp. Harian: jumlah omzet tiap tanggal-menu. Sumber aktual tetap nominal sumber.,SINTETIS,175000
+data/penjualan_harian_sintetis.csv,data_origin,string,Ya,Atribut,SINTETIS untuk data buatan; AKTUAL hanya pada referensi rekap aktual.,SINTETIS,SINTETIS
+data/basket_biner_sintetis.csv,transaction_id,string,Ya,PK + FK Header,"ID satu pesanan; berulang pada detail, unik pada header dan basket.",SINTETIS,SYN-LADZ-20260101-000001
+data/basket_biner_sintetis.csv,M001,integer,Ya,Atribut,"Kehadiran menu M001 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M002,integer,Ya,Atribut,"Kehadiran menu M002 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M003,integer,Ya,Atribut,"Kehadiran menu M003 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M004,integer,Ya,Atribut,"Kehadiran menu M004 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,1
+data/basket_biner_sintetis.csv,M005,integer,Ya,Atribut,"Kehadiran menu M005 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M006,integer,Ya,Atribut,"Kehadiran menu M006 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M007,integer,Ya,Atribut,"Kehadiran menu M007 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,1
+data/basket_biner_sintetis.csv,M008,integer,Ya,Atribut,"Kehadiran menu M008 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,1
+data/basket_biner_sintetis.csv,M009,integer,Ya,Atribut,"Kehadiran menu M009 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M010,integer,Ya,Atribut,"Kehadiran menu M010 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M011,integer,Ya,Atribut,"Kehadiran menu M011 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M012,integer,Ya,Atribut,"Kehadiran menu M012 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M013,integer,Ya,Atribut,"Kehadiran menu M013 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M014,integer,Ya,Atribut,"Kehadiran menu M014 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M015,integer,Ya,Atribut,"Kehadiran menu M015 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+data/basket_biner_sintetis.csv,M016,integer,Ya,Atribut,"Kehadiran menu M016 dalam pesanan: 1 ada, 0 tidak; bukan quantity.",SINTETIS,0
+referensi/penjualan_harian_aktual.csv,actual_record_id,string,Ya,PK,ID unik rekap aktual dari sumber; tidak dipakai untuk pesanan sintetis baru.,AKTUAL_REFERENSI,ACT-0001
+referensi/penjualan_harian_aktual.csv,tanggal,date,Ya,Atribut,"Tanggal kalender/kejadian, ISO YYYY-MM-DD; tanggal sintetis bukan tanggal transaksi aktual.",AKTUAL_REFERENSI,2026-11-14
+referensi/penjualan_harian_aktual.csv,menu_id,string,Ya,FK Master_Menu,ID menu dari Master_Menu; identitas M001–M016 dipertahankan.,AKTUAL_REFERENSI,M001
+referensi/penjualan_harian_aktual.csv,jumlah_terjual,integer,Ya,Atribut,Jumlah unit per tanggal-menu; satuan berbeda dari jumlah pesanan.,AKTUAL_REFERENSI,5
+referensi/penjualan_harian_aktual.csv,omzet_hitung_rp,integer,Ya,Atribut,Detail: quantity × harga_satuan_rp. Harian: jumlah omzet tiap tanggal-menu. Sumber aktual tetap nominal sumber.,AKTUAL_REFERENSI,35000
+referensi/penjualan_harian_aktual.csv,data_origin,string,Ya,Atribut,SINTETIS untuk data buatan; AKTUAL hanya pada referensi rekap aktual.,AKTUAL_REFERENSI,AKTUAL
+referensi/pengeluaran_aktual.csv,expense_id,string,Ya,PK,ID unik pengeluaran aktual dari sumber.,AKTUAL_REFERENSI,EXP-LADZ-20261114-001
+referensi/pengeluaran_aktual.csv,tanggal,date,Ya,Atribut,"Tanggal kalender/kejadian, ISO YYYY-MM-DD; tanggal sintetis bukan tanggal transaksi aktual.",AKTUAL_REFERENSI,2026-11-14
+referensi/pengeluaran_aktual.csv,kategori_pengeluaran,string,Ya,Atribut,Kategori pengeluaran yang tercatat pada sumber.,AKTUAL_REFERENSI,Bahan Baku
+referensi/pengeluaran_aktual.csv,nama_pengeluaran,string,Ya,Atribut,"Nama bahan, kemasan atau kebutuhan usaha yang dibeli.",AKTUAL_REFERENSI,Ayam
+referensi/pengeluaran_aktual.csv,jumlah,decimal,Ya,Atribut,Jumlah pembelian sesuai satuan; dapat berupa desimal.,AKTUAL_REFERENSI,4.2
+referensi/pengeluaran_aktual.csv,satuan,string,Ya,Atribut,"Satuan pembelian, misalnya kg, liter, paket atau tabung.",AKTUAL_REFERENSI,kg
+referensi/pengeluaran_aktual.csv,harga_satuan_rp,integer,Ya,Atribut,"Harga satuan; di detail sintetis berasal dari harga master, di pengeluaran merupakan harga beli tercatat.",AKTUAL_REFERENSI,31000
+referensi/pengeluaran_aktual.csv,total_pengeluaran_rp,decimal,Ya,Atribut,"Jumlah pembelian × harga satuan; nominal aktual sumber, bukan biaya sintetis.",AKTUAL_REFERENSI,130200.0
+referensi/pengeluaran_aktual.csv,source_reference,string,Ya,Atribut,"Rujukan file, sheet dan baris asal catatan pengeluaran.",AKTUAL_REFERENSI,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 2
+raw/transaksi_detail_generated_raw.csv,line_id,string,Ya,PK,ID unik satu item pesanan; transaction_id diikuti -LNN.,SINTETIS,SYN-LADZ-20260101-000001-L01
+raw/transaksi_detail_generated_raw.csv,transaction_id,string,Ya,Kunci pesanan,"ID satu pesanan; berulang pada detail, unik pada header dan basket.",SINTETIS,SYN-LADZ-20260101-000001
+raw/transaksi_detail_generated_raw.csv,tanggal,date,Ya,Atribut,"Tanggal kalender/kejadian, ISO YYYY-MM-DD; tanggal sintetis bukan tanggal transaksi aktual.",SINTETIS,2026-01-01
+raw/transaksi_detail_generated_raw.csv,menu_id,string,Ya,FK Master_Menu,ID menu dari Master_Menu; identitas M001–M016 dipertahankan.,SINTETIS,M004
+raw/transaksi_detail_generated_raw.csv,quantity,integer,Ya,Atribut,Unit menu pada satu baris pesanan; integer 1–5.,SINTETIS,3
+raw/transaksi_detail_generated_raw.csv,data_origin,string,Ya,Atribut,SINTETIS untuk data buatan; AKTUAL hanya pada referensi rekap aktual.,SINTETIS,SINTETIS
+raw/transaksi_detail_generated_raw.csv,is_synthetic,boolean,Ya,Atribut,True menandai data buatan. CSV memakai literal True/False.,SINTETIS,True
+raw/transaksi_detail_generated_raw.csv,generation_version,string,Ya,Atribut,Versi aturan generator untuk penelusuran hasil.,SINTETIS,dapurladziz_synthetic_v1

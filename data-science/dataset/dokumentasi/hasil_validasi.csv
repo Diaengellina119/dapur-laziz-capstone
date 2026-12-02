@@ -1,0 +1,56 @@
+﻿pemeriksaan,status,bukti
+Jumlah pesanan unik tepat target,LULUS,11112
+Target minimal 10.000 pesanan,LULUS,11112
+ID baris unik,LULUS,22289
+Satu menu hanya sekali per pesanan,LULUS,0
+Satu tanggal per pesanan,LULUS,Tanggal konsisten
+Rentang tanggal sesuai,LULUS,2026-01-01 – 2026-11-30
+Menu per pesanan 1–3,LULUS,"{1: 3674, 2: 3699, 3: 3739}"
+Quantity per item integer 1–5,LULUS,1–5
+Total quantity pesanan maksimal 15,LULUS,15
+Tidak ada nilai wajib kosong,LULUS,Semua kolom detail/header terisi
+Referensi menu valid,LULUS,16 menu master
+Harga sama dengan master,LULUS,Harga konstan dari referensi
+Omzet baris benar,LULUS,quantity × harga
+Semua transaksi berlabel sintetis,LULUS,SINTETIS / True
+Asal angka bukan rekap aktual,LULUS,Seluruh angka transaksi baru buatan
+Tidak ada ID tercampur sumber lama,LULUS,Prefiks SYN-LADZ
+Rekonsiliasi omzet detail–header–harian,LULUS,526382000
+Rekonsiliasi unit detail–header–harian,LULUS,66742
+Rekonsiliasi setiap pesanan,LULUS,Semua ID cocok
+Rekap tanggal-menu unik,LULUS,5174
+Kalender lengkap,LULUS,334
+Maksimal satu jenis minuman per pesanan,LULUS,1
+Slot makanan memuat menu utama,LULUS,Add-on tidak menjadi satu-satunya makanan
+Proporsi minuman dalam toleransi sampling,LULUS,target=0.4000; aktual=0.4068; toleransi=0.0279
+Header ada_minuman sesuai detail,LULUS,Kehadiran dihitung dari kategori
+Basket biner 0/1,LULUS,Quantity tidak menjadi bobot kehadiran
+Basket mencakup setiap pesanan,LULUS,11112
+Jumlah menu basket cocok header,LULUS,Semua keranjang cocok
+Split tidak membagi satu pesanan,LULUS,train/validation/test di tingkat pesanan
+Ukuran split sesuai,LULUS,"{'train': 8889, 'test': 1112, 'validation': 1111}"
+Reproduksibilitas seed,LULUS,Generator diulang dengan parameter yang sama
+Uji batas peluang minuman 0.0,LULUS,"120 pesanan, proporsi=0.0"
+Uji batas peluang minuman 1.0,LULUS,"120 pesanan, proporsi=1.0"
+Workbook sumber tidak berubah,LULUS,82de2e23b540fc37299e091e2c37b559303988114234f4d32a483a06d8709be8
+CSV hasil ekspor dapat dibaca ulang,LULUS,Jumlah baris cocok
+CSV mempertahankan nilai dan ID,LULUS,ID dan total omzet cocok
+CSV tanggal ISO,LULUS,YYYY-MM-DD
+CSV tidak berisi kolom indeks tambahan,LULUS,index=False
+Kamus data mencakup semua kolom,LULUS,82
+Seluruh kolom wajib terisi: data/master_menu.csv,LULUS,16
+Seluruh kolom wajib terisi: data/kalender.csv,LULUS,334
+Tanggal ekspor ISO: data/kalender.csv,LULUS,YYYY-MM-DD
+Seluruh kolom wajib terisi: data/transaksi_header_sintetis.csv,LULUS,11112
+Tanggal ekspor ISO: data/transaksi_header_sintetis.csv,LULUS,YYYY-MM-DD
+Seluruh kolom wajib terisi: data/transaksi_detail_sintetis.csv,LULUS,22289
+Tanggal ekspor ISO: data/transaksi_detail_sintetis.csv,LULUS,YYYY-MM-DD
+Seluruh kolom wajib terisi: data/penjualan_harian_sintetis.csv,LULUS,5174
+Tanggal ekspor ISO: data/penjualan_harian_sintetis.csv,LULUS,YYYY-MM-DD
+Seluruh kolom wajib terisi: data/basket_biner_sintetis.csv,LULUS,11112
+Seluruh kolom wajib terisi: referensi/penjualan_harian_aktual.csv,LULUS,104
+Tanggal ekspor ISO: referensi/penjualan_harian_aktual.csv,LULUS,YYYY-MM-DD
+Seluruh kolom wajib terisi: referensi/pengeluaran_aktual.csv,LULUS,71
+Tanggal ekspor ISO: referensi/pengeluaran_aktual.csv,LULUS,YYYY-MM-DD
+Seluruh kolom wajib terisi: raw/transaksi_detail_generated_raw.csv,LULUS,22289
+Tanggal ekspor ISO: raw/transaksi_detail_generated_raw.csv,LULUS,YYYY-MM-DD

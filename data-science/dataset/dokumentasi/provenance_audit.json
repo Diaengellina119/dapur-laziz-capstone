@@ -1,0 +1,22 @@
+{
+  "audit_date": "2026-12-02",
+  "workbook_available_sha256": "82de2e23b540fc37299e091e2c37b559303988114234f4d32a483a06d8709be8",
+  "colab_manifest_source_sha256": "b689fe785029b1cfe9d210dfee70b7694312f8f3e12e92f4bcf9a1ad634d695f",
+  "original_colab_notebook_sha256": "5d528954a767547ec337ad500493807d96510f319922c266e6f7e3c595698cb5",
+  "uploaded_zip_sha256": "96590f535c2b219a0d4b140bb6eb11e55139cc71e53d3327faff683b6d094759",
+  "source_bytes_identical": false,
+  "restored_dates": {
+    "penjualan_harian_aktual": 104,
+    "pengeluaran_aktual": 71
+  },
+  "other_actual_fields_equal": true,
+  "synthetic_values_equal_to_colab": true,
+  "restored_master_assumption": "M014 ukuran: Reguler -> Reguler (ASUMSI_DUMMY)",
+  "generator_checks_pass": 55,
+  "independent_checks_pass": 80,
+  "negative_tests": {
+    "missing_actual_date_detected": true,
+    "incorrect_basket_cell_detected": true
+  },
+  "note": "Tanggal dipulihkan dari workbook melalui ID, bukan dikarang. Manifest baru mencatat eksekusi lokal."
+}

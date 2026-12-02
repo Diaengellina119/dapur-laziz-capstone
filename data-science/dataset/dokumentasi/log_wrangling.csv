@@ -1,0 +1,8 @@
+﻿tahap,tindakan,baris_sebelum,baris_sesudah,jumlah_terdampak,catatan
+master,trim_teks_dan_tipe_harga,16,16,0,Harga tetap sesuai sumber; tidak mengarang harga baru.
+penjualan_aktual,validasi_dan_normalisasi_tanggal,104,104,104,Sumber wajib lengkap; ekspor tanggal ISO YYYY-MM-DD.
+pengeluaran_aktual,validasi_dan_normalisasi_tanggal,71,71,71,Sumber wajib lengkap; ekspor tanggal ISO YYYY-MM-DD.
+detail,hapus_duplikat_identik,22289,22289,0,Tidak menghapus transaction_id berulang yang memiliki item berbeda.
+detail,konversi_tanggal_dan_quantity,22289,22289,22289,Tanggal menjadi datetime; quantity menjadi integer 1–5.
+detail,join_master_dan_hitung_omzet,22289,22289,22289,Harga master dianggap konstan sepanjang periode simulasi.
+turunan,bentuk_header_rekap_kalender_basket,22289,22289,0,Turunan konsisten; tidak membuat transaksi tambahan.
