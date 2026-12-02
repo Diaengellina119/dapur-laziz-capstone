@@ -1,0 +1,72 @@
+﻿expense_id,tanggal,kategori_pengeluaran,nama_pengeluaran,jumlah,satuan,harga_satuan_rp,total_pengeluaran_rp,source_reference
+EXP-LADZ-20261114-001,2026-11-14,Bahan Baku,Ayam,4.2,kg,31000,130200.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 2
+EXP-LADZ-20261114-002,2026-11-14,Bahan Baku,Bawang putih,2.0,kg,11000,22000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 3
+EXP-LADZ-20261114-003,2026-11-14,Bahan Baku,Beras,2.1,kg,14500,30450.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 4
+EXP-LADZ-20261114-004,2026-11-14,Bahan Baku,Cabai,0.34,kg,53000,18020.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 5
+EXP-LADZ-20261114-005,2026-11-14,Bahan Baku,Lalapan (timun dan kol),0.66,kg,12000,7920.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 6
+EXP-LADZ-20261114-006,2026-11-14,Bahan Pendukung,Minyak goreng,3.9,liter,23000,89700.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 7
+EXP-LADZ-20261114-007,2026-11-14,Kemasan,Kardus ayam (50 pcs),1.0,paket,17000,17000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 8
+EXP-LADZ-20261114-008,2026-11-14,Kemasan,Kertas nasi (100 pcs),1.0,paket,8000,8000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 9
+EXP-LADZ-20261114-009,2026-11-14,Kemasan,Kresek,1.0,paket,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 10
+EXP-LADZ-20261114-010,2026-11-14,Kemasan,Styrofoam (200 pcs),1.0,paket,55000,55000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 11
+EXP-LADZ-20261114-011,2026-11-14,Operasional,Gas LPG 3 kg,1.0,tabung,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 12
+EXP-LADZ-20261116-001,2026-11-16,Bahan Baku,Ayam,4.4,kg,30000,132000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 13
+EXP-LADZ-20261116-002,2026-11-16,Bahan Baku,Beras,2.1,kg,14500,30450.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 14
+EXP-LADZ-20261116-003,2026-11-16,Bahan Baku,Cabai,0.35,kg,53000,18550.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 15
+EXP-LADZ-20261116-004,2026-11-16,Bahan Baku,Lalapan (timun dan kol),0.66,kg,12000,7920.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 16
+EXP-LADZ-20261116-005,2026-11-16,Bahan Pendukung,Bumbu biang,1.0,paket,41000,41000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 17
+EXP-LADZ-20261116-006,2026-11-16,Bahan Pendukung,Minyak goreng,4.0,liter,23000,92000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 18
+EXP-LADZ-20261116-007,2026-11-16,Bahan Pendukung,Tepung terigu,5.0,kg,12000,60000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 19
+EXP-LADZ-20261116-008,2026-11-16,Operasional,Gas LPG 3 kg,1.0,tabung,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 20
+EXP-LADZ-20261117-001,2026-11-17,Bahan Baku,Ayam,3.9,kg,32000,124800.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 21
+EXP-LADZ-20261117-002,2026-11-17,Bahan Baku,Beras,1.8,kg,14500,26100.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 22
+EXP-LADZ-20261117-003,2026-11-17,Bahan Baku,Cabai,0.3,kg,53000,15900.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 23
+EXP-LADZ-20261117-004,2026-11-17,Bahan Baku,Lalapan (timun dan kol),0.6,kg,12000,7200.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 24
+EXP-LADZ-20261117-005,2026-11-17,Bahan Pendukung,Bawang putih bubuk,1.0,bungkus,12000,12000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 25
+EXP-LADZ-20261117-006,2026-11-17,Bahan Pendukung,Garam,1.0,paket,3000,3000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 26
+EXP-LADZ-20261117-007,2026-11-17,Bahan Pendukung,Lada/merica,1.0,bungkus,10000,10000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 27
+EXP-LADZ-20261117-008,2026-11-17,Bahan Pendukung,Masako,1.0,paket,7000,7000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 28
+EXP-LADZ-20261117-009,2026-11-17,Bahan Pendukung,Minyak goreng,3.6,liter,23000,82800.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 29
+EXP-LADZ-20261117-010,2026-11-17,Bahan Pendukung,Tepung maizena (curah),5.0,kg,15000,75000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 30
+EXP-LADZ-20261117-011,2026-11-17,Kemasan,Kertas nasi (100 pcs),1.0,paket,8000,8000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 31
+EXP-LADZ-20261117-012,2026-11-17,Kemasan,Kresek,1.0,paket,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 32
+EXP-LADZ-20261117-013,2026-11-17,Operasional,Gas LPG 3 kg,1.0,tabung,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 33
+EXP-LADZ-20261118-001,2026-11-18,Bahan Baku,Ayam,4.9,kg,33000,161700.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 34
+EXP-LADZ-20261118-002,2026-11-18,Bahan Baku,Beras,2.4,kg,14500,34800.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 35
+EXP-LADZ-20261118-003,2026-11-18,Bahan Baku,Cabai,0.38,kg,53000,20140.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 36
+EXP-LADZ-20261118-004,2026-11-18,Bahan Baku,Lalapan (timun dan kol),0.7,kg,12000,8400.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 37
+EXP-LADZ-20261118-005,2026-11-18,Bahan Pendukung,Minyak goreng,4.4,liter,23000,101200.00000000001,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 38
+EXP-LADZ-20261118-006,2026-11-18,Bahan Pendukung,Minyak sambal,5.0,liter,18000,90000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 39
+EXP-LADZ-20261118-007,2026-11-18,Bahan Pendukung,Paprika bubuk,1.0,kg,35000,35000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 40
+EXP-LADZ-20261118-008,2026-11-18,Bahan Pendukung,Tepung maizena 40 g,8.0,sachet,4500,36000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 41
+EXP-LADZ-20261118-009,2026-11-18,Operasional,Gas LPG 3 kg,1.0,tabung,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 42
+EXP-LADZ-20261119-001,2026-11-19,Bahan Baku,Ayam,5.0,kg,32000,160000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 43
+EXP-LADZ-20261119-002,2026-11-19,Bahan Baku,Beras,2.4,kg,14500,34800.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 44
+EXP-LADZ-20261119-003,2026-11-19,Bahan Baku,Cabai,0.39,kg,53000,20670.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 45
+EXP-LADZ-20261119-004,2026-11-19,Bahan Baku,Lalapan (timun dan kol),0.74,kg,12000,8880.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 46
+EXP-LADZ-20261119-005,2026-11-19,Bahan Pendukung,Minyak goreng,4.6,liter,23000,105799.99999999999,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 47
+EXP-LADZ-20261119-006,2026-11-19,Bahan Pendukung,Tepung Cakra,1.0,paket,260000,260000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 48
+EXP-LADZ-20261119-007,2026-11-19,Kemasan,Kardus ayam (50 pcs),1.0,paket,17000,17000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 49
+EXP-LADZ-20261119-008,2026-11-19,Operasional,Gas LPG 3 kg,1.0,tabung,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 50
+EXP-LADZ-20261120-001,2026-11-20,Bahan Baku,Ayam,2.4,kg,29000,69600.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 51
+EXP-LADZ-20261120-002,2026-11-20,Bahan Baku,Beras,1.3,kg,14500,18850.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 52
+EXP-LADZ-20261120-003,2026-11-20,Bahan Baku,Cabai,0.19,kg,53000,10070.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 53
+EXP-LADZ-20261120-004,2026-11-20,Bahan Baku,Lalapan (timun dan kol),0.38,kg,12000,4560.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 54
+EXP-LADZ-20261120-005,2026-11-20,Bahan Pendukung,Minyak goreng,2.1,liter,23000,48300.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 55
+EXP-LADZ-20261120-006,2026-11-20,Kemasan,Kertas nasi (100 pcs),1.0,paket,8000,8000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 56
+EXP-LADZ-20261120-007,2026-11-20,Kemasan,Kresek,1.0,paket,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 57
+EXP-LADZ-20261120-008,2026-11-20,Operasional,Gas LPG 3 kg,1.0,tabung,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 58
+EXP-LADZ-20261121-001,2026-11-21,Bahan Baku,Ayam,4.7,kg,31000,145700.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 59
+EXP-LADZ-20261121-002,2026-11-21,Bahan Baku,Beras,2.3,kg,14500,33350.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 60
+EXP-LADZ-20261121-003,2026-11-21,Bahan Baku,Cabai,0.38,kg,53000,20140.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 61
+EXP-LADZ-20261121-004,2026-11-21,Bahan Baku,Lalapan (timun dan kol),0.72,kg,12000,8640.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 62
+EXP-LADZ-20261121-005,2026-11-21,Bahan Pendukung,Minyak goreng,4.3,liter,23000,98900.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 63
+EXP-LADZ-20261121-006,2026-11-21,Operasional,Gas LPG 3 kg,1.0,tabung,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 64
+EXP-LADZ-20261123-001,2026-11-23,Bahan Baku,Ayam,3.2,kg,30000,96000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 65
+EXP-LADZ-20261123-002,2026-11-23,Bahan Baku,Beras,1.6,kg,14500,23200.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 66
+EXP-LADZ-20261123-003,2026-11-23,Bahan Baku,Cabai,0.24,kg,53000,12720.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 67
+EXP-LADZ-20261123-004,2026-11-23,Bahan Baku,Lalapan (timun dan kol),0.48,kg,12000,5760.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 68
+EXP-LADZ-20261123-005,2026-11-23,Bahan Pendukung,Minyak goreng,2.9,liter,23000,66700.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 69
+EXP-LADZ-20261123-006,2026-11-23,Kemasan,Kertas nasi (100 pcs),1.0,paket,8000,8000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 70
+EXP-LADZ-20261123-007,2026-11-23,Kemasan,Kresek,1.0,paket,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 71
+EXP-LADZ-20261123-008,2026-11-23,Operasional,Gas LPG 3 kg,1.0,tabung,20000,20000.0,Dataset_Dapur_Laziz_dengan_Pengeluaran.xlsx / Pengeluaran / baris 72

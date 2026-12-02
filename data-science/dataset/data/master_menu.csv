@@ -1,0 +1,17 @@
+﻿menu_id,nama_menu,kategori_menu,ukuran,harga_menu_rp
+M001,Ayam Krispy Hemat (saja),Ayam,Kecil,7000
+M002,Ayam Krispy Sedang (saja),Ayam,Sedang,8000
+M003,Ayam Krispy Jumbo (saja),Ayam,Besar,9000
+M004,Paket 1 (Hemat + Nasi + Sambal + Lalapan),Paket,Kecil,11000
+M005,Paket 2 (Sedang + Nasi + Sambal + Lalapan),Paket,Sedang,12000
+M006,Paket 3 (Jumbo + Nasi + Sambal + Lalapan),Paket,Besar,13000
+M007,Ayam Celup Hemat,Ayam,Kecil,11000
+M008,Ayam Celup Sedang,Ayam,Sedang,12000
+M009,Ayam Celup Jumbo,Ayam,Besar,13000
+M010,Add on Sambal Merah,Add-on,Tidak berlaku,1000
+M011,Add on Sambal Hijau,Add-on,Tidak berlaku,1000
+M012,Add on Nasi,Add-on,Tidak berlaku,3000
+M013,Nasi Cokot Ayam Suwir,Nasi Cokot,Tidak berlaku,6000
+M014,Es Teh,Minuman,Reguler (ASUMSI_DUMMY),4000
+M015,Air Mineral Botol,Minuman,Botol,3500
+M016,Air Mineral Gelas,Minuman,Gelas,500

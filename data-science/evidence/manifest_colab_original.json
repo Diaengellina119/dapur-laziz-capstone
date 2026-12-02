@@ -1,0 +1,191 @@
+{
+  "config": {
+    "n_transactions": 11112,
+    "start_date": "2026-01-01",
+    "end_date": "2026-11-30",
+    "drink_probability": 0.4,
+    "menu_counts": [
+      1,
+      2,
+      3
+    ],
+    "menu_count_probabilities": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "max_quantity_per_item": 5,
+    "seed": 20261202,
+    "generation_version": "dapurladziz_synthetic_v1",
+    "quantity_scope": "PER_MENU_PER_PESANAN",
+    "drink_scope": "PER_PESANAN"
+  },
+  "source_workbook": "Dataset_Awal_Berlabel_Final_Fix.xlsx",
+  "source_sha256": "b689fe785029b1cfe9d210dfee70b7694312f8f3e12e92f4bcf9a1ad634d695f",
+  "generated_raw_sha256": "8cd3b54061807c82ccfecafbae6d4301e5d08c8b02e0103187dfaffe59f0369f",
+  "versions": {
+    "python": "3.13.18",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "openpyxl": "3.1.5",
+    "matplotlib": "3.10.0"
+  },
+  "summary": {
+    "pesanan_unik": 11112,
+    "baris_detail": 22289,
+    "jumlah_menu_master": 16,
+    "total_unit_sintetis": 66742,
+    "omzet_sintetis_rp": 526382000,
+    "pesanan_dengan_minuman": 4520,
+    "proporsi_minuman": 0.40676745860331176,
+    "distribusi_jumlah_menu": {
+      "1": 3674,
+      "2": 3699,
+      "3": 3739
+    },
+    "jumlah_tanggal_terisi": 334,
+    "tanggal_min": "2026-01-01",
+    "tanggal_max": "2026-11-30",
+    "jumlah_validasi_lulus": 39,
+    "execution_environment": "Google Colab",
+    "data_dictionary_entries": 82
+  },
+  "files": {
+    "data/master_menu.csv": {
+      "rows": 16,
+      "columns": [
+        "menu_id",
+        "nama_menu",
+        "kategori_menu",
+        "ukuran",
+        "harga_menu_rp"
+      ],
+      "sha256": "0d683e200ed449b7fb9ae21c51193bebde9a4f21213c6485753ee8fc9a819bbd"
+    },
+    "data/kalender.csv": {
+      "rows": 334,
+      "columns": [
+        "tanggal",
+        "hari",
+        "bulan",
+        "nama_bulan",
+        "tahun",
+        "tahun_bulan"
+      ],
+      "sha256": "92cdd2495bc9010763f6914d95f7d0fcccb8524287df31bb35ca28f6fc90bc1b"
+    },
+    "data/transaksi_header_sintetis.csv": {
+      "rows": 11112,
+      "columns": [
+        "transaction_id",
+        "tanggal",
+        "jumlah_menu_berbeda",
+        "total_quantity",
+        "total_omzet_rp",
+        "ada_minuman",
+        "data_origin",
+        "is_synthetic",
+        "generation_version",
+        "seed",
+        "split"
+      ],
+      "sha256": "bc1bdc778dae59181ef2bb8b4d96a90040edec8c79e62da63a1cfad1087861a8"
+    },
+    "data/transaksi_detail_sintetis.csv": {
+      "rows": 22289,
+      "columns": [
+        "line_id",
+        "transaction_id",
+        "tanggal",
+        "menu_id",
+        "nama_menu",
+        "kategori_menu",
+        "quantity",
+        "harga_satuan_rp",
+        "omzet_hitung_rp",
+        "asal_angka",
+        "asal_transaksi",
+        "data_origin",
+        "is_synthetic",
+        "generation_version",
+        "split"
+      ],
+      "sha256": "85658c27229b614cad1a7379839f11a4d63da9f1bb1d97fd02b178463742f6b3"
+    },
+    "data/penjualan_harian_sintetis.csv": {
+      "rows": 5174,
+      "columns": [
+        "tanggal",
+        "menu_id",
+        "jumlah_terjual",
+        "omzet_hitung_rp",
+        "data_origin"
+      ],
+      "sha256": "7d5cc3f2faad0bf1bba2b1692ddff532ce6c981155708640ba23d0e0973ced62"
+    },
+    "data/basket_biner_sintetis.csv": {
+      "rows": 11112,
+      "columns": [
+        "transaction_id",
+        "M001",
+        "M002",
+        "M003",
+        "M004",
+        "M005",
+        "M006",
+        "M007",
+        "M008",
+        "M009",
+        "M010",
+        "M011",
+        "M012",
+        "M013",
+        "M014",
+        "M015",
+        "M016"
+      ],
+      "sha256": "1712972ea992cffee14fa264bac0dc94d175e3408d1a8df69bfa2858a9e66dd5"
+    },
+    "referensi/penjualan_harian_aktual.csv": {
+      "rows": 104,
+      "columns": [
+        "actual_record_id",
+        "tanggal",
+        "menu_id",
+        "jumlah_terjual",
+        "omzet_hitung_rp",
+        "data_origin"
+      ],
+      "sha256": "698ed2024460d7158a8152efab60e6c912b6ecdbbb756df4ad18f55e084f9c9a"
+    },
+    "referensi/pengeluaran_aktual.csv": {
+      "rows": 71,
+      "columns": [
+        "expense_id",
+        "tanggal",
+        "kategori_pengeluaran",
+        "nama_pengeluaran",
+        "jumlah",
+        "satuan",
+        "harga_satuan_rp",
+        "total_pengeluaran_rp",
+        "source_reference"
+      ],
+      "sha256": "adb83474d5b64a86fd7c2c987434f1601703af27ad9afb8c6709cfbe64d57838"
+    },
+    "raw/transaksi_detail_generated_raw.csv": {
+      "rows": 22289,
+      "columns": [
+        "line_id",
+        "transaction_id",
+        "tanggal",
+        "menu_id",
+        "quantity",
+        "data_origin",
+        "is_synthetic",
+        "generation_version"
+      ],
+      "sha256": "d1a9c303df9bd92fed4855bb141257d5b35cbc87571a613aacd9a14a3d334cbd"
+    }
+  }
+}
