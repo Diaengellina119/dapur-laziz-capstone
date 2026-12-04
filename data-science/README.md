@@ -19,7 +19,6 @@ Paket ini memuat dokumen Minggu 1, workbook awal lima sheet, generator Google Co
 2. [Identifikasi masalah](docs/01_identifikasi_masalah.md), [peran data](docs/02_peran_data.md), [business questions](docs/03_business_questions.md).
 3. [Kontrak data DS–AE](docs/04_kontrak_data_ds_ae.md) dan [wrangling/cara menjalankan](docs/05_wrangling_dan_cara_pakai.md).
 4. [Kamus data](dataset/dokumentasi/data_dictionary.csv), [validasi generator](dataset/dokumentasi/hasil_validasi.csv), [audit independen](dataset/dokumentasi/audit_independen.csv).
-5. [Panduan GitHub untuk Tata](docs/07_panduan_github.md).
 
 ## Struktur
 | Folder | Isi |
@@ -33,7 +32,7 @@ Paket ini memuat dokumen Minggu 1, workbook awal lima sheet, generator Google Co
 | dataset/dokumentasi/ | Kamus data, log, manifest, versi dan hasil validasi |
 | dataset/grafik/ | Diagnostik sintetis |
 | evidence/ | Notebook/manifest/validasi Colab asli sebelum perbaikan |
-| docs/ | Dokumen tugas, kontrak, audit dan panduan |
+| docs/ | Dokumen tugas, kontrak, dan audit |
 
 Rilis memperbaiki tanggal referensi aktual yang kosong pada ZIP lama, berdasarkan ID sumber. Ukuran es teh dipertahankan sebagai asumsi. Seluruh transaksi baru berlabel **SINTETIS**; hasil kombinasi belum menggambarkan pelanggan nyata. Tidak dibuat pengeluaran sintetis atau laba Januari–November. Biaya aktual tidak boleh dikurangkan dari omzet sintetis.
 
