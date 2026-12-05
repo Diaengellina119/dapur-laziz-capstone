@@ -1,55 +1,41 @@
-# Dasbor Analisis Bisnis Dapur Laziz (Streamlit)
-Fatur Rachman Putra Nanta Efendi (DS) · dibangun Minggu 2, dilengkapi Minggu 3 · Tim A26-CS240.
+# Data Science — Tata, Minggu 1–2
+Tim A26-CS240 · Dapur Ladziz · rilis audit 2 Desember 2026.
 
-Dasbor eksplorasi analitik, **terpisah** dari halaman Rekap Keuangan di aplikasi MVP (Project Plan, fitur tambahan DS).
+Paket ini memuat dokumen Minggu 1, workbook awal lima sheet, generator Google Colab, CSV bersih, kamus data dan validasi untuk serah-terima DS–AE.
 
-## Halaman
-| Halaman | Isi | Sumber |
-|---|---|---|
-| Ringkasan keuangan | Omzet, biaya tercatat, estimasi laba, rasio biaya; grafik dan tabel per tanggal; unduh tabel harian (CSV); perbandingan antarhari | `dataset/referensi/` (aktual) |
-| Menu terlaris | Unit dan omzet per menu, porsi kategori, tren harian per menu (pilih menu) | `dataset/referensi/penjualan_harian_aktual.csv` |
-| Biaya tercatat | Biaya per kategori dan 10 pos terbesar | `dataset/referensi/pengeluaran_aktual.csv` |
-| Simulasi (sintetis) | Pesanan, AOV, pesanan per bulan, pasangan menu (support, confidence, lift) | `dataset/data/` (sintetis, berlabel) |
-| Catatan data | Sumber, rumus, dan keterbatasan data | – |
+| Hasil | Nilai |
+|---|---:|
+| Pesanan sintetis unik | 11.112 |
+| Baris detail sintetis | 22.289 |
+| Periode simulasi | 1 Januari–30 November 2026 |
+| Menu berbeda per pesanan | 1–3 |
+| Quantity per menu | 1–5 |
+| Pesanan dengan minuman | 4.520 (40,68%; peluang generator 0,400) |
+| Rekap aktual | 104 baris; 652 unit; Rp5.490.000 |
+| Pengeluaran aktual | 71 baris; Rp3.144.890 |
 
-Setiap halaman data punya filter periode (seluruh periode, 7 hari terakhir, bulan terakhir, rentang kustom) dan menampilkan pesan bila periode yang dipilih tidak punya data.
+## Mulai membaca
+1. [Audit tugas Tata Minggu 1–2](docs/06_audit_minggu1_2.md).
+2. [Identifikasi masalah](docs/01_identifikasi_masalah.md), [peran data](docs/02_peran_data.md), [business questions](docs/03_business_questions.md).
+3. [Kontrak data DS–AE](docs/04_kontrak_data_ds_ae.md) dan [wrangling/cara menjalankan](docs/05_wrangling_dan_cara_pakai.md).
+4. [Kamus data](dataset/dokumentasi/data_dictionary.csv), [validasi generator](dataset/dokumentasi/hasil_validasi.csv), [audit independen](dataset/dokumentasi/audit_independen.csv).
 
-## Menjalankan lokal
-Dari folder `data-science`:
-```bash
-python -m pip install -r dashboard/requirements.txt
-streamlit run dashboard/app.py
-```
-Buka http://localhost:8501.
-
-## Deploy ke Streamlit Community Cloud
-1. Masuk ke https://share.streamlit.io dengan akun GitHub yang punya akses ke repository ini. Bila tidak punya akses ke repository tim, fork dulu ke akun sendiri.
-2. Pilih **Create app → Deploy a public app from GitHub**.
-3. Isi: repository `…/dapur-laziz-capstone`, branch `main` (atau branch fitur), **Main file path** `data-science/dashboard/app.py`.
-4. Di *Advanced settings* pilih Python 3.11 atau 3.12. Tidak perlu secrets; dasbor hanya membaca CSV di repository.
-5. Deploy. Dependensi dibaca dari `data-science/dashboard/requirements.txt` (folder yang sama dengan `app.py`).
-6. Catat URL publiknya di README proyek dan laporan.
-
-Aplikasi di Community Cloud tidur bila lama tidak dibuka; buka URL beberapa menit sebelum demo.
-
-## Pengujian
-Skenario yang sudah diuji dengan `streamlit.testing` (AppTest) dan di browser, Minggu 3:
-| Skenario | Hasil |
+## Struktur
+| Folder | Isi |
 |---|---|
-| Seluruh periode aktual | Omzet Rp5.490.000, biaya Rp3.144.890, estimasi laba Rp2.345.110 (sama dengan hitungan manual) |
-| Rentang 16–17/11 | Omzet Rp1.388.000, biaya Rp813.720 (sama dengan hitungan manual) |
-| 7 hari terakhir (17–23/11) | Omzet Rp4.050.000, biaya Rp2.324.680 |
-| Tanggal tanpa catatan (15/11, 22/11) | Pesan informatif, tidak error |
-| Simulasi seluruh periode / bulan terakhir | 11.112 / 1.008 pesanan |
-| Tren menu tanpa pilihan | Pesan "Pilih minimal satu menu", tidak error |
+| input/ | Workbook awal lima sheet, tidak diubah |
+| notebooks/ | Notebook generator perbaikan, siap dijalankan di Colab |
+| scripts/ | Generator setara notebook dan validator rilis |
+| dataset/data/ | Master, kalender, header, detail, rekap sintetis dan basket |
+| dataset/referensi/ | Penjualan dan pengeluaran aktual untuk BQ1/BQ3 |
+| dataset/raw/ | Hasil generator sebelum wrangling |
+| dataset/dokumentasi/ | Kamus data, log, manifest, versi dan hasil validasi |
+| dataset/grafik/ | Diagnostik sintetis |
+| evidence/ | Notebook/manifest/validasi Colab asli sebelum perbaikan |
+| docs/ | Dokumen tugas, kontrak, dan audit |
 
-## Aturan data
-- Data aktual dan sintetis tidak pernah dijumlahkan atau dikurangkan satu sama lain.
-- Estimasi laba = omzet − biaya tercatat; bukan laba bersih akuntansi.
-- Angka halaman Simulasi menggambarkan aturan generator, bukan perilaku pelanggan.
+Rilis memperbaiki tanggal referensi aktual yang kosong pada ZIP lama, berdasarkan ID sumber. Ukuran es teh dipertahankan sebagai asumsi. Seluruh transaksi baru berlabel **SINTETIS**; hasil kombinasi belum menggambarkan pelanggan nyata. Tidak dibuat pengeluaran sintetis atau laba Januari–November. Biaya aktual tidak boleh dikurangkan dari omzet sintetis.
 
-## Rencana Minggu 4
-- Uji akurasi data dan dasbor bersama Tata (rencana pengujian Project Plan).
-- Perbarui data bila transaksi asli dari POS sudah tersedia.
+Angka 10.000 pada judul bukti notebook lama merujuk rancangan awal. Konfigurasi dan hasil terbaru pengguna adalah 11.112 pesanan; versi lama 10.000 tidak digabungkan.
 
-Analisis lengkap: [notebooks/01_eksplorasi_metrik_minggu1_fatur.ipynb](../notebooks/01_eksplorasi_metrik_minggu1_fatur.ipynb), [notebooks/02_eda_minggu2_fatur.ipynb](../notebooks/02_eda_minggu2_fatur.ipynb).
+![Diagnostik sintetis](dataset/grafik/diagnostik_sintetis.png)
