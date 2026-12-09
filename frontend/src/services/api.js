@@ -699,4 +699,98 @@ export const RecommendationService = {
   }
 };
 
+const formatRpValue = (num) => `Rp ${Number(num || 0).toLocaleString('id-ID')}`;
+
+const toLocalDateKey = (value) => {
+  if (!value) return '';
+  const raw = String(value).trim();
+  const iso = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (iso) return iso[1];
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return '';
+  const y = parsed.getFullYear();
+  const m = String(parsed.getMonth() + 1).padStart(2, '0');
+  const d = String(parsed.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const buildLocalChatReply = (message) => {
+  const text = String(message || '').toLowerCase();
+  const menus = (parseStoredList(MENU_STORAGE_KEY) || mockMenus).map(normalizeMenu);
+  const transactions = (parseStoredList(TRANSACTION_STORAGE_KEY) || mockTransactions).map(normalizeTransaction);
+  const expenses = (parseStoredList(EXPENSE_STORAGE_KEY) || mockExpenses).map(normalizeExpense);
+  const today = toLocalDateKey(new Date());
+  const todayTransactions = transactions.filter((t) => toLocalDateKey(t.date) === today);
+  const todayExpenses = expenses.filter((e) => toLocalDateKey(e.date) === today);
+  const omzet = todayTransactions.reduce((sum, t) => sum + Number(t.total || 0), 0);
+  const biaya = todayExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  const laba = omzet - biaya;
+
+  if (text.includes('omzet') || text.includes('ringkasan') || text.includes('laba')) {
+    if (transactions.length === 0) {
+      return 'Hari ini belum ada transaksi yang tercatat. Coba buat transaksi dulu di Kasir (POS), nanti Si Ladziz bisa merangkum omzetnya ya.';
+    }
+    const scope = todayTransactions.length > 0 ? 'hari ini' : 'tercatat';
+    const scopedOmzet = todayTransactions.length > 0 ? omzet : transactions.reduce((sum, t) => sum + Number(t.total || 0), 0);
+    const scopedCount = todayTransactions.length > 0 ? todayTransactions.length : transactions.length;
+    const scopedBiaya = todayTransactions.length > 0 ? biaya : expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    const scopedLaba = scopedOmzet - scopedBiaya;
+    return `Ringkasan ${scope}: omzet ${formatRpValue(scopedOmzet)} dari ${scopedCount} transaksi, total pengeluaran ${formatRpValue(scopedBiaya)}, estimasi laba bersih ${formatRpValue(scopedLaba)}.`;
+  }
+
+  if (text.includes('stok') || text.includes('menipis') || text.includes('habis')) {
+    const lowStock = menus
+      .filter((m) => m.active !== false && Number(m.stock || 0) <= 10)
+      .sort((a, b) => Number(a.stock || 0) - Number(b.stock || 0))
+      .slice(0, 5);
+    if (lowStock.length === 0) {
+      return 'Stok aman. Belum ada menu aktif dengan stok menipis (<= 10).';
+    }
+    const list = lowStock.map((m) => `${m.name} (sisa ${m.stock})`).join(', ');
+    return `Menu yang perlu diperhatikan: ${list}. Sebaiknya segera restock agar penjualan tidak terganggu.`;
+  }
+
+  if (text.includes('laris') || text.includes('terlaris') || text.includes('favorit')) {
+    const soldMap = {};
+    transactions.forEach((t) => {
+      const items = Array.isArray(t.items) ? t.items : [];
+      items.forEach((item) => {
+        const name = item.name || item.nama_item || 'Menu';
+        const qty = Number(item.qty ?? item.jumlah ?? 0);
+        soldMap[name] = (soldMap[name] || 0) + qty;
+      });
+    });
+    const ranked = Object.entries(soldMap).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (ranked.length === 0) {
+      const fallback = [...menus].sort((a, b) => Number(b.sold || 0) - Number(a.sold || 0)).slice(0, 3);
+      if (fallback.length === 0) return 'Belum ada data menu terlaris. Tambahkan transaksi dulu ya.';
+      return `Menu paling laris saat ini: ${fallback.map((m, i) => `${i + 1}. ${m.name}`).join(', ')}.`;
+    }
+    return `Menu paling laris: ${ranked.map(([name, qty], i) => `${i + 1}. ${name} (${qty} terjual)`).join(', ')}. Pertahankan stok menu ini agar omzet tetap maksimal.`;
+  }
+
+  return 'Si Ladziz siap membantu. Kamu bisa tanya ringkasan omzet hari ini, cek stok menipis, atau menu paling laris.';
+};
+
+export const AiService = {
+  askChatbot: async (message) => {
+    try {
+      const response = await apiClient.post('/ai/chat', { message });
+      const reply = response.data?.reply ?? response.data?.message ?? response.data?.answer;
+      if (typeof reply === 'string' && reply.trim()) {
+        return { reply: reply.trim(), source: 'api' };
+      }
+      return { reply: buildLocalChatReply(message), source: 'local-fallback' };
+    } catch (err) {
+      if (err.response && err.response.status !== 404) {
+        const serverReply = err.response.data?.reply ?? err.response.data?.message;
+        if (typeof serverReply === 'string' && serverReply.trim()) {
+          return { reply: serverReply.trim(), source: 'api-error' };
+        }
+      }
+      return { reply: buildLocalChatReply(message), source: 'local-fallback' };
+    }
+  }
+};
+
 export default apiClient;
