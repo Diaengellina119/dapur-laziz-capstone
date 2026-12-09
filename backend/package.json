@@ -11,7 +11,8 @@
     "server:start": "node src/server.js",
     "migrate:up": "node-pg-migrate up --envPath .env",
     "migrate:down": "node-pg-migrate up --envPath .env",
-    "seed": "node src/db/seed.js"
+    "seed": "node src/db/seed.js",
+    "seed:menus": "node src/db/seed-menu-master.js"
   },
   "dependencies": {
     "axios": "^1.7.9",
