@@ -22,3 +22,35 @@ export function validateBundlingQuery(req, res, next) {
   req.validatedAiParams = { period, bundleSize };
   return next();
 }
+
+export function validateChatRequest(req, res, next) {
+  const rawMessage = req.body?.message;
+  if (typeof rawMessage !== 'string' || !rawMessage.trim()) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Pesan untuk asisten tidak boleh kosong.',
+    });
+  }
+
+  const message = rawMessage.trim();
+  if (message.length > 1000) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Pesan maksimal 1000 karakter.',
+    });
+  }
+
+  const rawHistory = req.body?.history;
+  if (rawHistory !== undefined && !Array.isArray(rawHistory)) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Parameter history harus berupa array.',
+    });
+  }
+
+  req.validatedChat = {
+    message,
+    history: Array.isArray(rawHistory) ? rawHistory : [],
+  };
+  return next();
+}

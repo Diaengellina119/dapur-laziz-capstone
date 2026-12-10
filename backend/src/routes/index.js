@@ -6,6 +6,7 @@ import transactionRoutes from './transactionRoutes.js';
 import expenseRoutes from './expenseRoutes.js';
 import reportRoutes from './reportRoutes.js';
 import recommendationRoutes from './recommendationRoutes.js';
+import aiRoutes from './aiRoutes.js';
 import settingsRoutes from './settingsRoutes.js';
 
 const router = express.Router();
@@ -18,6 +19,7 @@ router.use('/transactions', transactionRoutes);
 router.use('/expenses', expenseRoutes);
 router.use('/reports', reportRoutes);
 router.use('/recommendations', recommendationRoutes);
+router.use('/ai', aiRoutes);
 router.use('/', settingsRoutes);
 
 export default router;
