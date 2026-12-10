@@ -3,14 +3,16 @@ import pool from '../config/db.js';
 
 const router = express.Router();
 
-const MENU_COLUMNS = 'id, nama_menu, kategori, harga::int AS harga, stok, image_url, is_active, deskripsi';
+const MENU_COLUMNS = 'id, menu_code, nama_menu, kategori, harga::int AS harga, ukuran, stok, image_url, is_active, deskripsi';
 
 const mapMenu = (row) => {
   const menu = {
     id: row.id,
+    menu_code: row.menu_code ?? null,
     name: row.nama_menu ?? row.name,
     category: row.kategori ?? row.category,
     price: Number(row.harga ?? row.price ?? 0),
+    ukuran: row.ukuran ?? 'Tidak berlaku',
     stock: Number(row.stok ?? row.stock ?? 0),
     image: row.image_url ?? row.image ?? null,
     active: row.is_active ?? row.active ?? true,
@@ -40,9 +42,11 @@ router.get('/', async (req, res) => {
     const result = await pool.query(`
       SELECT
         m.id,
+        m.menu_code,
         m.nama_menu,
         m.kategori,
         m.harga::int AS harga,
+        m.ukuran,
         m.stok,
         m.image_url,
         m.is_active,

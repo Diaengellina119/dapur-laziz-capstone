@@ -118,9 +118,9 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
               <thead>
                 <tr className="bg-[#830908] text-white font-semibold text-left">
                   <th className="py-3.5 px-4">ID Transaksi</th>
-                  <th className="py-3.5 px-4">Tanggal &amp; Waktu</th>
+                  <th className="py-3.5 px-4 whitespace-nowrap">Tanggal &amp; Waktu</th>
                   <th className="py-3.5 px-4">Item Menu</th>
-                  <th className="py-3.5 px-4 text-right">Total Bayar</th>
+                  <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[120px]">Total Bayar</th>
                   <th className="py-3.5 px-4 text-center">Metode</th>
                   <th className="py-3.5 px-4">Kasir</th>
                   <th className="py-3.5 px-4 text-center">Status</th>
@@ -136,12 +136,12 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
                   </tr>
                 ) : (
                   paginated.map((t) => (
-                    <tr key={t.id} className="hover:bg-gray-50 transition">
-                      <td className="py-3 px-4 font-mono font-bold text-[#830908]">{t.id}</td>
-                      <td className="py-3 px-4 text-gray-600 whitespace-nowrap">{formatDateTime(t.date)}</td>
-                      <td className="py-3 px-4 font-medium text-gray-800 max-w-xs truncate">{getItemsText(t)}</td>
-                      <td className="py-3 px-4 text-right font-extrabold text-gray-900">{formatRp(t.total)}</td>
-                      <td className="py-3 px-4 text-center">
+                    <tr key={t.id} className="hover:bg-gray-50 transition align-top">
+                      <td className="py-3 px-4 font-mono font-bold text-[#830908] whitespace-nowrap align-middle">{t.id}</td>
+                      <td className="py-3 px-4 text-gray-600 whitespace-nowrap align-middle">{formatDateTime(t.date)}</td>
+                      <td className="py-3 px-4 font-medium text-gray-800 whitespace-normal break-words leading-relaxed min-w-[220px] align-middle">{getItemsText(t)}</td>
+                      <td className="py-3 px-4 text-right font-extrabold text-gray-900 whitespace-nowrap align-middle min-w-[120px]">{formatRp(t.total)}</td>
+                      <td className="py-3 px-4 text-center align-middle">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                             String(t.method || '').toUpperCase() === 'QRIS'
@@ -152,17 +152,17 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
                           {t.method}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-gray-700 font-medium">{getCashier(t)}</td>
-                      <td className="py-3 px-4 text-center">
+                      <td className="py-3 px-4 text-gray-700 font-medium whitespace-nowrap align-middle">{getCashier(t)}</td>
+                      <td className="py-3 px-4 text-center align-middle">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700">
                           {t.status || 'Selesai'}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-center">
+                      <td className="py-3 px-4 text-center align-middle">
                         <button
                           type="button"
                           onClick={() => setSelectedTransaction(t)}
-                          className="px-2.5 py-1 rounded-[8px] border border-[#830908] text-[#830908] font-semibold text-[10px] hover:bg-[#830908] hover:text-white transition"
+                          className="px-2.5 py-1 rounded-[8px] border border-[#830908] text-[#830908] font-semibold text-[10px] hover:bg-[#830908] hover:text-white transition whitespace-nowrap"
                         >
                           Detail Struk
                         </button>
@@ -186,9 +186,15 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
       </div>
 
       {selectedTransaction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden font-poppins">
-            <div className="flex items-center justify-between bg-[#830908] text-white px-5 py-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          onClick={() => setSelectedTransaction(null)}
+        >
+          <div
+            className="flex flex-col max-h-[85vh] w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl font-poppins"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 flex items-center justify-between bg-[#830908] text-white px-5 py-4">
               <div>
                 <p className="text-sm font-bold">Detail Struk Transaksi</p>
                 <p className="text-[11px] text-white/80">{selectedTransaction.id}</p>
@@ -203,7 +209,7 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-xs">
+            <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3 text-gray-600">
                 <p>
                   <span className="block text-[10px] uppercase tracking-wide text-gray-400">Tanggal</span>
@@ -228,9 +234,9 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
                   <thead className="bg-gray-50 text-gray-500">
                     <tr>
                       <th className="py-2 px-3 text-left">Menu</th>
-                      <th className="py-2 px-3 text-center">Qty</th>
-                      <th className="py-2 px-3 text-right">Harga</th>
-                      <th className="py-2 px-3 text-right">Subtotal</th>
+                      <th className="py-2 px-3 text-center whitespace-nowrap">Qty</th>
+                      <th className="py-2 px-3 text-right whitespace-nowrap">Harga</th>
+                      <th className="py-2 px-3 text-right whitespace-nowrap">Subtotal</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -242,22 +248,22 @@ export default function RiwayatTransaksiPage({ transactions, formatRp }) {
                       </tr>
                     ) : (
                       getItems(selectedTransaction).map((item, index) => (
-                        <tr key={item.id ?? index} className="text-gray-700">
-                          <td className="py-2 px-3 font-medium">{getItemName(item)}</td>
-                          <td className="py-2 px-3 text-center">{getItemQty(item)}</td>
-                          <td className="py-2 px-3 text-right">{formatRp(getItemPrice(item))}</td>
-                          <td className="py-2 px-3 text-right font-semibold">{formatRp(getItemSubtotal(item))}</td>
+                        <tr key={item.id ?? index} className="text-gray-700 align-top">
+                          <td className="py-2 px-3 font-medium whitespace-normal break-words">{getItemName(item)}</td>
+                          <td className="py-2 px-3 text-center whitespace-nowrap">{getItemQty(item)}</td>
+                          <td className="py-2 px-3 text-right whitespace-nowrap">{formatRp(getItemPrice(item))}</td>
+                          <td className="py-2 px-3 text-right font-semibold whitespace-nowrap">{formatRp(getItemSubtotal(item))}</td>
                         </tr>
                       ))
                     )}
                   </tbody>
                 </table>
               </div>
+            </div>
 
-              <div className="flex items-center justify-between border-t border-dashed border-gray-300 pt-3">
-                <span className="font-bold text-gray-600">Total Bayar</span>
-                <span className="text-lg font-black text-[#830908]">{formatRp(selectedTransaction.total)}</span>
-              </div>
+            <div className="shrink-0 border-t border-dashed border-gray-300 px-5 py-4 flex items-center justify-between bg-white">
+              <span className="text-xs font-bold text-gray-600">Total Bayar</span>
+              <span className="text-lg font-black text-[#830908]">{formatRp(selectedTransaction.total)}</span>
             </div>
           </div>
         </div>
