@@ -44,10 +44,10 @@ let mockTransactions = [
 ];
 
 let mockExpenses = [
-  { id: "EXP-01", date: "24/11/2026", title: "Ayam Broiler 5 kg", amount: 125000, category: "Bahan Baku / Kulakan" },
-  { id: "EXP-02", date: "24/11/2026", title: "Minyak Goreng 2 Liter", amount: 30000, category: "Bahan Baku / Kulakan" },
-  { id: "EXP-03", date: "23/11/2026", title: "Box Kemasan & Plastik", amount: 45000, category: "Kemasan (Box / Plastik / Cup)" },
-  { id: "EXP-04", date: "22/11/2026", title: "Refill Gas LPG 3kg", amount: 22000, category: "Operasional (Gas / Listrik / Air)" },
+  { id: "EXP-01", date: "24/11/2026", title: "Ayam Broiler 5 kg", amount: 125000, category: "Bahan Baku", jumlah: 5, satuan: "kg" },
+  { id: "EXP-02", date: "24/11/2026", title: "Minyak Goreng 2 Liter", amount: 30000, category: "Bahan Pendukung", jumlah: 2, satuan: "liter" },
+  { id: "EXP-03", date: "23/11/2026", title: "Box Kemasan & Plastik", amount: 45000, category: "Kemasan", jumlah: null, satuan: null },
+  { id: "EXP-04", date: "22/11/2026", title: "Refill Gas LPG 3kg", amount: 22000, category: "Operasional", jumlah: 1, satuan: "tabung" },
 ];
 
 let mockEmployees = [
@@ -146,10 +146,15 @@ const normalizeTransaction = (row) => {
 const normalizeExpense = (row) => ({
   ...row,
   id: row?.id,
+  expense_code: row?.expense_code ?? null,
   date: row?.date ?? row?.tanggal ?? '',
   title: row?.title ?? row?.keterangan ?? '',
   amount: Number(row?.amount ?? row?.nominal ?? 0),
   category: row?.category ?? row?.kategori ?? '',
+  jumlah: row?.jumlah === null || row?.jumlah === undefined || row?.jumlah === '' ? null : Number(row.jumlah),
+  satuan: row?.satuan ?? null,
+  harga_satuan: row?.harga_satuan === null || row?.harga_satuan === undefined || row?.harga_satuan === '' ? null : Number(row.harga_satuan),
+  source_reference: row?.source_reference ?? null,
   created_by: row?.created_by ?? null,
   cashier: row?.cashier ?? null,
 });
@@ -579,6 +584,8 @@ export const ExpenseService = {
         title: expenseData.keterangan,
         amount: expenseData.nominal,
         category: expenseData.kategori,
+        jumlah: expenseData.jumlah,
+        satuan: expenseData.satuan,
         created_by: payload.created_by,
       });
       mockExpenses.unshift(newExp);

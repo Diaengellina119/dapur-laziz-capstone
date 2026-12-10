@@ -344,11 +344,14 @@ export default function App() {
   const handleAddExpense = async (e) => {
     e.preventDefault();
     const f = e.target;
+    const quantity = f.quantity.value;
     const expData = {
       tanggal: f.date.value,
       kategori: f.category.value,
       keterangan: f.title.value,
       nominal: parseFloat(f.amount.value) || 0,
+      jumlah: quantity === '' ? null : Number(quantity),
+      satuan: f.unit.value || null,
       created_by: currentUser?.id ?? null
     };
     try {

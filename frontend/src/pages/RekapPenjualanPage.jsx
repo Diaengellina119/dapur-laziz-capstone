@@ -197,7 +197,7 @@ export default function RekapPenjualanPage({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
               <p className="text-xs font-bold text-[#1F1607] mb-2">Total Penjualan (Omzet)</p>
               <p className="text-2xl font-black text-[#1F1607]">
@@ -209,6 +209,13 @@ export default function RekapPenjualanPage({
               <p className="text-xs font-bold text-[#1F1607] mb-2">Total Transaksi</p>
               <p className="text-2xl font-black text-[#1F1607]">
                 {totalTransaksi} Pesanan
+              </p>
+            </div>
+
+            <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+              <p className="text-xs font-bold text-[#1F1607] mb-2">Total Pengeluaran</p>
+              <p className="text-2xl font-black text-[#1F1607]">
+                {formatRp(totalBiaya)},00
               </p>
             </div>
 

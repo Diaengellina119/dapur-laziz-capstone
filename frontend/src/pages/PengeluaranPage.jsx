@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import Pagination from '../components/Pagination';
+import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_FILTERS, EXPENSE_UNITS } from '../constants/expenseCategories';
 
 const padDatePart = (value) => String(value).padStart(2, '0');
 
@@ -45,6 +46,17 @@ const matchesFilter = (dateKey, range, searchDate) => {
 const getAmount = (item) => Number(item?.amount ?? item?.nominal ?? 0) || 0;
 const getTotal = (item) => Number(item?.total ?? item?.total_bayar ?? 0) || 0;
 
+const formatJumlah = (item) => {
+  const satuan = item?.satuan ? String(item.satuan).trim() : '';
+  const jumlah = item?.jumlah;
+  const hasJumlah = jumlah !== null && jumlah !== undefined && jumlah !== '';
+  const angka = hasJumlah ? Number(jumlah) : null;
+  if (!hasJumlah && !satuan) return '-';
+  if (!hasJumlah) return satuan;
+  const label = Number.isFinite(angka) ? angka.toLocaleString('id-ID', { maximumFractionDigits: 2 }) : String(jumlah);
+  return satuan ? `${label} ${satuan}` : label;
+};
+
 export default function PengeluaranPage({
   expenses,
   transactions,
@@ -59,7 +71,7 @@ export default function PengeluaranPage({
   const [categoryFilter, setCategoryFilter] = useState('Semua');
   const [currentPage, setCurrentPage] = useState(1);
   const [editingExpense, setEditingExpense] = useState(null);
-  const [editForm, setEditForm] = useState({ tanggal: '', kategori: '', keterangan: '', nominal: 0 });
+  const [editForm, setEditForm] = useState({ tanggal: '', kategori: '', keterangan: '', nominal: 0, jumlah: '', satuan: '' });
   const itemsPerPage = 5;
 
   const range = useMemo(() => getPeriodRange(selectedPeriod), [selectedPeriod]);
@@ -82,7 +94,7 @@ export default function PengeluaranPage({
   const estimasiLaba = totalOmzet - totalExpense;
   const totalPages = Math.max(1, Math.ceil(filteredExpenses.length / itemsPerPage));
   const paginated = filteredExpenses.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-  const categories = ['Semua', ...Array.from(new Set(expenses.map((item) => item.category).filter(Boolean)))];
+  const categories = EXPENSE_CATEGORY_FILTERS;
 
   const selectPeriod = (period) => {
     setSelectedPeriod(period);
@@ -102,7 +114,9 @@ export default function PengeluaranPage({
       tanggal: toDateKey(item.date),
       kategori: item.category || '',
       keterangan: item.title || '',
-      nominal: getAmount(item)
+      nominal: getAmount(item),
+      jumlah: item.jumlah ?? '',
+      satuan: item.satuan || ''
     });
   };
 
@@ -201,17 +215,18 @@ export default function PengeluaranPage({
               <table className="w-full text-xs">
                 <thead>
                   <tr className="bg-[#830908] text-white font-semibold text-left">
-                    <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-4">Nama Bahan</th>
-                    <th className="py-3 px-4">Harga</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Tanggal</th>
                     <th className="py-3 px-4 text-center">Kategori</th>
+                    <th className="py-3 px-4">Nama Pengeluaran</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">Jumlah</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Total Harga</th>
                     <th className="py-3 px-4 text-center">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 bg-white">
                   {paginated.length === 0 ? (
                     <tr>
-                      <td colSpan="5" className="text-center py-10 text-gray-400">
+                      <td colSpan="6" className="text-center py-10 text-gray-400">
                         Tidak ada pengeluaran ditemukan.
                       </td>
                     </tr>
@@ -221,13 +236,14 @@ export default function PengeluaranPage({
                         <td className="py-3 px-4 text-gray-700 font-mono text-[11px] whitespace-nowrap">
                           {toDateKey(exp.date) || exp.date}
                         </td>
-                        <td className="py-3 px-4 font-semibold text-gray-800">{exp.title}</td>
-                        <td className="py-3 px-4 font-bold text-gray-900 whitespace-nowrap">{formatRp(exp.amount)}</td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <span className="inline-block bg-[#FDF3D8] text-[#D97706] font-semibold text-[10px] px-3 py-1 rounded-full">
-                            {exp.category || 'Biaya Bahan Baku'}
+                            {exp.category || 'Bahan Baku'}
                           </span>
                         </td>
+                        <td className="py-3 px-4 font-semibold text-gray-800">{exp.title}</td>
+                        <td className="py-3 px-4 text-center text-gray-700 whitespace-nowrap">{formatJumlah(exp)}</td>
+                        <td className="py-3 px-4 text-right font-bold text-gray-900 whitespace-nowrap">{formatRp(exp.amount)}</td>
                         <td className="py-3 px-4 text-center">
                           <div className="flex items-center justify-center gap-1.5">
                             <button
@@ -284,12 +300,14 @@ export default function PengeluaranPage({
                 <label className="text-xs font-medium text-gray-700 block mb-1">Kategori Biaya</label>
                 <select
                   name="category"
+                  defaultValue={EXPENSE_CATEGORIES[0]}
                   className="w-full appearance-none bg-[#830908] text-white font-medium text-xs px-3 py-2.5 rounded-[8px] focus:outline-none cursor-pointer pr-8"
                 >
-                  <option value="Biaya Bahan Baku" className="bg-white text-gray-800">Biaya Bahan Baku</option>
-                  <option value="Kemasan (Box / Plastik / Cup)" className="bg-white text-gray-800">Kemasan (Box / Plastik / Cup)</option>
-                  <option value="Operasional (Gas / Listrik / Air)" className="bg-white text-gray-800">Operasional (Gas / Listrik / Air)</option>
-                  <option value="Peralatan / Inventori Kedai" className="bg-white text-gray-800">Peralatan / Inventori Kedai</option>
+                  {EXPENSE_CATEGORIES.map((category) => (
+                    <option key={category} value={category} className="bg-white text-gray-800">
+                      {category}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -302,6 +320,32 @@ export default function PengeluaranPage({
                   className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908]"
                 />
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-medium text-gray-700 block mb-1">Jumlah</label>
+                  <input
+                    type="number"
+                    name="quantity"
+                    step="0.01"
+                    min="0"
+                    placeholder="0"
+                    className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-gray-700 block mb-1">Satuan</label>
+                  <select
+                    name="unit"
+                    defaultValue=""
+                    className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908]"
+                  >
+                    <option value="">-</option>
+                    {EXPENSE_UNITS.map((unit) => (
+                      <option key={unit} value={unit}>{unit}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
               <div>
                 <label className="text-xs font-medium text-gray-700 block mb-1">Nominal (Rp)</label>
                 <input
@@ -309,7 +353,7 @@ export default function PengeluaranPage({
                   name="amount"
                   placeholder="0"
                   required
-                  min="500"
+                  min="1"
                   className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs font-bold text-gray-800 focus:outline-none focus:border-[#830908]"
                 />
               </div>
@@ -380,13 +424,17 @@ export default function PengeluaranPage({
             </div>
             <div>
               <label className="text-xs font-medium text-gray-700 block mb-1">Kategori</label>
-              <input
-                type="text"
+              <select
                 required
                 value={editForm.kategori}
                 onChange={(e) => setEditForm({ ...editForm, kategori: e.target.value })}
-                className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs"
-              />
+                className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs bg-white"
+              >
+                <option value="" disabled>Pilih kategori</option>
+                {EXPENSE_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>{category}</option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="text-xs font-medium text-gray-700 block mb-1">Nama Bahan</label>
@@ -398,12 +446,39 @@ export default function PengeluaranPage({
                 className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs"
               />
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-gray-700 block mb-1">Jumlah</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0"
+                  value={editForm.jumlah}
+                  onChange={(e) => setEditForm({ ...editForm, jumlah: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-gray-700 block mb-1">Satuan</label>
+                <select
+                  value={editForm.satuan}
+                  onChange={(e) => setEditForm({ ...editForm, satuan: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs bg-white"
+                >
+                  <option value="">-</option>
+                  {EXPENSE_UNITS.map((unit) => (
+                    <option key={unit} value={unit}>{unit}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
             <div>
               <label className="text-xs font-medium text-gray-700 block mb-1">Nominal (Rp)</label>
               <input
                 type="number"
                 required
-                min="500"
+                min="1"
                 value={editForm.nominal}
                 onChange={(e) => setEditForm({ ...editForm, nominal: e.target.value })}
                 className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs font-bold"
