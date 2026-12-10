@@ -1,7 +1,7 @@
 import React from 'react';
 import ChatAssistant from './ChatAssistant';
 
-export default function Header({ currentUser, handleLogout, setSidebarOpen, sidebarOpen }) {
+export default function Header({ currentUser, handleLogout, setSidebarOpen, sidebarOpen, aiHealth, onAiHealthChange }) {
   const currentDate = "24 November 2026";
 
   return (
@@ -24,7 +24,7 @@ export default function Header({ currentUser, handleLogout, setSidebarOpen, side
       </div>
 
       <div className="flex items-center gap-3 sm:gap-5">
-        <ChatAssistant />
+        <ChatAssistant aiHealth={aiHealth} onAiHealthChange={onAiHealthChange} />
         <div className="hidden md:flex items-center gap-2 text-xs font-medium text-gray-600 bg-gray-50 px-3 py-1.5 rounded-full border border-gray-200">
           <svg className="w-4 h-4 text-[#830908]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
