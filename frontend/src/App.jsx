@@ -33,6 +33,17 @@ const parseBundleSize = (label) => {
   return match ? Number(match[0]) : 4;
 };
 
+const EMPTY_EMPLOYEE_FORM = {
+  id: null,
+  username: '',
+  password: '',
+  name: '',
+  role: 'Karyawan / Kasir',
+  status: 'Aktif',
+  avatar: '/assets/images/user-avatar.png',
+  imageFile: null
+};
+
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [currentUser, setCurrentUser] = useState({ name: 'Abdullah Zakiy', role: 'Karyawan', username: 'zakiy' });
@@ -51,12 +62,7 @@ export default function App() {
     imageFile: null,
     description: ''
   });
-  const [employeeForm, setEmployeeForm] = useState({
-    username: '',
-    password: '',
-    name: '',
-    role: 'Karyawan / Kasir'
-  });
+  const [employeeForm, setEmployeeForm] = useState({ ...EMPTY_EMPLOYEE_FORM });
   const [qrisData, setQrisData] = useState({
     storeName: 'Dapur Laziz',
     nmid: 'ID1020021500000',
@@ -319,19 +325,38 @@ export default function App() {
     try {
       await EmployeeService.addEmployee(employeeForm);
       showToast(`Akun karyawan ${employeeForm.name} berhasil dibuat!`, 'success');
-      setEmployeeForm({ username: '', password: '', name: '', role: 'Karyawan / Kasir' });
+      setEmployeeForm({ ...EMPTY_EMPLOYEE_FORM });
       await loadData();
     } catch (err) {
       showToast(err.message || 'Gagal menambahkan karyawan', 'error');
     }
   };
 
-  const handleUpdateEmployeePhoto = async (employee) => {
-    const updated = await EmployeeService.updateEmployeePhoto(employee.id, employee.avatar, employee.imageFile);
-    if (updated && currentUser?.username === updated.username) {
-      setCurrentUser((prev) => ({ ...prev, avatar: updated.avatar }));
+  const handleUpdateEmployee = async (e) => {
+    e.preventDefault();
+    if (!employeeForm.id) return;
+    if (!employeeForm.name || !employeeForm.username) {
+      showToast('Mohon lengkapi nama lengkap dan username', 'warning');
+      return;
     }
-    await loadData();
+    if (employeeForm.password && employeeForm.password.length < 6) {
+      showToast('Kata sandi minimal 6 karakter', 'warning');
+      return;
+    }
+    try {
+      const saved = await EmployeeService.updateEmployee(employeeForm.id, employeeForm);
+      if (employeeForm.imageFile) {
+        const withPhoto = await EmployeeService.updateEmployeePhoto(employeeForm.id, employeeForm.avatar, employeeForm.imageFile);
+        if (withPhoto && currentUser?.username === withPhoto.username) {
+          setCurrentUser((prev) => ({ ...prev, avatar: withPhoto.avatar }));
+        }
+      }
+      showToast(`Akun karyawan ${saved?.name || employeeForm.name} berhasil diperbarui!`, 'success');
+      setEmployeeForm({ ...EMPTY_EMPLOYEE_FORM });
+      await loadData();
+    } catch (err) {
+      showToast(err.message || 'Gagal memperbarui data karyawan', 'error');
+    }
   };
 
   const handleUpdateQRIS = async (e) => {
@@ -518,7 +543,7 @@ export default function App() {
               employeeForm={employeeForm}
               setEmployeeForm={setEmployeeForm}
               handleAddEmployee={handleAddEmployee}
-              handleUpdateEmployeePhoto={handleUpdateEmployeePhoto}
+              handleUpdateEmployee={handleUpdateEmployee}
               activityLogs={activityLogs}
               qrisData={qrisData}
               setQrisData={setQrisData}
