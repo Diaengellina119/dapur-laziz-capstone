@@ -22,7 +22,10 @@ export default function PengaturanPage({
   setQrisData,
   handleUpdateQRIS,
   formatRp,
-  handleLogout
+  handleLogout,
+  aiHealth = null,
+  onRefreshAiHealth,
+  onTestAiConnection
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Semua');
@@ -35,6 +38,17 @@ export default function PengaturanPage({
   const [tempEmpPhoto, setTempEmpPhoto] = useState('/assets/images/user-avatar.png');
   const [tempEmpPhotoFile, setTempEmpPhotoFile] = useState(null);
   const [showEmployeePassword, setShowEmployeePassword] = useState(false);
+  const [testingAi, setTestingAi] = useState(false);
+
+  const handleRunAiTest = async () => {
+    if (!onTestAiConnection || testingAi) return;
+    setTestingAi(true);
+    try {
+      await onTestAiConnection();
+    } finally {
+      setTestingAi(false);
+    }
+  };
 
   const menuImagePreviewRef = useRef(null);
   useEffect(() => () => {
@@ -769,6 +783,108 @@ export default function PengaturanPage({
                 <p className="text-gray-700 leading-relaxed">
                   Sistem AI menganalisis menu yang sering dibeli bersamaan. Anda dapat langsung mengklik <strong>Terapkan ke Kasir</strong> untuk memasukkan paket bundling ke transaksi.
                 </p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-white rounded-xl border border-[#C4C4C4] space-y-3 text-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+                <div>
+                  <h4 className="font-bold text-gray-800 text-sm">Status Layanan AI Chatbot (Gemini)</h4>
+                  <p className="text-[11px] text-gray-500">
+                    Pantau apakah API Key Gemini sehat, terkena rate limit sementara (429), atau perlu diganti oleh Admin.
+                  </p>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold self-start sm:self-auto ${
+                    aiHealth?.status === 'OK'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : aiHealth?.status === 'KEY_ACTION_REQUIRED' || aiHealth?.status === 'MODEL_UNAVAILABLE'
+                      ? 'bg-red-100 text-red-800'
+                      : aiHealth?.status === 'RATE_LIMITED' || aiHealth?.status === 'NETWORK_ERROR'
+                      ? 'bg-amber-100 text-amber-900'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
+                >
+                  {aiHealth?.status === 'OK'
+                    ? 'Aktif & Sehat'
+                    : aiHealth?.status === 'KEY_ACTION_REQUIRED'
+                    ? 'Perlu Ganti API Key'
+                    : aiHealth?.status === 'MODEL_UNAVAILABLE'
+                    ? 'Model Tidak Tersedia (404)'
+                    : aiHealth?.status === 'RATE_LIMITED'
+                    ? 'Kuota Penuh Sementara (429)'
+                    : aiHealth?.status === 'NETWORK_ERROR'
+                    ? 'Gangguan Koneksi'
+                    : 'Belum Diuji / Mode Lokal'}
+                </span>
+              </div>
+
+              {aiHealth?.last_error?.summary ? (
+                <div
+                  className={`p-3 rounded-lg border text-[11px] ${
+                    aiHealth.action_required
+                      ? 'bg-red-50 border-red-200 text-red-800'
+                      : 'bg-amber-50 border-amber-200 text-amber-900'
+                  }`}
+                >
+                  <span className="font-bold">Catatan Terakhir: </span>
+                  {aiHealth.last_error.summary}
+                </div>
+              ) : (
+                <p className="text-[11px] text-gray-600">
+                  {aiHealth?.status === 'OK'
+                    ? 'API Key Gemini aktif dan merespons normal.'
+                    : 'Klik "Test Koneksi Gemini" untuk memverifikasi API Key saat ini.'}
+                </p>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="p-2.5 bg-gray-50 rounded-lg border border-gray-200">
+                  <p className="text-[10px] text-gray-500">Model</p>
+                  <p className="font-bold text-gray-800 truncate">{aiHealth?.model || '-'}</p>
+                </div>
+                <div className="p-2.5 bg-gray-50 rounded-lg border border-gray-200">
+                  <p className="text-[10px] text-gray-500">Request / Token Hari Ini</p>
+                  <p className="font-bold text-gray-800">
+                    {aiHealth ? `${aiHealth.requests_today} req · ${aiHealth.tokens_today} tok` : '-'}
+                  </p>
+                </div>
+                <div className="p-2.5 bg-gray-50 rounded-lg border border-gray-200">
+                  <p className="text-[10px] text-gray-500">Pemakaian 1 Menit</p>
+                  <p className="font-bold text-gray-800">
+                    {aiHealth ? `${aiHealth.rpm_last_minute} RPM · ${aiHealth.tpm_last_minute} TPM` : '-'}
+                  </p>
+                </div>
+                <div className="p-2.5 bg-gray-50 rounded-lg border border-gray-200">
+                  <p className="text-[10px] text-gray-500">Fallback / 429 Hari Ini</p>
+                  <p className="font-bold text-gray-800">
+                    {aiHealth ? `${aiHealth.fallback_count_today} fallback · ${aiHealth.rate_limit_count_today}x 429` : '-'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] text-gray-500">
+                  Sukses terakhir:{' '}
+                  {aiHealth?.last_ok_at ? new Date(aiHealth.last_ok_at).toLocaleString('id-ID') : 'Belum ada'}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onRefreshAiHealth?.()}
+                    className="px-3 py-1.5 bg-white hover:bg-gray-50 text-gray-700 border border-[#C4C4C4] rounded-[8px] font-semibold transition"
+                  >
+                    Muat Ulang
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRunAiTest}
+                    disabled={testingAi}
+                    className="px-3.5 py-1.5 bg-[#830908] hover:bg-[#6c0706] disabled:opacity-60 text-white rounded-[8px] font-semibold transition"
+                  >
+                    {testingAi ? 'Menguji...' : 'Test Koneksi Gemini'}
+                  </button>
+                </div>
               </div>
             </div>
 

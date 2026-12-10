@@ -7,7 +7,8 @@ import {
   ReportService,
   RecommendationService,
   EmployeeService,
-  QRISService
+  QRISService,
+  AiService
 } from './services/api';
 
 import Header from './components/Header';
@@ -91,6 +92,7 @@ export default function App() {
     source: 'db-smart-fallback',
     fallback_reason: ''
   });
+  const [aiHealth, setAiHealth] = useState(null);
 
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('TUNAI');
@@ -119,9 +121,31 @@ export default function App() {
     return res;
   }, [aiPeriod, aiBundleSize]);
 
+  const handleRefreshAiHealth = useCallback(async () => {
+    const status = await AiService.getStatus();
+    setAiHealth(status);
+    return status;
+  }, []);
+
+  const handleTestAiConnection = useCallback(async () => {
+    try {
+      const status = await AiService.testConnection();
+      setAiHealth(status);
+      if (status?.status === 'OK') {
+        showToast(`Gemini AI (${status.model}) aktif dan sehat.`, 'success');
+      } else {
+        showToast(status?.last_error?.summary || 'Layanan Gemini memerlukan perhatian.', 'warning');
+      }
+      return status;
+    } catch (err) {
+      showToast(err.message || 'Gagal menguji koneksi Gemini.', 'error');
+      return null;
+    }
+  }, [showToast]);
+
   const loadData = useCallback(async () => {
     try {
-      const [m, t, e, s, r, emps, logs, qris] = await Promise.all([
+      const [m, t, e, s, r, emps, logs, qris, chatStatus] = await Promise.all([
         MenuService.getMenus(),
         TransactionService.getTransactions(),
         ExpenseService.getExpenses(),
@@ -129,7 +153,8 @@ export default function App() {
         RecommendationService.getBundling(parsePeriodDays(aiPeriod), parseBundleSize(aiBundleSize)),
         EmployeeService.getEmployees(),
         EmployeeService.getActivityLogs(),
-        QRISService.getQRIS()
+        QRISService.getQRIS(),
+        AiService.getStatus()
       ]);
       setMenus(m || []);
       setTransactions(t || []);
@@ -150,6 +175,7 @@ export default function App() {
       });
       setActivityLogs(logs || []);
       if (qris) setQrisData(qris);
+      setAiHealth(chatStatus || null);
     } catch (err) {
       console.error("Error loading data:", err);
     }
@@ -431,6 +457,8 @@ export default function App() {
           handleLogout={handleLogout}
           setSidebarOpen={setSidebarOpen}
           sidebarOpen={sidebarOpen}
+          aiHealth={aiHealth}
+          onAiHealthChange={setAiHealth}
         />
 
         <main className="flex-1 min-w-0">
@@ -525,6 +553,9 @@ export default function App() {
               handleUpdateQRIS={handleUpdateQRIS}
               formatRp={formatRp}
               handleLogout={handleLogout}
+              aiHealth={aiHealth}
+              onRefreshAiHealth={handleRefreshAiHealth}
+              onTestAiConnection={handleTestAiConnection}
             />
           )}
         </main>

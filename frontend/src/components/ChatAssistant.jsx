@@ -15,10 +15,19 @@ const ChefHatIcon = ({ className = 'w-4 h-4' }) => (
   </svg>
 );
 
-export default function ChatAssistant() {
+const SOURCE_LABELS = {
+  gemini: 'Gemini AI',
+  'greeting-local': 'Gemini AI',
+  'db-fallback': 'DB Lokal',
+  'local-fallback': 'Mode Lokal',
+  'api-error': 'Error API',
+};
+
+export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [chatSource, setChatSource] = useState(null);
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
@@ -53,18 +62,24 @@ export default function ChatAssistant() {
   const sendMessage = async (text) => {
     const message = String(text || '').trim();
     if (!message || loading) return;
+    const history = messages
+      .filter((m) => m.id !== 'welcome' && !m.isError)
+      .slice(-6)
+      .map(({ role, text: msgText }) => ({ role, text: msgText }));
     const userMessage = { id: `u-${Date.now()}`, role: 'user', text: message };
     setMessages((prev) => [...prev, userMessage]);
     setInput('');
     setLoading(true);
     try {
-      const result = await AiService.askChatbot(message);
+      const result = await AiService.askChatbot(message, history);
       const reply = result?.reply || 'Maaf, Si Ladziz belum bisa menjawab saat ini.';
+      if (result?.source) setChatSource(result.source);
+      if (result?.ai_health) onAiHealthChange?.(result.ai_health);
       setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'assistant', text: reply }]);
     } catch {
       setMessages((prev) => [
         ...prev,
-        { id: `e-${Date.now()}`, role: 'assistant', text: 'Maaf, terjadi kendala saat menghubungi asisten. Coba lagi sebentar ya.' }
+        { id: `e-${Date.now()}`, role: 'assistant', isError: true, text: 'Maaf, terjadi kendala saat menghubungi asisten. Coba lagi sebentar ya.' }
       ]);
     } finally {
       setLoading(false);
@@ -88,6 +103,12 @@ export default function ChatAssistant() {
       >
         <ChefHatIcon className="w-3.5 h-3.5 text-white" />
         <span>Tanya Si Ladziz</span>
+        {aiHealth?.action_required && (
+          <span
+            className="w-2 h-2 rounded-full bg-amber-300 ring-2 ring-[#830908]"
+            title="Layanan Gemini memerlukan perhatian Admin"
+          />
+        )}
       </button>
 
       {open && (
@@ -98,7 +119,14 @@ export default function ChatAssistant() {
                 <ChefHatIcon className="w-4 h-4 text-white" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold leading-tight">Asisten Si Ladziz</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-sm font-bold leading-tight">Asisten Si Ladziz</p>
+                  {chatSource && (
+                    <span className="px-1.5 py-0.5 rounded bg-white/20 text-[9px] font-semibold tracking-wide">
+                      {SOURCE_LABELS[chatSource] || 'Mode Lokal'}
+                    </span>
+                  )}
+                </div>
                 <p className="text-[10px] text-white/85 leading-snug mt-0.5">Tanya seputar omzet, stok, &amp; rekomendasi kedai</p>
               </div>
             </div>
@@ -111,6 +139,23 @@ export default function ChatAssistant() {
               ×
             </button>
           </div>
+
+          {aiHealth && aiHealth.status !== 'OK' && aiHealth.status !== 'UNKNOWN' && (
+            <div
+              className={`px-3 py-2 text-[11px] border-b leading-snug ${
+                aiHealth.status === 'KEY_ACTION_REQUIRED' || aiHealth.status === 'MODEL_UNAVAILABLE'
+                  ? 'bg-red-50 border-red-200 text-red-800'
+                  : 'bg-amber-50 border-amber-200 text-amber-900'
+              }`}
+            >
+              <span className="font-bold">
+                {aiHealth.status === 'KEY_ACTION_REQUIRED' || aiHealth.status === 'MODEL_UNAVAILABLE'
+                  ? 'Perlu Perhatian Admin: '
+                  : 'Mode Cadangan Aktif: '}
+              </span>
+              {aiHealth.last_error?.summary || 'Layanan Gemini sedang tidak tersedia. Chat memakai cadangan lokal.'}
+            </div>
+          )}
 
           <div className="p-3 border-b border-gray-100 bg-[#FAF8F5]">
             <div className="flex flex-wrap gap-1.5">

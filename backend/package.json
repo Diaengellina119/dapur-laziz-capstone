@@ -13,9 +13,11 @@
     "migrate:down": "node-pg-migrate up --envPath .env",
     "seed": "node src/db/seed.js",
     "seed:menus": "node src/db/seed-menu-master.js",
-    "seed:expenses": "node src/db/seed-expenses-ds.js"
+    "seed:expenses": "node src/db/seed-expenses-ds.js",
+    "chat:test": "node src/scripts/chatTest.js"
   },
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "axios": "^1.7.9",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
