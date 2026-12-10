@@ -1,0 +1,2467 @@
+{
+  "model_type": "market_basket_association_v1",
+  "trained_at": "2026-12-08T12:33:28.667282Z",
+  "max_date": "2026-11-23",
+  "total_transactions": 257,
+  "total_menus": 13,
+  "menus": {
+    "M005": {
+      "menu_id": "M005",
+      "nama_menu": "Paket 2 (Sedang + Nasi + Sambal + Lalapan)",
+      "short_name": "Paket 2 Sedang",
+      "kategori_menu": "Paket",
+      "ukuran": "Sedang",
+      "harga": 12000,
+      "total_sold": 90
+    },
+    "M001": {
+      "menu_id": "M001",
+      "nama_menu": "Ayam Krispy Hemat (saja)",
+      "short_name": "Ayam Krispy Hemat",
+      "kategori_menu": "Ayam",
+      "ukuran": "Kecil",
+      "harga": 7000,
+      "total_sold": 42
+    },
+    "M004": {
+      "menu_id": "M004",
+      "nama_menu": "Paket 1 (Hemat + Nasi + Sambal + Lalapan)",
+      "short_name": "Paket 1 Hemat",
+      "kategori_menu": "Paket",
+      "ukuran": "Kecil",
+      "harga": 11000,
+      "total_sold": 103
+    },
+    "M012": {
+      "menu_id": "M012",
+      "nama_menu": "Add on Nasi",
+      "short_name": "Add on Nasi",
+      "kategori_menu": "Add-on",
+      "ukuran": "Tidak berlaku",
+      "harga": 3000,
+      "total_sold": 42
+    },
+    "M013": {
+      "menu_id": "M013",
+      "nama_menu": "Nasi Cokot Ayam Suwir",
+      "short_name": "Nasi Cokot Ayam Suwir",
+      "kategori_menu": "Nasi Cokot",
+      "ukuran": "Tidak berlaku",
+      "harga": 6000,
+      "total_sold": 110
+    },
+    "M011": {
+      "menu_id": "M011",
+      "nama_menu": "Add on Sambal Hijau",
+      "short_name": "Add on Sambal Hijau",
+      "kategori_menu": "Add-on",
+      "ukuran": "Tidak berlaku",
+      "harga": 1000,
+      "total_sold": 27
+    },
+    "M002": {
+      "menu_id": "M002",
+      "nama_menu": "Ayam Krispy Sedang (saja)",
+      "short_name": "Ayam Krispy Sedang",
+      "kategori_menu": "Ayam",
+      "ukuran": "Sedang",
+      "harga": 8000,
+      "total_sold": 33
+    },
+    "M010": {
+      "menu_id": "M010",
+      "nama_menu": "Add on Sambal Merah",
+      "short_name": "Add on Sambal Merah",
+      "kategori_menu": "Add-on",
+      "ukuran": "Tidak berlaku",
+      "harga": 1000,
+      "total_sold": 48
+    },
+    "M008": {
+      "menu_id": "M008",
+      "nama_menu": "Ayam Celup Sedang",
+      "short_name": "Ayam Celup Sedang",
+      "kategori_menu": "Ayam",
+      "ukuran": "Sedang",
+      "harga": 12000,
+      "total_sold": 31
+    },
+    "M003": {
+      "menu_id": "M003",
+      "nama_menu": "Ayam Krispy Jumbo (saja)",
+      "short_name": "Ayam Krispy Jumbo",
+      "kategori_menu": "Ayam",
+      "ukuran": "Besar",
+      "harga": 9000,
+      "total_sold": 22
+    },
+    "M006": {
+      "menu_id": "M006",
+      "nama_menu": "Paket 3 (Jumbo + Nasi + Sambal + Lalapan)",
+      "short_name": "Paket 3 Jumbo",
+      "kategori_menu": "Paket",
+      "ukuran": "Besar",
+      "harga": 13000,
+      "total_sold": 54
+    },
+    "M007": {
+      "menu_id": "M007",
+      "nama_menu": "Ayam Celup Hemat",
+      "short_name": "Ayam Celup Hemat",
+      "kategori_menu": "Ayam",
+      "ukuran": "Kecil",
+      "harga": 11000,
+      "total_sold": 32
+    },
+    "M009": {
+      "menu_id": "M009",
+      "nama_menu": "Ayam Celup Jumbo",
+      "short_name": "Ayam Celup Jumbo",
+      "kategori_menu": "Ayam",
+      "ukuran": "Besar",
+      "harga": 13000,
+      "total_sold": 18
+    }
+  },
+  "transactions": [
+    {
+      "transaction_id": "TRN-LADZ-20261114-0001",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0002",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M001",
+        "M004",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0003",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M011",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0004",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0005",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M002"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0006",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M005",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0007",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M005",
+        "M008",
+        "M010",
+        "M011",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0008",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M003",
+        "M004",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0009",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M002",
+        "M005",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0010",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0011",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M005",
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0012",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M001",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0013",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M003",
+        "M004",
+        "M006",
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0014",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0015",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M001",
+        "M002",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0016",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M007",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0017",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0018",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M007",
+        "M008",
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0019",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M009",
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0020",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0021",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M006",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0022",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M007",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0023",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M009"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0024",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0025",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M008",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0026",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M006",
+        "M011",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0027",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261114-0028",
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0029",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0030",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M001",
+        "M004",
+        "M008",
+        "M011",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0031",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M005",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0032",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0033",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M001",
+        "M006",
+        "M007",
+        "M008"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0034",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M004",
+        "M006",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0035",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M005",
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0036",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M001",
+        "M008"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0037",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M007",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0038",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M005",
+        "M010",
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0039",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0040",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M002",
+        "M005",
+        "M007",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0041",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M005",
+        "M011",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0042",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M003",
+        "M004",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0043",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0044",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M004",
+        "M006",
+        "M009",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0045",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0046",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M001",
+        "M006",
+        "M009",
+        "M010",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0047",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M002",
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0048",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M003",
+        "M004",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0049",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M001"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0050",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0051",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M002",
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0052",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M003",
+        "M005",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0053",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M004",
+        "M005",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0054",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0055",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M002"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0056",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M002"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0057",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0058",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M001",
+        "M006",
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261116-0059",
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0060",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M004",
+        "M005",
+        "M010",
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0061",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M005",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0062",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0063",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M005",
+        "M007",
+        "M008"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0064",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M004",
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0065",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M003",
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0066",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M002",
+        "M009"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0067",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0068",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M003",
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0069",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0070",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0071",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0072",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M001",
+        "M004",
+        "M009",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0073",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M002",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0074",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M004",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0075",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M001"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0076",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M001",
+        "M004",
+        "M006",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0077",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M002",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0078",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M005",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0079",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M001",
+        "M004",
+        "M008",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0080",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0081",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M011",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0082",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M004",
+        "M005",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0083",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M004",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0084",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M006",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0085",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0086",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M008",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261117-0087",
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0088",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M002",
+        "M004",
+        "M005",
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0089",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M001",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0090",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M008",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0091",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M001",
+        "M002",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0092",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0093",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0094",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0095",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0096",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M002",
+        "M005",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0097",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M006",
+        "M007",
+        "M009"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0098",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0099",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M001",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0100",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0101",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M004",
+        "M005",
+        "M009",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0102",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M003",
+        "M010",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0103",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0104",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M009"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0105",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M004",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0106",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0107",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M003",
+        "M006",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0108",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0109",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0110",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M003",
+        "M005",
+        "M008",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0111",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M005",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0112",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0113",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M004",
+        "M005",
+        "M008"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0114",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M005",
+        "M007",
+        "M008",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0115",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0116",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M001",
+        "M004",
+        "M008",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0117",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M007",
+        "M010",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0118",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0119",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M004",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0120",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M004",
+        "M005",
+        "M006",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0121",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M004",
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0122",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M003",
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0123",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M001"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261118-0124",
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "items": [
+        "M006",
+        "M011",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0125",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M004",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0126",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M009"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0127",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0128",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M002",
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0129",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M006",
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0130",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0131",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M004",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0132",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0133",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0134",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M011",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0135",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0136",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M006",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0137",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M003"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0138",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M004",
+        "M005",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0139",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M003"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0140",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0141",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M011",
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0142",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M005",
+        "M008"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0143",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M005",
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0144",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M004",
+        "M005",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0145",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M002"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0146",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M009"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0147",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M005",
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0148",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0149",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0150",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M005",
+        "M006",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0151",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0152",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M001",
+        "M002",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0153",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M008",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0154",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0155",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M001",
+        "M006",
+        "M008",
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0156",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0157",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M001",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0158",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0159",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M004",
+        "M005",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0160",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M004",
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0161",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M001",
+        "M005",
+        "M008"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0162",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M001",
+        "M004",
+        "M005",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0163",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M003"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0164",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M005",
+        "M009"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0165",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M001"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0166",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0167",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M001",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0168",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M008"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261119-0169",
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "items": [
+        "M011",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0170",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M001",
+        "M004",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0171",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M004",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0172",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M001",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0173",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M002",
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0174",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M005",
+        "M006",
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0175",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0176",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0177",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M005",
+        "M006",
+        "M008"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0178",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M002"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0179",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0180",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M004",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0181",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M004",
+        "M006",
+        "M009",
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0182",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M003"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0183",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M001"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0184",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M005",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0185",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M008"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0186",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M004",
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0187",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0188",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M005",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0189",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M004",
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261120-0190",
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "items": [
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0191",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0192",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M005",
+        "M006",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0193",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0194",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M006",
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0195",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0196",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M003"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0197",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M005",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0198",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0199",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M005",
+        "M007",
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0200",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M002",
+        "M003",
+        "M004",
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0201",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0202",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0203",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0204",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M003",
+        "M006",
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0205",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M008"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0206",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M005",
+        "M006",
+        "M008",
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0207",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0208",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M002",
+        "M005",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0209",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M001",
+        "M002"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0210",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M009"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0211",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M005",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0212",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0213",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M007",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0214",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M001"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0215",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0216",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M001",
+        "M005",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0217",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M006",
+        "M008",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0218",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M005",
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0219",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M001"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0220",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004",
+        "M010",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0221",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0222",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M002",
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0223",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0224",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M005",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0225",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M001",
+        "M009",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0226",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M011",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0227",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M001"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0228",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0229",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M008",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261121-0230",
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "items": [
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0231",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M006"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0232",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M004",
+        "M008"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0233",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M004",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0234",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M004",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0235",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0236",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M005",
+        "M006",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0237",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0238",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M005"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0239",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0240",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M005",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0241",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0242",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M004"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0243",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M001",
+        "M006",
+        "M012",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0244",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M002",
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0245",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M002",
+        "M004",
+        "M005",
+        "M009",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0246",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M001",
+        "M007",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0247",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M004",
+        "M005",
+        "M012"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0248",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M008",
+        "M010"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0249",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M005",
+        "M008",
+        "M011"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0250",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M003",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0251",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M004",
+        "M005",
+        "M011",
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0252",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0253",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0254",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M001",
+        "M009"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0255",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M013"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0256",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M006",
+        "M007"
+      ]
+    },
+    {
+      "transaction_id": "TRN-LADZ-20261123-0257",
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "items": [
+        "M001"
+      ]
+    }
+  ]
+}
