@@ -4,6 +4,22 @@ import { resolveCreatedBy } from '../services/createdBy.js';
 
 const router = express.Router();
 
+const EXPENSE_CATEGORIES = ['Bahan Baku', 'Bahan Pendukung', 'Kemasan', 'Operasional'];
+
+const hasOwn = (source, key) => Object.prototype.hasOwnProperty.call(source, key);
+
+const optionalNumber = (value) => {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const optionalText = (value) => {
+  if (value === undefined || value === null) return null;
+  const text = String(value).trim();
+  return text ? text.slice(0, 30) : null;
+};
+
 const validateExpense = (body) => {
   const tanggal = String(body?.tanggal ?? '').trim();
   const kategori = String(body?.kategori ?? '').trim();
@@ -12,8 +28,27 @@ const validateExpense = (body) => {
 
   if (!tanggal) return 'Tanggal pengeluaran tidak boleh kosong';
   if (!kategori) return 'Kategori pengeluaran tidak boleh kosong';
+  if (!EXPENSE_CATEGORIES.includes(kategori)) {
+    return `Kategori pengeluaran harus salah satu dari: ${EXPENSE_CATEGORIES.join(', ')}`;
+  }
   if (!keterangan) return 'Nama pengeluaran tidak boleh kosong';
   if (!Number.isFinite(nominal) || nominal <= 0) return 'Nominal pengeluaran harus lebih dari 0';
+
+  const jumlah = optionalNumber(body?.jumlah);
+  if (body?.jumlah !== undefined && body?.jumlah !== null && String(body.jumlah).trim() !== '' && (jumlah === null || jumlah < 0)) {
+    return 'Jumlah tidak valid';
+  }
+
+  const hargaSatuan = optionalNumber(body?.harga_satuan);
+  if (body?.harga_satuan !== undefined && body?.harga_satuan !== null && String(body.harga_satuan).trim() !== '') {
+    if (hargaSatuan === null || hargaSatuan < 0 || !Number.isInteger(hargaSatuan)) {
+      return 'Harga satuan tidak valid';
+    }
+  }
+
+  if (body?.satuan !== undefined && body?.satuan !== null && String(body.satuan).trim().length > 30) {
+    return 'Satuan maksimal 30 karakter';
+  }
 
   return null;
 };
@@ -21,10 +56,15 @@ const validateExpense = (body) => {
 const expenseSelect = `
   SELECT
     e.id,
+    e.expense_code,
     e.tanggal::text AS date,
     e.kategori AS category,
     e.keterangan AS title,
     e.nominal::int AS amount,
+    e.jumlah::float8 AS jumlah,
+    e.satuan,
+    e.harga_satuan::int AS harga_satuan,
+    e.source_reference,
     e.created_by,
     u.nama AS cashier
   FROM expenses e
@@ -56,11 +96,20 @@ router.post('/', async (req, res) => {
 
     const result = await pool.query(
       `
-      INSERT INTO expenses (tanggal, kategori, keterangan, nominal, created_by)
-      VALUES ($1, $2, $3, $4, $5)
+      INSERT INTO expenses (tanggal, kategori, keterangan, nominal, jumlah, satuan, harga_satuan, created_by)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING id
       `,
-      [body.tanggal.trim(), body.kategori.trim(), body.keterangan.trim(), Number(body.nominal), createdBy]
+      [
+        String(body.tanggal).trim(),
+        String(body.kategori).trim(),
+        String(body.keterangan).trim(),
+        Number(body.nominal),
+        optionalNumber(body.jumlah),
+        optionalText(body.satuan),
+        optionalNumber(body.harga_satuan),
+        createdBy
+      ]
     );
     res.status(201).json({ status: 'success', expense_id: result.rows[0].id, created_by: createdBy });
   } catch (err) {
@@ -68,7 +117,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+const updateExpense = async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ status: 'error', message: 'ID pengeluaran tidak valid' });
@@ -92,22 +141,34 @@ router.put('/:id', async (req, res) => {
       }
     }
 
-    await pool.query(
-      `
-      UPDATE expenses
-      SET tanggal = $1, kategori = $2, keterangan = $3, nominal = $4,
-          created_by = COALESCE($5, created_by)
-      WHERE id = $6
-      `,
-      [body.tanggal.trim(), body.kategori.trim(), body.keterangan.trim(), Number(body.nominal), createdBy, id]
-    );
+    const values = [];
+    const updates = [];
+    const setField = (column, value) => {
+      values.push(value);
+      updates.push(`${column} = $${values.length}`);
+    };
+
+    setField('tanggal', String(body.tanggal).trim());
+    setField('kategori', String(body.kategori).trim());
+    setField('keterangan', String(body.keterangan).trim());
+    setField('nominal', Number(body.nominal));
+    if (hasOwn(body, 'jumlah')) setField('jumlah', optionalNumber(body.jumlah));
+    if (hasOwn(body, 'satuan')) setField('satuan', optionalText(body.satuan));
+    if (hasOwn(body, 'harga_satuan')) setField('harga_satuan', optionalNumber(body.harga_satuan));
+    if (createdBy) setField('created_by', createdBy);
+
+    values.push(id);
+    await pool.query(`UPDATE expenses SET ${updates.join(', ')} WHERE id = $${values.length}`, values);
 
     const result = await pool.query(`${expenseSelect} WHERE e.id = $1`, [id]);
     res.json({ status: 'success', expense: result.rows[0] });
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });
   }
-});
+};
+
+router.put('/:id', updateExpense);
+router.patch('/:id', updateExpense);
 
 router.delete('/:id', async (req, res) => {
   const id = Number(req.params.id);

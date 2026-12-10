@@ -1,49 +1,21 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Pagination from '../components/Pagination';
-
-const padDatePart = (value) => String(value).padStart(2, '0');
-
-const formatDateKey = (date) => `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`;
-
-const toDateKey = (value) => {
-  if (value == null || value === '') return '';
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : formatDateKey(value);
-  const raw = String(value).trim();
-  const iso = raw.match(/^(\d{4}-\d{2}-\d{2})/);
-  if (iso) return iso[1];
-  const slash = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (slash) return `${slash[3]}-${padDatePart(slash[2])}-${padDatePart(slash[1])}`;
-  const parsed = new Date(raw);
-  return Number.isNaN(parsed.getTime()) ? '' : formatDateKey(parsed);
-};
-
-const getPeriodRange = (period) => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const todayKey = formatDateKey(now);
-  if (period === 'Hari ini') return [todayKey, todayKey];
-  if (period === 'Minggu') {
-    const start = new Date(year, month, now.getDate() - ((now.getDay() + 6) % 7));
-    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-    return [formatDateKey(start), formatDateKey(end)];
-  }
-  if (period === 'Bulan') {
-    const lastDay = new Date(year, month + 1, 0).getDate();
-    return [`${year}-${padDatePart(month + 1)}-01`, `${year}-${padDatePart(month + 1)}-${padDatePart(lastDay)}`];
-  }
-  if (period === 'Tahun') return [`${year}-01-01`, `${year}-12-31`];
-  return null;
-};
-
-const matchesFilter = (dateKey, range, searchDate) => {
-  if (searchDate) return dateKey === searchDate;
-  if (!range) return true;
-  return Boolean(dateKey) && dateKey >= range[0] && dateKey <= range[1];
-};
+import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_FILTERS, EXPENSE_UNITS } from '../constants/expenseCategories';
+import { getPeriodRange, getTodayWibKey, matchesFilter, toWibDateKey } from '../utils/wibDate';
 
 const getAmount = (item) => Number(item?.amount ?? item?.nominal ?? 0) || 0;
 const getTotal = (item) => Number(item?.total ?? item?.total_bayar ?? 0) || 0;
+
+const formatJumlah = (item) => {
+  const satuan = item?.satuan ? String(item.satuan).trim() : '';
+  const jumlah = item?.jumlah;
+  const hasJumlah = jumlah !== null && jumlah !== undefined && jumlah !== '';
+  const angka = hasJumlah ? Number(jumlah) : null;
+  if (!hasJumlah && !satuan) return '-';
+  if (!hasJumlah) return satuan;
+  const label = Number.isFinite(angka) ? angka.toLocaleString('id-ID', { maximumFractionDigits: 2 }) : String(jumlah);
+  return satuan ? `${label} ${satuan}` : label;
+};
 
 export default function PengeluaranPage({
   expenses,
@@ -53,13 +25,14 @@ export default function PengeluaranPage({
   handleDeleteExpense,
   formatRp
 }) {
-  const currentDateISO = useMemo(() => formatDateKey(new Date()), []);
+  const currentDateISO = useMemo(() => getTodayWibKey(), []);
   const [selectedPeriod, setSelectedPeriod] = useState('Semua');
   const [searchDate, setSearchDate] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Semua');
   const [currentPage, setCurrentPage] = useState(1);
   const [editingExpense, setEditingExpense] = useState(null);
-  const [editForm, setEditForm] = useState({ tanggal: '', kategori: '', keterangan: '', nominal: 0 });
+  const [editForm, setEditForm] = useState({ tanggal: '', kategori: '', keterangan: '', nominal: 0, jumlah: '', satuan: '' });
+  const dateInputRef = useRef(null);
   const itemsPerPage = 5;
 
   const range = useMemo(() => getPeriodRange(selectedPeriod), [selectedPeriod]);
@@ -67,13 +40,13 @@ export default function PengeluaranPage({
     () =>
       expenses.filter(
         (item) =>
-          matchesFilter(toDateKey(item.date), range, searchDate) &&
+          matchesFilter(toWibDateKey(item.date), range, searchDate) &&
           (categoryFilter === 'Semua' || item.category === categoryFilter)
       ),
     [expenses, range, searchDate, categoryFilter]
   );
   const filteredTransactions = useMemo(
-    () => transactions.filter((item) => matchesFilter(toDateKey(item.date), range, searchDate)),
+    () => transactions.filter((item) => matchesFilter(toWibDateKey(item.date), range, searchDate)),
     [transactions, range, searchDate]
   );
 
@@ -82,7 +55,7 @@ export default function PengeluaranPage({
   const estimasiLaba = totalOmzet - totalExpense;
   const totalPages = Math.max(1, Math.ceil(filteredExpenses.length / itemsPerPage));
   const paginated = filteredExpenses.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-  const categories = ['Semua', ...Array.from(new Set(expenses.map((item) => item.category).filter(Boolean)))];
+  const categories = EXPENSE_CATEGORY_FILTERS;
 
   const selectPeriod = (period) => {
     setSelectedPeriod(period);
@@ -96,13 +69,25 @@ export default function PengeluaranPage({
     setCurrentPage(1);
   };
 
+  const openDatePicker = () => {
+    const input = dateInputRef.current;
+    if (!input) return;
+    try {
+      input.showPicker?.();
+    } catch {
+      input.focus();
+    }
+  };
+
   const openEdit = (item) => {
     setEditingExpense(item);
     setEditForm({
-      tanggal: toDateKey(item.date),
+      tanggal: toWibDateKey(item.date),
       kategori: item.category || '',
       keterangan: item.title || '',
-      nominal: getAmount(item)
+      nominal: getAmount(item),
+      jumlah: item.jumlah ?? '',
+      satuan: item.satuan || ''
     });
   };
 
@@ -140,27 +125,40 @@ export default function PengeluaranPage({
                 ))}
               </div>
 
-              <div className="relative min-w-[235px] w-64">
+              <div className="relative min-w-[235px] w-64" onClick={openDatePicker}>
                 <input
+                  ref={dateInputRef}
                   type="date"
                   value={searchDate}
                   onChange={(e) => selectDate(e.target.value)}
-                  className="pl-8 pr-9 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908] w-full"
+                  className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                   aria-label="Cari Berdasarkan Tanggal"
                 />
-                {searchDate && (
+                <div className="flex min-w-[235px] w-64 items-center rounded-[8px] border border-[#C4C4C4] bg-white py-2 pl-3 pr-9 text-xs cursor-pointer">
+                  <span className={`truncate ${searchDate ? 'text-gray-800' : 'text-gray-400'}`}>
+                    {searchDate || 'Cari Berdasarkan Tanggal'}
+                  </span>
+                </div>
+                {searchDate ? (
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       setSearchDate('');
                       setSelectedPeriod('Semua');
                       setCurrentPage(1);
                     }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400 hover:text-gray-700"
+                    className="absolute right-2 top-1/2 z-20 -translate-y-1/2 text-sm font-bold text-gray-400 hover:text-gray-700"
                     aria-label="Reset filter tanggal"
                   >
                     x
                   </button>
+                ) : (
+                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </span>
                 )}
               </div>
             </div>
@@ -201,17 +199,18 @@ export default function PengeluaranPage({
               <table className="w-full text-xs">
                 <thead>
                   <tr className="bg-[#830908] text-white font-semibold text-left">
-                    <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-4">Nama Bahan</th>
-                    <th className="py-3 px-4">Harga</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Tanggal</th>
                     <th className="py-3 px-4 text-center">Kategori</th>
+                    <th className="py-3 px-4">Nama Pengeluaran</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">Jumlah</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Total Harga</th>
                     <th className="py-3 px-4 text-center">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 bg-white">
                   {paginated.length === 0 ? (
                     <tr>
-                      <td colSpan="5" className="text-center py-10 text-gray-400">
+                      <td colSpan="6" className="text-center py-10 text-gray-400">
                         Tidak ada pengeluaran ditemukan.
                       </td>
                     </tr>
@@ -219,15 +218,16 @@ export default function PengeluaranPage({
                     paginated.map((exp) => (
                       <tr key={exp.id} className="hover:bg-gray-50 transition">
                         <td className="py-3 px-4 text-gray-700 font-mono text-[11px] whitespace-nowrap">
-                          {toDateKey(exp.date) || exp.date}
+                          {toWibDateKey(exp.date) || exp.date}
                         </td>
-                        <td className="py-3 px-4 font-semibold text-gray-800">{exp.title}</td>
-                        <td className="py-3 px-4 font-bold text-gray-900 whitespace-nowrap">{formatRp(exp.amount)}</td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <span className="inline-block bg-[#FDF3D8] text-[#D97706] font-semibold text-[10px] px-3 py-1 rounded-full">
-                            {exp.category || 'Biaya Bahan Baku'}
+                            {exp.category || 'Bahan Baku'}
                           </span>
                         </td>
+                        <td className="py-3 px-4 font-semibold text-gray-800">{exp.title}</td>
+                        <td className="py-3 px-4 text-center text-gray-700 whitespace-nowrap">{formatJumlah(exp)}</td>
+                        <td className="py-3 px-4 text-right font-bold text-gray-900 whitespace-nowrap">{formatRp(exp.amount)}</td>
                         <td className="py-3 px-4 text-center">
                           <div className="flex items-center justify-center gap-1.5">
                             <button
@@ -284,12 +284,14 @@ export default function PengeluaranPage({
                 <label className="text-xs font-medium text-gray-700 block mb-1">Kategori Biaya</label>
                 <select
                   name="category"
+                  defaultValue={EXPENSE_CATEGORIES[0]}
                   className="w-full appearance-none bg-[#830908] text-white font-medium text-xs px-3 py-2.5 rounded-[8px] focus:outline-none cursor-pointer pr-8"
                 >
-                  <option value="Biaya Bahan Baku" className="bg-white text-gray-800">Biaya Bahan Baku</option>
-                  <option value="Kemasan (Box / Plastik / Cup)" className="bg-white text-gray-800">Kemasan (Box / Plastik / Cup)</option>
-                  <option value="Operasional (Gas / Listrik / Air)" className="bg-white text-gray-800">Operasional (Gas / Listrik / Air)</option>
-                  <option value="Peralatan / Inventori Kedai" className="bg-white text-gray-800">Peralatan / Inventori Kedai</option>
+                  {EXPENSE_CATEGORIES.map((category) => (
+                    <option key={category} value={category} className="bg-white text-gray-800">
+                      {category}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -302,6 +304,32 @@ export default function PengeluaranPage({
                   className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908]"
                 />
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-medium text-gray-700 block mb-1">Jumlah</label>
+                  <input
+                    type="number"
+                    name="quantity"
+                    step="0.01"
+                    min="0"
+                    placeholder="0"
+                    className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-gray-700 block mb-1">Satuan</label>
+                  <select
+                    name="unit"
+                    defaultValue=""
+                    className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908]"
+                  >
+                    <option value="">-</option>
+                    {EXPENSE_UNITS.map((unit) => (
+                      <option key={unit} value={unit}>{unit}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
               <div>
                 <label className="text-xs font-medium text-gray-700 block mb-1">Nominal (Rp)</label>
                 <input
@@ -309,7 +337,7 @@ export default function PengeluaranPage({
                   name="amount"
                   placeholder="0"
                   required
-                  min="500"
+                  min="1"
                   className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs font-bold text-gray-800 focus:outline-none focus:border-[#830908]"
                 />
               </div>
@@ -380,13 +408,17 @@ export default function PengeluaranPage({
             </div>
             <div>
               <label className="text-xs font-medium text-gray-700 block mb-1">Kategori</label>
-              <input
-                type="text"
+              <select
                 required
                 value={editForm.kategori}
                 onChange={(e) => setEditForm({ ...editForm, kategori: e.target.value })}
-                className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs"
-              />
+                className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs bg-white"
+              >
+                <option value="" disabled>Pilih kategori</option>
+                {EXPENSE_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>{category}</option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="text-xs font-medium text-gray-700 block mb-1">Nama Bahan</label>
@@ -398,12 +430,39 @@ export default function PengeluaranPage({
                 className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs"
               />
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-gray-700 block mb-1">Jumlah</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0"
+                  value={editForm.jumlah}
+                  onChange={(e) => setEditForm({ ...editForm, jumlah: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-gray-700 block mb-1">Satuan</label>
+                <select
+                  value={editForm.satuan}
+                  onChange={(e) => setEditForm({ ...editForm, satuan: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs bg-white"
+                >
+                  <option value="">-</option>
+                  {EXPENSE_UNITS.map((unit) => (
+                    <option key={unit} value={unit}>{unit}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
             <div>
               <label className="text-xs font-medium text-gray-700 block mb-1">Nominal (Rp)</label>
               <input
                 type="number"
                 required
-                min="500"
+                min="1"
                 value={editForm.nominal}
                 onChange={(e) => setEditForm({ ...editForm, nominal: e.target.value })}
                 className="w-full px-3 py-2 border border-[#C4C4C4] rounded-[8px] text-xs font-bold"

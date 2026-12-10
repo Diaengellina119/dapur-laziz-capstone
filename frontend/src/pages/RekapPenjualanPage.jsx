@@ -1,48 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { getPeriodRange, matchesFilter, toWibDateKey } from '../utils/wibDate';
 
-const padDatePart = (value) => String(value).padStart(2, '0');
-
-const formatDateKey = (date) => `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`;
-
-const toDateKey = (value) => {
-  if (value == null || value === '') return '';
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : formatDateKey(value);
-  const raw = String(value).trim();
-  const iso = raw.match(/^(\d{4}-\d{2}-\d{2})/);
-  if (iso) return iso[1];
-  const slash = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (slash) return `${slash[3]}-${padDatePart(slash[2])}-${padDatePart(slash[1])}`;
-  const parsed = new Date(raw);
-  return Number.isNaN(parsed.getTime()) ? '' : formatDateKey(parsed);
-};
-
-const getPeriodRange = (period) => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const todayKey = formatDateKey(now);
-  if (period === 'Hari ini') return [todayKey, todayKey];
-  if (period === 'Minggu') {
-    const start = new Date(year, month, now.getDate() - ((now.getDay() + 6) % 7));
-    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-    return [formatDateKey(start), formatDateKey(end)];
-  }
-  if (period === 'Bulan') {
-    const lastDay = new Date(year, month + 1, 0).getDate();
-    return [`${year}-${padDatePart(month + 1)}-01`, `${year}-${padDatePart(month + 1)}-${padDatePart(lastDay)}`];
-  }
-  if (period === 'Tahun') return [`${year}-01-01`, `${year}-12-31`];
-  return null;
-};
-
-const matchesFilter = (dateKey, range, searchDate) => {
-  if (searchDate) return dateKey === searchDate;
-  if (!range) return true;
-  return Boolean(dateKey) && dateKey >= range[0] && dateKey <= range[1];
-};
-
-const getTransactionDate = (item) => toDateKey(item.tanggal ?? item.date ?? item.created_at ?? item.timestamp);
-const getExpenseDate = (item) => toDateKey(item.tanggal ?? item.date ?? item.created_at);
+const getTransactionDate = (item) => toWibDateKey(item.tanggal ?? item.date ?? item.created_at ?? item.timestamp);
+const getExpenseDate = (item) => toWibDateKey(item.tanggal ?? item.date ?? item.created_at);
 const getTransactionTotal = (item) => Number(item.total_bayar ?? item.total ?? item.amount ?? 0) || 0;
 const getExpenseAmount = (item) => Number(item.nominal ?? item.amount ?? 0) || 0;
 const getSoldCount = (item) => Number(item.sold ?? item.terjual ?? 0) || 0;
@@ -154,32 +114,20 @@ export default function RekapPenjualanPage({
                 <input
                   ref={dateInputRef}
                   type="date"
-                  placeholder="Cari Berdasarkan Tanggal"
                   value={searchDate}
                   onChange={(e) => {
                     setSearchDate(e.target.value);
                     setSelectedPeriod('');
                   }}
                   className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                  aria-label="Cari Berdasarkan Tanggal"
                 />
-                <div className="flex min-w-[235px] w-64 items-center gap-2 rounded-[8px] border border-[#C4C4C4] bg-white py-2 pl-8 pr-9 text-xs cursor-pointer">
-                  <span className="absolute left-2.5 text-gray-400">
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                  </span>
-                  <span className={searchDate ? 'text-gray-800' : 'text-gray-400'}>
+                <div className="flex min-w-[235px] w-64 items-center rounded-[8px] border border-[#C4C4C4] bg-white py-2 pl-3 pr-9 text-xs cursor-pointer">
+                  <span className={`truncate ${searchDate ? 'text-gray-800' : 'text-gray-400'}`}>
                     {searchDate || 'Cari Berdasarkan Tanggal'}
                   </span>
-                  {!searchDate && (
-                    <span className="absolute right-2.5 text-gray-400">
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                    </span>
-                  )}
                 </div>
-                {searchDate && (
+                {searchDate ? (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -192,29 +140,42 @@ export default function RekapPenjualanPage({
                   >
                     x
                   </button>
+                ) : (
+                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </span>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
-              <p className="text-xs font-bold text-[#1F1607] mb-2">Total Penjualan (Omzet)</p>
-              <p className="text-2xl font-black text-[#1F1607]">
+          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-4">
+            <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between min-w-0">
+              <p className="text-xs font-bold text-[#1F1607] mb-2 break-words">Total Penjualan (Omzet)</p>
+              <p className="text-lg lg:text-xl xl:text-[22px] leading-tight tabular-nums font-black text-[#1F1607] break-words">
                 {formatRp(totalOmzet)},00
               </p>
             </div>
 
-            <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
-              <p className="text-xs font-bold text-[#1F1607] mb-2">Total Transaksi</p>
-              <p className="text-2xl font-black text-[#1F1607]">
+            <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between min-w-0">
+              <p className="text-xs font-bold text-[#1F1607] mb-2 break-words">Total Transaksi</p>
+              <p className="text-lg lg:text-xl xl:text-[22px] leading-tight tabular-nums font-black text-[#1F1607] break-words">
                 {totalTransaksi} Pesanan
               </p>
             </div>
 
-            <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
-              <p className="text-xs font-bold text-[#1F1607] mb-2">Estimasi Laba Bersih</p>
-              <p className="text-2xl font-black text-[#1F1607]">
+            <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between min-w-0">
+              <p className="text-xs font-bold text-[#1F1607] mb-2 break-words">Total Pengeluaran</p>
+              <p className="text-lg lg:text-xl xl:text-[22px] leading-tight tabular-nums font-black text-[#1F1607] break-words">
+                {formatRp(totalBiaya)},00
+              </p>
+            </div>
+
+            <div className="bg-[#F6C85F] rounded-2xl p-5 shadow-xs flex flex-col justify-between min-w-0">
+              <p className="text-xs font-bold text-[#1F1607] mb-2 break-words">Estimasi Laba Bersih</p>
+              <p className="text-lg lg:text-xl xl:text-[22px] leading-tight tabular-nums font-black text-[#1F1607] break-words">
                 {formatRp(estimasiLaba)},00
               </p>
             </div>

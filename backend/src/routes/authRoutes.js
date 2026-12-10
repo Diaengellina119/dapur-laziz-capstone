@@ -14,6 +14,12 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ status: 'error', message: 'Username atau kata sandi salah' });
     }
 
+    const loginUpdate = await pool.query(
+      'UPDATE users SET last_login_at = NOW() WHERE id = $1 RETURNING last_login_at',
+      [user.id]
+    );
+    const lastLoginAt = loginUpdate.rows[0]?.last_login_at ?? null;
+
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role },
       process.env.JWT_SECRET,
@@ -23,7 +29,7 @@ router.post('/login', async (req, res) => {
     res.json({
       status: 'success',
       token,
-      user_profile: { id: user.id, username: user.username, name: user.nama, role: user.role },
+      user_profile: { id: user.id, username: user.username, name: user.nama, role: user.role, last_login_at: lastLoginAt },
     });
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });
