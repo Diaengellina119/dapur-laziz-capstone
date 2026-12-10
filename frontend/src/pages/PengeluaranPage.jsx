@@ -1,47 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Pagination from '../components/Pagination';
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_FILTERS, EXPENSE_UNITS } from '../constants/expenseCategories';
-
-const padDatePart = (value) => String(value).padStart(2, '0');
-
-const formatDateKey = (date) => `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`;
-
-const toDateKey = (value) => {
-  if (value == null || value === '') return '';
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : formatDateKey(value);
-  const raw = String(value).trim();
-  const iso = raw.match(/^(\d{4}-\d{2}-\d{2})/);
-  if (iso) return iso[1];
-  const slash = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (slash) return `${slash[3]}-${padDatePart(slash[2])}-${padDatePart(slash[1])}`;
-  const parsed = new Date(raw);
-  return Number.isNaN(parsed.getTime()) ? '' : formatDateKey(parsed);
-};
-
-const getPeriodRange = (period) => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const todayKey = formatDateKey(now);
-  if (period === 'Hari ini') return [todayKey, todayKey];
-  if (period === 'Minggu') {
-    const start = new Date(year, month, now.getDate() - ((now.getDay() + 6) % 7));
-    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-    return [formatDateKey(start), formatDateKey(end)];
-  }
-  if (period === 'Bulan') {
-    const lastDay = new Date(year, month + 1, 0).getDate();
-    return [`${year}-${padDatePart(month + 1)}-01`, `${year}-${padDatePart(month + 1)}-${padDatePart(lastDay)}`];
-  }
-  if (period === 'Tahun') return [`${year}-01-01`, `${year}-12-31`];
-  return null;
-};
-
-const matchesFilter = (dateKey, range, searchDate) => {
-  if (searchDate) return dateKey === searchDate;
-  if (!range) return true;
-  return Boolean(dateKey) && dateKey >= range[0] && dateKey <= range[1];
-};
+import { getPeriodRange, getTodayWibKey, matchesFilter, toWibDateKey } from '../utils/wibDate';
 
 const getAmount = (item) => Number(item?.amount ?? item?.nominal ?? 0) || 0;
 const getTotal = (item) => Number(item?.total ?? item?.total_bayar ?? 0) || 0;
@@ -65,13 +25,14 @@ export default function PengeluaranPage({
   handleDeleteExpense,
   formatRp
 }) {
-  const currentDateISO = useMemo(() => formatDateKey(new Date()), []);
+  const currentDateISO = useMemo(() => getTodayWibKey(), []);
   const [selectedPeriod, setSelectedPeriod] = useState('Semua');
   const [searchDate, setSearchDate] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Semua');
   const [currentPage, setCurrentPage] = useState(1);
   const [editingExpense, setEditingExpense] = useState(null);
   const [editForm, setEditForm] = useState({ tanggal: '', kategori: '', keterangan: '', nominal: 0, jumlah: '', satuan: '' });
+  const dateInputRef = useRef(null);
   const itemsPerPage = 5;
 
   const range = useMemo(() => getPeriodRange(selectedPeriod), [selectedPeriod]);
@@ -79,13 +40,13 @@ export default function PengeluaranPage({
     () =>
       expenses.filter(
         (item) =>
-          matchesFilter(toDateKey(item.date), range, searchDate) &&
+          matchesFilter(toWibDateKey(item.date), range, searchDate) &&
           (categoryFilter === 'Semua' || item.category === categoryFilter)
       ),
     [expenses, range, searchDate, categoryFilter]
   );
   const filteredTransactions = useMemo(
-    () => transactions.filter((item) => matchesFilter(toDateKey(item.date), range, searchDate)),
+    () => transactions.filter((item) => matchesFilter(toWibDateKey(item.date), range, searchDate)),
     [transactions, range, searchDate]
   );
 
@@ -108,10 +69,20 @@ export default function PengeluaranPage({
     setCurrentPage(1);
   };
 
+  const openDatePicker = () => {
+    const input = dateInputRef.current;
+    if (!input) return;
+    try {
+      input.showPicker?.();
+    } catch {
+      input.focus();
+    }
+  };
+
   const openEdit = (item) => {
     setEditingExpense(item);
     setEditForm({
-      tanggal: toDateKey(item.date),
+      tanggal: toWibDateKey(item.date),
       kategori: item.category || '',
       keterangan: item.title || '',
       nominal: getAmount(item),
@@ -154,27 +125,40 @@ export default function PengeluaranPage({
                 ))}
               </div>
 
-              <div className="relative min-w-[235px] w-64">
+              <div className="relative min-w-[235px] w-64" onClick={openDatePicker}>
                 <input
+                  ref={dateInputRef}
                   type="date"
                   value={searchDate}
                   onChange={(e) => selectDate(e.target.value)}
-                  className="pl-8 pr-9 py-2 bg-white border border-[#C4C4C4] rounded-[8px] text-xs focus:outline-none focus:border-[#830908] w-full"
+                  className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                   aria-label="Cari Berdasarkan Tanggal"
                 />
-                {searchDate && (
+                <div className="flex min-w-[235px] w-64 items-center rounded-[8px] border border-[#C4C4C4] bg-white py-2 pl-3 pr-9 text-xs cursor-pointer">
+                  <span className={`truncate ${searchDate ? 'text-gray-800' : 'text-gray-400'}`}>
+                    {searchDate || 'Cari Berdasarkan Tanggal'}
+                  </span>
+                </div>
+                {searchDate ? (
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       setSearchDate('');
                       setSelectedPeriod('Semua');
                       setCurrentPage(1);
                     }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400 hover:text-gray-700"
+                    className="absolute right-2 top-1/2 z-20 -translate-y-1/2 text-sm font-bold text-gray-400 hover:text-gray-700"
                     aria-label="Reset filter tanggal"
                   >
                     x
                   </button>
+                ) : (
+                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </span>
                 )}
               </div>
             </div>
@@ -234,7 +218,7 @@ export default function PengeluaranPage({
                     paginated.map((exp) => (
                       <tr key={exp.id} className="hover:bg-gray-50 transition">
                         <td className="py-3 px-4 text-gray-700 font-mono text-[11px] whitespace-nowrap">
-                          {toDateKey(exp.date) || exp.date}
+                          {toWibDateKey(exp.date) || exp.date}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <span className="inline-block bg-[#FDF3D8] text-[#D97706] font-semibold text-[10px] px-3 py-1 rounded-full">
