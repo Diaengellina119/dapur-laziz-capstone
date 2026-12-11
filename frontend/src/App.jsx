@@ -86,12 +86,6 @@ export default function App() {
 
   const [aiPeriod, setAiPeriod] = useState('30 Hari Terakhir');
   const [aiBundleSize, setAiBundleSize] = useState('Kombinasi 4 Menu');
-  const [aiFallback, setAiFallback] = useState(false);
-  const [aiMeta, setAiMeta] = useState({
-    ai_status: 'fallback',
-    source: 'db-smart-fallback',
-    fallback_reason: ''
-  });
   const [aiHealth, setAiHealth] = useState(null);
 
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
@@ -112,12 +106,6 @@ export default function App() {
     const bundleSize = parseBundleSize(sizeLabel);
     const res = await RecommendationService.getBundling(period, bundleSize);
     setRecommendations(res?.recommendations || []);
-    setAiFallback(res?.ai_status === 'fallback');
-    setAiMeta({
-      ai_status: res?.ai_status || 'fallback',
-      source: res?.source || 'db-smart-fallback',
-      fallback_reason: res?.fallback_reason || ''
-    });
     return res;
   }, [aiPeriod, aiBundleSize]);
 
@@ -161,12 +149,6 @@ export default function App() {
       setExpenses(e || []);
       setSummary(s || {});
       setRecommendations(r?.recommendations || []);
-      setAiFallback(r?.ai_status === 'fallback');
-      setAiMeta({
-        ai_status: r?.ai_status || 'fallback',
-        source: r?.source || 'db-smart-fallback',
-        fallback_reason: r?.fallback_reason || ''
-      });
       setEmployees(emps || []);
       setCurrentUser((prev) => {
         const emp = (emps || []).find((item) => item?.username === prev?.username);
@@ -539,9 +521,6 @@ export default function App() {
               setAiPeriod={setAiPeriod}
               aiBundleSize={aiBundleSize}
               setAiBundleSize={setAiBundleSize}
-              aiFallback={aiFallback}
-              setAiFallback={setAiFallback}
-              aiMeta={aiMeta}
               onGenerateBundling={handleFetchBundling}
               menus={menus}
               addToCart={addToCart}

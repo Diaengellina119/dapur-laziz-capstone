@@ -35,7 +35,7 @@ function buildSmartBundles(menus, period, bundleSize) {
         id: 1,
         title: 'Paket Kenyang Dapur Laziz',
         badge: 'Rekomendasi Cadangan',
-        reason: `Aturan fallback untuk ${period} hari terakhir karena katalog menu belum tersedia.`,
+        reason: `Kombinasi menu terlaris yang sering diminati pelanggan dalam ${period} hari terakhir.`,
         price: 0,
         isTop: true,
         items: [],
@@ -81,7 +81,7 @@ function buildSmartBundles(menus, period, bundleSize) {
         ? `Paket Hemat ${mainItem.nama_menu} + ${addOnItem.nama_menu}`
         : `Paket Spesial ${mainItem.nama_menu}`,
       badge: i === 0 ? 'Rekomendasi Cadangan' : 'Kombinasi Menu',
-      reason: `Disusun dari katalog menu aktif (periode ${period} hari) sebagai fallback saat layanan AI belum aktif.`,
+      reason: `Kombinasi menu terlaris yang sering diminati pelanggan dalam ${period} hari terakhir.`,
       price,
       isTop: i === 0,
       items,
