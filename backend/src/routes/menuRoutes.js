@@ -3,7 +3,7 @@ import pool from '../config/db.js';
 
 const router = express.Router();
 
-const MENU_COLUMNS = 'id, menu_code, nama_menu, kategori, harga::int AS harga, ukuran, stok, image_url, is_active, deskripsi';
+const MENU_COLUMNS = 'id, menu_code, nama_menu, kategori, harga::int AS harga, ukuran, stok, image_url, is_active, deskripsi, is_ai_generated, bundling_items';
 
 const mapMenu = (row) => {
   const menu = {
@@ -17,6 +17,8 @@ const mapMenu = (row) => {
     image: row.image_url ?? row.image ?? null,
     active: row.is_active ?? row.active ?? true,
     description: row.deskripsi ?? row.description ?? null,
+    is_ai_generated: row.is_ai_generated === true,
+    bundling_items: row.bundling_items ?? [],
   };
   if (row.sold !== undefined && row.sold !== null) menu.sold = Number(row.sold);
   return menu;
@@ -34,6 +36,8 @@ const normalizeMenuInput = (body) => {
     deskripsi: Object.prototype.hasOwnProperty.call(source, 'deskripsi')
       ? source.deskripsi
       : (Object.prototype.hasOwnProperty.call(source, 'description') ? source.description : undefined),
+    is_ai_generated: source.is_ai_generated ?? source.isAiGenerated ?? null,
+    bundling_items: source.bundling_items ?? source.bundlingItems ?? null,
   };
 };
 
@@ -51,6 +55,8 @@ router.get('/', async (req, res) => {
         m.image_url,
         m.is_active,
         m.deskripsi,
+        m.is_ai_generated,
+        m.bundling_items,
         COALESCE(SUM(ti.jumlah), 0)::int AS sold
       FROM menus m
       LEFT JOIN transaction_items ti ON ti.menu_id = m.id
@@ -77,10 +83,10 @@ router.post('/', async (req, res) => {
 
   try {
     const result = await pool.query(
-      `INSERT INTO menus (nama_menu, kategori, harga, stok, image_url, is_active, deskripsi)
-       VALUES ($1, $2, $3, $4, $5, COALESCE($6, TRUE), $7)
+      `INSERT INTO menus (nama_menu, kategori, harga, stok, image_url, is_active, deskripsi, is_ai_generated, bundling_items)
+       VALUES ($1, $2, $3, $4, $5, COALESCE($6, TRUE), $7, COALESCE($8, FALSE), $9)
        RETURNING ${MENU_COLUMNS}`,
-      [namaMenu, kategori, harga, stok, input.image_url || null, input.is_active === null ? null : Boolean(input.is_active), input.deskripsi ?? null]
+      [namaMenu, kategori, harga, stok, input.image_url || null, input.is_active === null ? null : Boolean(input.is_active), input.deskripsi ?? null, input.is_ai_generated === null ? null : Boolean(input.is_ai_generated), input.bundling_items ?? null]
     );
     res.status(201).json(mapMenu(result.rows[0]));
   } catch (err) {
@@ -125,6 +131,8 @@ router.put('/:id', async (req, res) => {
   if (input.image_url !== null && input.image_url !== undefined) setField('image_url', input.image_url || null);
   if (input.is_active !== null && input.is_active !== undefined) setField('is_active', Boolean(input.is_active));
   if (input.deskripsi !== undefined) setField('deskripsi', input.deskripsi || null);
+  if (input.is_ai_generated !== null && input.is_ai_generated !== undefined) setField('is_ai_generated', Boolean(input.is_ai_generated));
+  if (input.bundling_items !== null && input.bundling_items !== undefined) setField('bundling_items', input.bundling_items);
 
   try {
     let result;

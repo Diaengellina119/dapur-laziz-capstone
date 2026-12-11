@@ -171,18 +171,32 @@ const normalizeMenu = (row) => {
     image: row.image_url ?? row.image ?? null,
     active: row.is_active ?? row.active ?? true,
     description: row.deskripsi ?? row.description ?? null,
+    is_ai_generated: row.is_ai_generated === true,
+    bundling_items: Array.isArray(row.bundling_items) ? row.bundling_items : (row.bundling_items ?? []),
   };
 };
 
-const buildMenuPayload = (menu) => ({
-  nama_menu: String(menu.name ?? ''),
-  kategori: String(menu.category ?? ''),
-  harga: Number(menu.price ?? 0),
-  stok: Number(menu.stock ?? 0),
-  image_url: menu.image || null,
-  is_active: menu.active !== false,
-  deskripsi: menu.description ? String(menu.description) : null,
-});
+const buildMenuPayload = (menu) => {
+  const payload = {
+    nama_menu: String(menu.name ?? ''),
+    kategori: String(menu.category ?? ''),
+    harga: Number(menu.price ?? 0),
+    stok: Number(menu.stock ?? 0),
+    image_url: menu.image || null,
+    is_active: menu.active !== false,
+    deskripsi: menu.description ? String(menu.description) : null,
+  };
+
+  if (menu.is_ai_generated !== undefined && menu.is_ai_generated !== null) {
+    payload.is_ai_generated = Boolean(menu.is_ai_generated);
+  }
+
+  if (menu.bundling_items !== undefined && menu.bundling_items !== null) {
+    payload.bundling_items = menu.bundling_items;
+  }
+
+  return payload;
+};
 
 const readImageAsDataUrl = (file) => new Promise((resolve) => {
   const reader = new FileReader();
@@ -702,6 +716,27 @@ export const RecommendationService = {
           }
         ]
       };
+    }
+  },
+  applyBundle: async (bundle) => {
+    const payload = {
+      nama_menu: String(bundle?.title ?? bundle?.nama_menu ?? ''),
+      harga: Number(bundle?.price ?? 0),
+      deskripsi: bundle?.reason ? String(bundle.reason) : null,
+      items: Array.isArray(bundle?.items) ? bundle.items : [],
+      stok: Number(bundle?.stock ?? 50),
+    };
+
+    try {
+      const response = await apiClient.post('/bundling/apply', payload);
+      return response.data;
+    } catch (err) {
+      if (err.response) {
+        const error = new Error(err.response.data?.message || 'Gagal menerapkan paket bundling');
+        error.response = err.response;
+        throw error;
+      }
+      throw new Error(err.message || 'Gagal menerapkan paket bundling');
     }
   }
 };

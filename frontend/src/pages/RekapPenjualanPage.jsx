@@ -360,7 +360,14 @@ export default function RekapPenjualanPage({
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-gray-800 truncate">{item.name}</p>
+                  <div className="flex items-center gap-1 min-w-0">
+                    <p className="text-xs font-bold text-gray-800 truncate">{item.name}</p>
+                    {item.is_ai_generated === true && (
+                      <span className="shrink-0 bg-purple-100 text-purple-700 border border-purple-200 text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+                        AI
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-[#830908] font-bold mt-0.5">{formatRp(item.price)}</p>
                   <p className="text-[11px] text-gray-700 font-medium mt-0.5">
                     Terjual <span className="font-bold">{getSoldCount(item)}</span>

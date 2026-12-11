@@ -185,6 +185,26 @@ export default function App() {
     loadData();
   }, [loadData]);
 
+  const handleApplyBundle = useCallback(async (rec) => {
+    try {
+      const result = await RecommendationService.applyBundle(rec);
+      const menuName = result?.menu?.name || rec?.title || 'Paket bundling';
+      showToast(`Paket "${menuName}" berhasil diterapkan ke kasir!`, 'success');
+      await loadData();
+      setCurrentView('kasir');
+      return result?.menu || null;
+    } catch (err) {
+      if (err?.response?.status === 409) {
+        showToast(err.response.data?.message || 'Paket dengan nama yang sama sudah aktif.', 'warning');
+        await loadData();
+        setCurrentView('kasir');
+        return err.response.data?.menu || null;
+      }
+      showToast(err?.message || 'Gagal menerapkan paket ke kasir.', 'error');
+      return null;
+    }
+  }, [loadData, showToast]);
+
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     const u = e.target.username.value;
@@ -525,6 +545,7 @@ export default function App() {
               onGenerateBundling={handleFetchBundling}
               menus={menus}
               addToCart={addToCart}
+              onApplyBundle={handleApplyBundle}
               formatRp={formatRp}
               setCurrentView={setCurrentView}
               showToast={showToast}

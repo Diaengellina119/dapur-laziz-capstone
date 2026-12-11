@@ -6,6 +6,7 @@ import transactionRoutes from './transactionRoutes.js';
 import expenseRoutes from './expenseRoutes.js';
 import reportRoutes from './reportRoutes.js';
 import recommendationRoutes from './recommendationRoutes.js';
+import bundlingRoutes from './bundlingRoutes.js';
 import aiRoutes from './aiRoutes.js';
 import settingsRoutes from './settingsRoutes.js';
 
@@ -18,6 +19,7 @@ router.use('/transactions', transactionRoutes);
 router.use('/expenses', expenseRoutes);
 router.use('/reports', reportRoutes);
 router.use('/recommendations', recommendationRoutes);
+router.use('/bundling', bundlingRoutes);
 router.use('/ai', aiRoutes);
 router.use('/', settingsRoutes);
 

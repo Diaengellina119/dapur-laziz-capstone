@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 
+const DEFAULT_MENU_IMAGE = '/assets/images/ayam-krispi.png';
+
 export default function RekomendasiBundlingPage({
   recommendations = [],
   aiPeriod,
@@ -11,12 +13,13 @@ export default function RekomendasiBundlingPage({
   aiMeta = {},
   onGenerateBundling,
   menus = [],
-  addToCart,
   formatRp,
   setCurrentView,
-  showToast
+  showToast,
+  onApplyBundle
 }) {
   const [isGenerating, setIsGenerating] = useState(false);
+  const [applyingId, setApplyingId] = useState(null);
 
   const top3Recommendations = recommendations.slice(0, 3);
 
@@ -37,16 +40,14 @@ export default function RekomendasiBundlingPage({
     }
   };
 
-  const handleApplyToPOS = (rec) => {
-    addToCart({
-      id: 880 + rec.id,
-      name: rec.title,
-      price: rec.price || 26000,
-      stock: 50,
-      category: 'Paket'
-    });
-    showToast(`Paket "${rec.title}" berhasil ditambahkan ke keranjang kasir!`, 'success');
-    setCurrentView('kasir');
+  const handleApplyToPOS = async (rec) => {
+    if (applyingId !== null) return;
+    setApplyingId(rec.id);
+    try {
+      await onApplyBundle?.(rec);
+    } finally {
+      setApplyingId(null);
+    }
   };
 
   const sortedMenus = [...menus].sort((a, b) => (b.sold || 0) - (a.sold || 0));
@@ -59,7 +60,6 @@ export default function RekomendasiBundlingPage({
       />
 
       <div className="relative z-10 flex flex-col xl:flex-row items-start gap-6 w-full">
-        {/* Left: AI Controls & Bundling Cards */}
         <div className="flex-1 min-w-0 w-full space-y-6">
           <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between gap-2">
@@ -163,18 +163,54 @@ export default function RekomendasiBundlingPage({
           <div className="space-y-3">
             {top3Recommendations.map((rec, index) => {
               const isTop = index === 0;
+              const bundleItems = Array.isArray(rec.items) ? rec.items.slice(0, 3) : [];
+              const isApplying = applyingId === rec.id;
               return (
                 <div
                   key={rec.id}
                   className="bg-[#830908] text-white rounded-[10px] p-4 sm:p-4.5 shadow-xs relative transition hover:shadow-md"
                 >
+                  {bundleItems.length > 0 && (
+                    <div className="flex items-center gap-2 mb-3">
+                      {bundleItems.map((menu, menuIndex) => (
+                        <div
+                          key={`${rec.id}-${menu.id ?? menuIndex}`}
+                          className="w-16 h-16 rounded-lg overflow-hidden border-2 border-white/30 bg-white/10 shrink-0"
+                          title={menu.nama_menu}
+                        >
+                          <img
+                            src={menu.image_url || DEFAULT_MENU_IMAGE}
+                            alt={menu.nama_menu || `Menu ${menuIndex + 1}`}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = DEFAULT_MENU_IMAGE;
+                            }}
+                          />
+                        </div>
+                      ))}
+                      <div className="flex-1 min-w-0 flex flex-wrap gap-1">
+                        {bundleItems.map((menu, menuIndex) => (
+                          <span
+                            key={`${rec.id}-label-${menu.id ?? menuIndex}`}
+                            className="text-[10px] leading-tight bg-white/15 border border-white/20 text-white/95 rounded-full px-2 py-0.5 truncate max-w-full"
+                          >
+                            {menu.nama_menu}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex items-start justify-between gap-3 mb-1">
                     <h4 className="text-xs sm:text-sm font-bold text-white leading-snug flex-1">
                       {rec.title}
                     </h4>
                     {isTop && (
                       <span className="text-amber-300 text-base shrink-0" title="Paket Teratas">
-                        👑
+                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M10 1.6l2 4.4 4.8.5-3.6 3.2 1 4.7L10 12l-4.2 2.4 1-4.7L3.2 6.5 8 6l2-4.4z" />
+                        </svg>
                       </span>
                     )}
                   </div>
@@ -187,16 +223,17 @@ export default function RekomendasiBundlingPage({
                     <div>
                       <span className="text-[10px] text-white/75 block">Harga Paket</span>
                       <span className="text-sm font-extrabold text-white">
-                        {formatRp(rec.price || 26000)}
+                        {formatRp(rec.price || 0)}
                       </span>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => handleApplyToPOS(rec)}
-                      className="bg-white hover:bg-amber-100 text-[#830908] font-bold text-xs px-3.5 py-1.5 rounded-[6px] shadow-xs transition active:scale-95"
+                      disabled={isApplying}
+                      className="bg-white hover:bg-amber-100 disabled:opacity-60 text-[#830908] font-bold text-xs px-3.5 py-1.5 rounded-[6px] shadow-xs transition active:scale-95"
                     >
-                      Terapkan ke Kasir
+                      {isApplying ? 'Menerapkan...' : 'Terapkan ke Kasir'}
                     </button>
                   </div>
                 </div>
@@ -216,7 +253,6 @@ export default function RekomendasiBundlingPage({
           </div>
         </div>
 
-        {/* Right Sidebar: Menu Terlaris */}
         <div className="w-full xl:w-[320px] shrink-0 bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-4">
           <h3 className="text-base font-bold text-gray-800">Menu Terlaris</h3>
 
@@ -228,20 +264,27 @@ export default function RekomendasiBundlingPage({
               >
                 <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 bg-white border border-gray-200">
                   <img
-                    src={item.image}
+                    src={item.image || DEFAULT_MENU_IMAGE}
                     alt={item.name}
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = '/assets/images/ayam-krispi.png';
+                      e.currentTarget.src = DEFAULT_MENU_IMAGE;
                     }}
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-gray-800 truncate">{item.name}</p>
+                  <div className="flex items-center gap-1 min-w-0">
+                    <p className="text-xs font-bold text-gray-800 truncate">{item.name}</p>
+                    {item.is_ai_generated === true && (
+                      <span className="shrink-0 bg-purple-100 text-purple-700 border border-purple-200 text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+                        AI
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-[#830908] font-bold mt-0.5">{formatRp(item.price)}</p>
                   <p className="text-[11px] text-gray-700 font-medium mt-0.5">
-                    Terjual <span className="font-bold">{item.sold || 100}</span>
+                    Terjual <span className="font-bold">{item.sold || 0}</span>
                   </p>
                 </div>
               </div>
