@@ -1,5 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { getPeriodRange, matchesFilter, toWibDateKey } from '../utils/wibDate';
+﻿import React, { useMemo, useRef, useState } from 'react';
+import { getPeriodRange, getTodayWibKey, matchesFilter, toWibDateKey } from '../utils/wibDate';
 
 const getTransactionDate = (item) => toWibDateKey(item.tanggal ?? item.date ?? item.created_at ?? item.timestamp);
 const getExpenseDate = (item) => toWibDateKey(item.tanggal ?? item.date ?? item.created_at);
@@ -16,6 +16,8 @@ export default function RekapPenjualanPage({
 }) {
   const [selectedPeriod, setSelectedPeriod] = useState('Semua');
   const [searchDate, setSearchDate] = useState('');
+  const [chartFilter, setChartFilter] = useState('Tahun');
+  const [activeChartIndex, setActiveChartIndex] = useState(null);
   const dateInputRef = useRef(null);
 
   const range = useMemo(() => getPeriodRange(selectedPeriod), [selectedPeriod]);
@@ -61,20 +63,68 @@ export default function RekapPenjualanPage({
     .filter((m) => Number(m.stock ?? 0) < 20)
     .sort((a, b) => Number(a.stock ?? 0) - Number(b.stock ?? 0));
 
-  const monthlyData = [
-    { month: 'Januari', height: '55%' },
-    { month: 'Februari', height: '22%' },
-    { month: 'Maret', height: '68%' },
-    { month: 'April', height: '14%' },
-    { month: 'Mei', height: '36%' },
-    { month: 'Juni', height: '32%' },
-    { month: 'Juli', height: '26%' },
-    { month: 'Agustus', height: '60%' },
-    { month: 'September', height: '18%' },
-    { month: 'Oktober', height: '78%' },
-    { month: 'November', height: '24%' },
-    { month: 'Desember', height: '42%' },
-  ];
+  const chartData = useMemo(() => {
+    const todayKey = getTodayWibKey();
+    const [cy, cm] = todayKey.split('-').map(Number);
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const totalsByKey = {};
+
+    transactions.forEach((item) => {
+      const dateKey = getTransactionDate(item);
+      if (!dateKey) return;
+      const [y, m, d] = dateKey.split('-').map(Number);
+      if (!y || !m || !d) return;
+      const total = getTransactionTotal(item);
+
+      if (chartFilter === 'Minggu') {
+        if (y === cy && m === cm) {
+          const week = Math.ceil(d / 7);
+          totalsByKey[week] = (totalsByKey[week] || 0) + total;
+        }
+        return;
+      }
+
+      if (chartFilter === 'Bulan') {
+        if (y === cy) {
+          totalsByKey[m] = (totalsByKey[m] || 0) + total;
+        }
+        return;
+      }
+
+      totalsByKey[y] = (totalsByKey[y] || 0) + total;
+    });
+
+    if (chartFilter === 'Minggu') {
+      const daysInMonth = new Date(cy, cm, 0).getDate();
+      const weekCount = Math.ceil(daysInMonth / 7);
+      return Array.from({ length: weekCount }, (_, i) => {
+        const week = i + 1;
+        return { label: `Minggu ${week}`, value: totalsByKey[week] || 0 };
+      });
+    }
+
+    if (chartFilter === 'Bulan') {
+      return monthNames.map((name, i) => {
+        const month = i + 1;
+        return { label: name, value: totalsByKey[month] || 0 };
+      });
+    }
+
+    return Array.from({ length: 5 }, (_, i) => {
+      const year = cy - 4 + i;
+      return { label: String(year), value: totalsByKey[year] || 0 };
+    });
+  }, [transactions, chartFilter]);
+
+  const chartSubtitle = useMemo(() => {
+    const todayKey = getTodayWibKey();
+    const [cy] = todayKey.split('-').map(Number);
+    if (chartFilter === 'Minggu') return 'Total penjualan bulan ini (per minggu)';
+    if (chartFilter === 'Bulan') return `Total penjualan Tahun ${cy}`;
+    return 'Total penjualan 5 tahun terakhir';
+  }, [chartFilter]);
+
+  const maxChartValue = Math.max(...chartData.map((d) => d.value), 0);
 
   return (
     <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
@@ -228,35 +278,64 @@ export default function RekapPenjualanPage({
           </div>
 
           <div className="bg-white/80 border border-gray-200 rounded-2xl p-5 shadow-xs backdrop-blur-xs">
-            <div className="flex items-center justify-between mb-4">
-              <div>
+            <div className="flex items-center justify-between mb-4 gap-3">
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-gray-800">Total Penjualan</h3>
-                <p className="text-[11px] text-gray-400">Total penjualan Tahun 2026</p>
+                <p className="text-[11px] text-gray-400">{chartSubtitle}</p>
               </div>
 
-              <button className="flex items-center gap-1.5 bg-[#830908] text-white text-xs font-semibold px-3 py-1 rounded-[8px] shadow-xs">
-                <span>Tahun</span>
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="relative shrink-0">
+                <select
+                  value={chartFilter}
+                  onChange={(e) => {
+                    setChartFilter(e.target.value);
+                    setActiveChartIndex(null);
+                  }}
+                  className="appearance-none bg-[#830908] text-white text-xs font-semibold pl-3 pr-8 py-1.5 rounded-[8px] shadow-xs cursor-pointer focus:outline-none"
+                  aria-label="Filter grafik total penjualan"
+                >
+                  <option value="Minggu">Minggu</option>
+                  <option value="Bulan">Bulan</option>
+                  <option value="Tahun">Tahun</option>
+                </select>
+                <svg className="w-3 h-3 absolute right-2.5 top-1/2 -translate-y-1/2 text-white pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                 </svg>
-              </button>
+              </div>
             </div>
 
-            <div className="h-44 w-full flex items-end gap-2 sm:gap-4 pt-6 border-b border-l border-gray-200 px-2 relative">
+            <div className="h-44 w-full flex items-end gap-2 sm:gap-3 pt-8 border-b border-l border-gray-200 px-2 relative">
               <div className="absolute top-2 left-0 right-0 border-b border-dashed border-gray-200 pointer-events-none" />
               <div className="absolute top-1/2 left-0 right-0 border-b border-dashed border-gray-200 pointer-events-none" />
 
-              {monthlyData.map((d, idx) => (
-                <div key={idx} className="flex-1 flex flex-col items-center h-full justify-end group">
+              {chartData.map((d, idx) => {
+                const heightPercent = maxChartValue > 0 ? (d.value / maxChartValue) * 100 : 0;
+                const isActive = activeChartIndex === idx;
+                const barHeight = d.value === 0 ? '3px' : `${Math.max(heightPercent, 4)}%`;
+                return (
                   <div
-                    className="w-full max-w-[28px] bg-[#EA5455] hover:bg-[#830908] rounded-t-sm transition-all duration-300"
-                    style={{ height: d.height }}
-                  />
-                  <span className="text-[9px] text-gray-400 mt-2 truncate max-w-[32px] block text-center">
-                    {d.month.slice(0, 3)}
-                  </span>
-                </div>
-              ))}
+                    key={`${chartFilter}-${d.label}`}
+                    className="flex-1 flex flex-col items-center h-full justify-end relative min-w-0"
+                    onMouseEnter={() => setActiveChartIndex(idx)}
+                    onMouseLeave={() => setActiveChartIndex(null)}
+                    onClick={() => setActiveChartIndex((prev) => (prev === idx ? null : idx))}
+                  >
+                    {isActive && (
+                      <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-20 bg-gray-900 text-white text-[10px] font-semibold px-2.5 py-1.5 rounded-md shadow-sm whitespace-nowrap pointer-events-none">
+                        <p>{d.label}</p>
+                        <p className="text-amber-200">{formatRp(d.value)}</p>
+                      </div>
+                    )}
+                    <div
+                      className={`w-full max-w-[28px] rounded-t-sm transition-all duration-300 cursor-pointer ${isActive ? 'bg-[#830908]' : 'bg-[#EA5455] hover:bg-[#830908]'} ${d.value === 0 ? 'opacity-60' : ''}`}
+                      style={{ height: barHeight }}
+                    />
+                    <span className="text-[8px] sm:text-[9px] text-gray-400 mt-2 whitespace-nowrap block text-center leading-none">
+                      {d.label}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
