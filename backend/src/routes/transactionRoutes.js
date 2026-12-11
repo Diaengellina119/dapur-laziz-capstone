@@ -38,7 +38,6 @@ router.get('/', async (req, res) => {
       LEFT JOIN users u ON u.id = t.created_by
       GROUP BY t.id, u.nama
       ORDER BY t.tanggal DESC, t.id DESC
-      LIMIT 100
     `);
     res.json(result.rows);
   } catch (err) {

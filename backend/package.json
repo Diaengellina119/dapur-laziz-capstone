@@ -14,6 +14,7 @@
     "seed": "node src/db/seed.js",
     "seed:menus": "node src/db/seed-menu-master.js",
     "seed:expenses": "node src/db/seed-expenses-ds.js",
+    "seed:transactions": "node src/db/seed-transactions-ds.js",
     "chat:test": "node src/scripts/chatTest.js"
   },
   "dependencies": {
