@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { getPeriodRange, getTodayWibKey, matchesFilter, toWibDateKey } from '../utils/wibDate';
 
 const getTransactionDate = (item) => toWibDateKey(item.tanggal ?? item.date ?? item.created_at ?? item.timestamp);

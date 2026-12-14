@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Pagination from '../components/Pagination';
 import { DEFAULT_MENU_CATEGORY, MENU_CATEGORIES } from '../constants/menuCategories';
+import { formatWibDateTime } from '../utils/wibDate';
 
 export default function PengaturanPage({
   settingsTab,
@@ -16,7 +17,7 @@ export default function PengaturanPage({
   employeeForm,
   setEmployeeForm,
   handleAddEmployee,
-  handleUpdateEmployeePhoto,
+  handleUpdateEmployee,
   activityLogs,
   qrisData,
   setQrisData,
@@ -34,9 +35,6 @@ export default function PengaturanPage({
   const [logPage, setLogPage] = useState(1);
   const itemsPerPage = 5;
 
-  const [editingEmpPhotoId, setEditingEmpPhotoId] = useState(null);
-  const [tempEmpPhoto, setTempEmpPhoto] = useState('/assets/images/user-avatar.png');
-  const [tempEmpPhotoFile, setTempEmpPhotoFile] = useState(null);
   const [showEmployeePassword, setShowEmployeePassword] = useState(false);
   const [testingAi, setTestingAi] = useState(false);
 
@@ -71,14 +69,36 @@ export default function PengaturanPage({
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => setTempEmpPhoto(String(reader.result));
+    reader.onload = () => setEmployeeForm((prev) => ({ ...prev, avatar: String(reader.result), imageFile: file }));
     reader.readAsDataURL(file);
-    setTempEmpPhotoFile(file);
   };
 
-  const closeEmpPhotoPanel = () => {
-    setTempEmpPhotoFile(null);
-    setEditingEmpPhotoId(null);
+  const startEditEmployee = (emp) => {
+    setShowEmployeePassword(false);
+    setEmployeeForm({
+      id: emp.id,
+      name: emp.name || emp.nama || '',
+      username: emp.username || '',
+      role: emp.role || 'Karyawan / Kasir',
+      status: emp.status === 'Nonaktif' ? 'Nonaktif' : 'Aktif',
+      password: '',
+      avatar: emp.avatar || '/assets/images/user-avatar.png',
+      imageFile: null
+    });
+  };
+
+  const cancelEditEmployee = () => {
+    setShowEmployeePassword(false);
+    setEmployeeForm({
+      id: null,
+      name: '',
+      username: '',
+      role: 'Karyawan / Kasir',
+      status: 'Aktif',
+      password: '',
+      avatar: '/assets/images/user-avatar.png',
+      imageFile: null
+    });
   };
 
   const filteredMenus = menus.filter((m) => {
@@ -513,7 +533,7 @@ export default function PengaturanPage({
                         <th className="py-2.5 px-3">Peran</th>
                         <th className="py-2.5 px-3 text-center">Status</th>
                         <th className="py-2.5 px-3 text-center">Login Terakhir</th>
-                        <th className="py-2.5 px-3 text-center">Edit Foto</th>
+                        <th className="py-2.5 px-3 text-center">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 bg-white">
@@ -536,21 +556,23 @@ export default function PengaturanPage({
                           <td className="py-2.5 px-3 font-mono text-gray-600">{emp.username}</td>
                           <td className="py-2.5 px-3 text-gray-600">{emp.role}</td>
                           <td className="py-2.5 px-3 text-center">
-                            <span className="bg-green-100 text-green-800 px-2 py-0.5 rounded text-[10px] font-bold">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              emp.status === 'Nonaktif'
+                                ? 'bg-gray-200 text-gray-600'
+                                : 'bg-green-100 text-green-800'
+                            }`}>
                               {emp.status}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 text-center text-gray-500">{emp.lastLogin}</td>
+                          <td className="py-2.5 px-3 text-center text-gray-500 whitespace-nowrap">
+                            {formatWibDateTime(emp.last_login_at ?? emp.lastLogin)}
+                          </td>
                           <td className="py-2.5 px-3 text-center">
                             <button
-                              onClick={() => {
-                                setEditingEmpPhotoId(emp.id);
-                                setTempEmpPhoto(emp.avatar || '/assets/images/user-avatar.png');
-                                setTempEmpPhotoFile(null);
-                              }}
-                              className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#830908] border border-amber-200 rounded text-[11px] font-semibold transition"
+                              onClick={() => startEditEmployee(emp)}
+                              className="px-3 py-1 bg-amber-50 hover:bg-amber-100 text-[#830908] border border-amber-200 rounded text-[11px] font-semibold transition"
                             >
-                              📷 Ganti Foto
+                              Edit
                             </button>
                           </td>
                         </tr>
@@ -566,73 +588,20 @@ export default function PengaturanPage({
                   itemsPerPage={itemsPerPage}
                   label="karyawan"
                 />
-
-                {editingEmpPhotoId && (
-                  <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3 mt-3">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-bold text-gray-800">
-                        Pilih / Edit Foto Profil Karyawan ({employees.find((e) => e.id === editingEmpPhotoId)?.employeeCode})
-                      </p>
-                      <button
-                        onClick={closeEmpPhotoPanel}
-                        className="text-xs text-gray-400 hover:text-gray-600"
-                      >
-                        ✕ Tutup
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                      <img
-                        src={tempEmpPhoto || '/assets/images/user-avatar.png'}
-                        alt="Pratinjau foto profil"
-                        className="w-14 h-14 rounded-full object-cover border-2 border-[#830908] shadow-sm shrink-0 bg-gray-100"
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = '/assets/images/user-avatar.png';
-                        }}
-                      />
-                      <div className="flex-1 space-y-2">
-                        <input
-                          type="file"
-                          accept="image/png, image/jpeg, image/webp"
-                          onChange={handleEmpPhotoChange}
-                          className="w-full text-xs text-gray-600 file:mr-2 file:px-2 file:py-1.5 file:border file:border-[#C4C4C4] file:rounded-[8px] file:bg-white file:text-xs file:font-medium file:text-gray-700 hover:file:bg-gray-50"
-                        />
-                        <p className="text-[11px] text-gray-500 truncate">
-                          {tempEmpPhotoFile ? tempEmpPhotoFile.name : 'Belum ada gambar dipilih.'}
-                        </p>
-
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const emp = employees.find((e) => e.id === editingEmpPhotoId);
-                              if (emp) {
-                                await handleUpdateEmployeePhoto({ ...emp, avatar: tempEmpPhoto, imageFile: tempEmpPhotoFile });
-                              }
-                              closeEmpPhotoPanel();
-                            }}
-                            className="px-3 py-1 bg-[#830908] text-white text-xs font-bold rounded-lg shadow-xs hover:bg-[#6c0706]"
-                          >
-                            Simpan Foto
-                          </button>
-                          <button
-                            type="button"
-                            onClick={closeEmpPhotoPanel}
-                            className="px-3 py-1 bg-white border border-gray-300 text-gray-700 text-xs rounded-lg hover:bg-gray-50"
-                          >
-                            Batal
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="w-full xl:w-[320px] shrink-0 bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs font-poppins">
-                <h3 className="text-sm font-bold text-gray-800 mb-3">Tambah Akun Karyawan</h3>
-                <form onSubmit={handleAddEmployee} className="space-y-3 text-xs">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold text-gray-800">
+                    {employeeForm.id ? 'Edit Akun Karyawan' : 'Tambah Akun Karyawan'}
+                  </h3>
+                  {employeeForm.id && (
+                    <span className="text-[10px] font-semibold text-[#830908] bg-amber-50 border border-amber-200 rounded px-2 py-0.5">
+                      Mode Edit
+                    </span>
+                  )}
+                </div>
+                <form onSubmit={employeeForm.id ? handleUpdateEmployee : handleAddEmployee} className="space-y-3 text-xs">
                   <div>
                     <label className="text-gray-700 block mb-1">Nama Lengkap</label>
                     <input
@@ -658,13 +627,15 @@ export default function PengaturanPage({
                   </div>
 
                   <div className="relative">
-                    <label className="text-gray-700 block mb-1">Kata Sandi</label>
+                    <label className="text-gray-700 block mb-1">
+                      {employeeForm.id ? 'Ubah Kata Sandi' : 'Kata Sandi'}
+                    </label>
                     <input
                       type={showEmployeePassword ? 'text' : 'password'}
                       value={employeeForm.password}
                       onChange={(e) => setEmployeeForm({ ...employeeForm, password: e.target.value })}
-                      placeholder="Minimal 6 karakter"
-                      required
+                      placeholder={employeeForm.id ? 'Kosongkan jika tidak ingin mengubah kata sandi' : 'Minimal 6 karakter'}
+                      required={!employeeForm.id}
                       className="w-full px-3 py-2 pr-10 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908]"
                     />
                     <button
@@ -694,18 +665,71 @@ export default function PengaturanPage({
                       onChange={(e) => setEmployeeForm({ ...employeeForm, role: e.target.value })}
                       className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none cursor-pointer"
                     >
-                      <option value="Karyawan / Kasir">Karyawan / Kasir</option>
-                      <option value="Staff Dapur">Staff Dapur</option>
-                      <option value="Admin Sistem">Admin Sistem</option>
+                      {Array.from(new Set([employeeForm.role, 'Karyawan / Kasir', 'Staff Dapur', 'Admin Sistem'].filter(Boolean))).map((roleOption) => (
+                        <option key={roleOption} value={roleOption}>{roleOption}</option>
+                      ))}
                     </select>
                   </div>
+
+                  {employeeForm.id && (
+                    <div>
+                      <label className="text-gray-700 block mb-1">Status</label>
+                      <select
+                        value={employeeForm.status}
+                        onChange={(e) => setEmployeeForm({ ...employeeForm, status: e.target.value })}
+                        className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none cursor-pointer"
+                      >
+                        <option value="Aktif">Aktif</option>
+                        <option value="Nonaktif">Nonaktif</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {employeeForm.id && (
+                    <div>
+                      <label className="text-gray-700 block mb-1">Foto Profil</label>
+                      <div className="mt-1 flex items-center gap-3">
+                        <img
+                          src={employeeForm.avatar || '/assets/images/user-avatar.png'}
+                          alt="Pratinjau foto profil"
+                          className="w-12 h-12 rounded-full object-cover border-2 border-[#830908] shadow-sm shrink-0 bg-gray-100"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = '/assets/images/user-avatar.png';
+                          }}
+                        />
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <input
+                            type="file"
+                            accept="image/png, image/jpeg, image/webp"
+                            onChange={handleEmpPhotoChange}
+                            aria-label="Unggah foto profil karyawan"
+                            className="w-full text-[11px] text-gray-600 file:mr-2 file:px-2 file:py-1 file:border file:border-[#C4C4C4] file:rounded-[8px] file:bg-white file:text-[11px] file:font-medium file:text-gray-700 hover:file:bg-gray-50"
+                          />
+                          <p className="text-[10px] text-gray-500 truncate">
+                            {employeeForm.imageFile ? employeeForm.imageFile.name : 'Belum ada foto baru dipilih.'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <button
                     type="submit"
                     className="w-full mt-2 py-2.5 bg-[#830908] hover:bg-[#6c0706] text-white font-bold rounded-[8px] shadow-xs transition"
                   >
-                    Simpan Akun
+                    {employeeForm.id ? 'Simpan Perubahan' : 'Simpan Akun'}
                   </button>
+
+                  {employeeForm.id && (
+                    <button
+                      type="button"
+                      onClick={cancelEditEmployee}
+                      className="w-full py-2.5 bg-white border border-[#C4C4C4] text-gray-700 font-bold rounded-[8px] hover:bg-gray-50 transition"
+                    >
+                      Batal
+                    </button>
+                  )}
                 </form>
               </div>
             </div>

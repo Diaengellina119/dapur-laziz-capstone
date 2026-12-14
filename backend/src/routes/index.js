@@ -13,6 +13,7 @@ const router = express.Router();
 
 router.use('/auth', authRoutes);
 router.use('/employees', employeeRoutes);
+router.use('/users', employeeRoutes);
 router.use('/menus', menuRoutes);
 router.use('/transactions', transactionRoutes);
 router.use('/expenses', expenseRoutes);

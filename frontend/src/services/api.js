@@ -207,7 +207,8 @@ const normalizeEmployee = (row) => {
     avatar: row.photo_url ?? row.avatar ?? '/assets/images/user-avatar.png',
     is_active: isActive,
     status: isActive === false ? 'Nonaktif' : 'Aktif',
-    lastLogin: row.lastLogin ?? '-',
+    last_login_at: row.last_login_at ?? null,
+    lastLogin: row.last_login_at ?? row.lastLogin ?? '-',
   };
 };
 
@@ -417,6 +418,49 @@ export const EmployeeService = {
         type: 'employee'
       });
       return { status: 'success', employee: newEmp };
+    }
+  },
+  updateEmployee: async (id, employeeData) => {
+    const payload = {
+      name: String(employeeData.name ?? ''),
+      username: String(employeeData.username ?? ''),
+      role: String(employeeData.role ?? ''),
+      is_active: employeeData.status ? employeeData.status === 'Aktif' : employeeData.is_active !== false,
+    };
+    const password = String(employeeData.password ?? '');
+    if (password) payload.password = password;
+    try {
+      const response = await apiClient.put(`/employees/${id}`, payload);
+      const saved = normalizeEmployee(response.data);
+      mockEmployees = mockEmployees.map((emp) => (emp.id === id ? { ...emp, ...saved } : emp));
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      return saved;
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal memperbarui data karyawan');
+      }
+      const emp = mockEmployees.find((e) => e.id === id);
+      if (!emp) throw new Error('Karyawan tidak ditemukan');
+      const isActive = payload.is_active !== false;
+      const updated = normalizeEmployee({
+        ...emp,
+        name: payload.name,
+        nama: payload.name,
+        username: payload.username,
+        role: payload.role,
+        is_active: isActive,
+        status: isActive ? 'Aktif' : 'Nonaktif',
+      });
+      mockEmployees = mockEmployees.map((e) => (e.id === id ? updated : e));
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      mockActivityLogs.unshift({
+        id: Date.now(),
+        timestamp: new Date().toLocaleString('id-ID'),
+        user: 'Administrator',
+        activity: `Memperbarui akun karyawan: ${updated.name}`,
+        type: 'employee'
+      });
+      return updated;
     }
   },
   updateEmployeePhoto: async (id, avatar, imageFile) => {
