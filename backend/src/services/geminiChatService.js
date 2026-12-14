@@ -14,6 +14,7 @@ const MASTER_MENU_CSV_PATH = path.resolve(
 const TELEMETRY_PATH = path.join(os.tmpdir(), 'dapur-ladziz-gemini-telemetry.json');
 
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_FALLBACK_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash'];
 const DEFAULT_TIMEOUT_MS = 15000;
 const MAX_HISTORY_TURNS = 6;
 const MAX_HISTORY_TEXT_LEN = 500;
@@ -66,10 +67,10 @@ const STORE_PROFILE = {
   pic: 'Abdulloh Zakiy',
   metode_pembayaran: ['TUNAI (hitung kembalian otomatis)', 'QRIS statis (konfirmasi manual kasir)'],
   kategori_pengeluaran: [
-    'Bahan Baku / Kulakan',
-    'Kemasan (Box / Plastik / Cup)',
-    'Operasional (Gas / Listrik / Air)',
-    'Operasional Lainnya',
+    'Bahan Baku',
+    'Bahan Pendukung',
+    'Kemasan',
+    'Operasional',
   ],
   rumus_baku: {
     subtotal_item: 'Harga Jual Menu x Jumlah Pesanan',
@@ -135,6 +136,36 @@ function getConfiguredModel() {
   return String(process.env.GEMINI_MODEL || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
 }
 
+function getFallbackModels(primaryModel) {
+  const raw =
+    process.env.GEMINI_FALLBACK_MODELS !== undefined
+      ? process.env.GEMINI_FALLBACK_MODELS
+      : process.env.GEMINI_FALLBACK_MODEL;
+
+  const list =
+    raw !== undefined
+      ? String(raw)
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : DEFAULT_FALLBACK_MODELS;
+
+  const seen = new Set([primaryModel]);
+  const deduped = [];
+  for (const name of list) {
+    if (!seen.has(name)) {
+      seen.add(name);
+      deduped.push(name);
+    }
+  }
+  return deduped;
+}
+
+function getModelCandidates() {
+  const primary = getConfiguredModel();
+  return [primary, ...getFallbackModels(primary)];
+}
+
 function getPacificDateKey() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
 }
@@ -143,6 +174,10 @@ function createInitialTelemetry(ptDate) {
   return {
     status: 'UNKNOWN',
     action_required: false,
+    active_model: null,
+    model_substituted: false,
+    substitution_reason: null,
+    last_substitution_at: null,
     last_ok_at: null,
     last_error: null,
     consecutive_errors: 0,
@@ -260,18 +295,29 @@ function classifyGeminiError(err) {
   };
 }
 
-function recordGeminiSuccess(usageMetadata) {
+function recordGeminiSuccess(usageMetadata, meta = {}) {
   const state = loadTelemetry();
   const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
   const promptTokens = Number(usageMetadata?.promptTokenCount || 0);
   const outputTokens = Number(usageMetadata?.candidatesTokenCount || 0);
   const totalTokens = Number(usageMetadata?.totalTokenCount || promptTokens + outputTokens);
+  const substituted = Boolean(meta.substituted);
+  const primaryFailure = meta.primaryFailure || null;
 
   state.status = 'OK';
-  state.action_required = false;
+  state.active_model = meta.activeModel || getConfiguredModel();
+  state.model_substituted = substituted;
+  state.substitution_reason = substituted
+    ? primaryFailure?.summary || 'Model utama gagal sementara, otomatis dialihkan ke model cadangan.'
+    : null;
+  if (substituted) {
+    state.last_substitution_at = nowIso;
+  }
+  state.action_required = Boolean(substituted && primaryFailure?.healthStatus === 'MODEL_UNAVAILABLE');
   state.consecutive_errors = 0;
-  state.last_ok_at = new Date(nowMs).toISOString();
-  state.last_error = null;
+  state.last_ok_at = nowIso;
+  state.last_error = substituted && primaryFailure ? { ...primaryFailure, at: nowIso } : null;
   state.requests_today += 1;
   state.tokens_today += totalTokens;
   state.last_request_tokens = { prompt: promptTokens, output: outputTokens, total: totalTokens };
@@ -290,6 +336,8 @@ function recordGeminiFailure(classified, { countFallback = true } = {}) {
   }
   state.consecutive_errors += 1;
   state.status = classified.healthStatus;
+  state.model_substituted = false;
+  state.substitution_reason = null;
   state.action_required =
     classified.actionRequired ||
     (classified.healthStatus === 'RATE_LIMITED' && state.rate_limit_count_today >= 3);
@@ -314,42 +362,21 @@ function recordLocalGreeting() {
 export function getGeminiHealthStatus() {
   const state = loadTelemetry();
   const apiKeyConfigured = Boolean(String(process.env.GEMINI_API_KEY || '').trim());
-  const model = getConfiguredModel();
+  const primaryModel = getConfiguredModel();
+  const fallbackModels = getFallbackModels(primaryModel);
+  const activeModel = state.active_model || primaryModel;
   const rpmLastMinute = state.recent_minute_calls.length;
   const tpmLastMinute = state.recent_minute_calls.reduce((sum, item) => sum + Number(item.tokens || 0), 0);
 
-  if (!apiKeyConfigured) {
-    return {
-      status: 'KEY_ACTION_REQUIRED',
-      action_required: true,
-      model,
-      api_key_configured: false,
-      last_ok_at: state.last_ok_at,
-      last_error: {
-        code: null,
-        reason: 'GEMINI_API_KEY_NOT_SET',
-        summary: 'GEMINI_API_KEY belum diatur di backend/.env.',
-        at: new Date().toISOString(),
-      },
-      consecutive_errors: state.consecutive_errors,
-      pt_date: state.pt_date,
-      requests_today: state.requests_today,
-      tokens_today: state.tokens_today,
-      fallback_count_today: state.fallback_count_today,
-      rate_limit_count_today: state.rate_limit_count_today,
-      rpm_last_minute: rpmLastMinute,
-      tpm_last_minute: tpmLastMinute,
-      last_request_tokens: state.last_request_tokens,
-    };
-  }
-
-  return {
-    status: state.status,
-    action_required: state.action_required,
-    model,
-    api_key_configured: true,
+  const shared = {
+    model: activeModel,
+    primary_model: primaryModel,
+    active_model: activeModel,
+    fallback_models: fallbackModels,
+    model_substituted: Boolean(state.model_substituted && activeModel !== primaryModel),
+    substitution_reason: state.substitution_reason || null,
+    last_substitution_at: state.last_substitution_at || null,
     last_ok_at: state.last_ok_at,
-    last_error: state.last_error,
     consecutive_errors: state.consecutive_errors,
     pt_date: state.pt_date,
     requests_today: state.requests_today,
@@ -359,6 +386,29 @@ export function getGeminiHealthStatus() {
     rpm_last_minute: rpmLastMinute,
     tpm_last_minute: tpmLastMinute,
     last_request_tokens: state.last_request_tokens,
+  };
+
+  if (!apiKeyConfigured) {
+    return {
+      ...shared,
+      status: 'KEY_ACTION_REQUIRED',
+      action_required: true,
+      api_key_configured: false,
+      last_error: {
+        code: null,
+        reason: 'GEMINI_API_KEY_NOT_SET',
+        summary: 'GEMINI_API_KEY belum diatur di backend/.env.',
+        at: new Date().toISOString(),
+      },
+    };
+  }
+
+  return {
+    ...shared,
+    status: state.status,
+    action_required: state.action_required,
+    api_key_configured: true,
+    last_error: state.last_error,
   };
 }
 
@@ -616,12 +666,82 @@ function buildGreetingReply(message) {
   return 'Halo! Saya Si Ladziz, asisten operasional Dapur Ladziz. Kamu bisa tanya ringkasan omzet, cek stok menipis, daftar menu, pengeluaran, atau ide paket menu.';
 }
 
+async function generateWithModelFallback({ client, contents, config = {}, timeoutMs }) {
+  const candidates = getModelCandidates();
+  const primaryModel = candidates[0];
+  let primaryFailure = null;
+  let lastFailure = null;
+  const attempts = [];
+
+  for (const candidateModel of candidates) {
+    try {
+      const response = await client.models.generateContent({
+        model: candidateModel,
+        contents,
+        config: {
+          ...config,
+          abortSignal: AbortSignal.timeout(timeoutMs),
+        },
+      });
+
+      const reply = String(response?.text || '').trim();
+      if (reply) {
+        attempts.push({ model: candidateModel, ok: true });
+        return {
+          ok: true,
+          model: candidateModel,
+          primaryModel,
+          substituted: candidateModel !== primaryModel,
+          primaryFailure,
+          attempts,
+          response,
+          reply,
+        };
+      }
+
+      const emptyFailure = {
+        httpStatus: null,
+        healthStatus: 'NETWORK_ERROR',
+        fallbackReason: 'GEMINI_EMPTY_RESPONSE',
+        actionRequired: false,
+        summary: `Model ${candidateModel} mengembalikan respons kosong.`,
+      };
+      attempts.push({ model: candidateModel, ok: false, reason: emptyFailure.fallbackReason });
+      if (candidateModel === primaryModel) primaryFailure = emptyFailure;
+      lastFailure = emptyFailure;
+    } catch (err) {
+      const classified = classifyGeminiError(err);
+      attempts.push({ model: candidateModel, ok: false, reason: classified.fallbackReason });
+      console.warn(`Model ${candidateModel} gagal (${classified.fallbackReason}):`, err.message);
+
+      if (candidateModel === primaryModel) primaryFailure = classified;
+      lastFailure = classified;
+
+      if (classified.healthStatus === 'KEY_ACTION_REQUIRED') {
+        break;
+      }
+    }
+  }
+
+  return {
+    ok: false,
+    primaryModel,
+    attempts,
+    lastFailure: lastFailure || {
+      httpStatus: null,
+      healthStatus: 'NETWORK_ERROR',
+      fallbackReason: 'GEMINI_ERROR',
+      actionRequired: false,
+      summary: 'Semua model Gemini gagal merespons.',
+    },
+  };
+}
+
 /**
- * Run a lightweight live probe to verify that GEMINI_API_KEY and the configured model work.
+ * Run a lightweight live probe to verify that GEMINI_API_KEY and configured models work.
  */
 export async function testGeminiConnection() {
   const client = getGeminiClient();
-  const model = getConfiguredModel();
   if (!client) {
     recordGeminiFailure(
       {
@@ -637,29 +757,32 @@ export async function testGeminiConnection() {
   }
 
   const timeoutMs = Math.max(3000, Number(process.env.GEMINI_TIMEOUT_MS || DEFAULT_TIMEOUT_MS));
-  try {
-    const response = await client.models.generateContent({
-      model,
-      contents: 'Balas OK',
-      config: {
-        temperature: 0,
-        maxOutputTokens: 8,
-        abortSignal: AbortSignal.timeout(timeoutMs),
-      },
+  const result = await generateWithModelFallback({
+    client,
+    contents: 'Balas OK',
+    config: { temperature: 0, maxOutputTokens: 128 },
+    timeoutMs,
+  });
+
+  if (result.ok) {
+    recordGeminiSuccess(result.response?.usageMetadata, {
+      activeModel: result.model,
+      primaryModel: result.primaryModel,
+      substituted: result.substituted,
+      primaryFailure: result.primaryFailure,
     });
-    recordGeminiSuccess(response?.usageMetadata);
-    return getGeminiHealthStatus();
-  } catch (err) {
-    recordGeminiFailure(classifyGeminiError(err), { countFallback: false });
-    return getGeminiHealthStatus();
+  } else {
+    recordGeminiFailure(result.lastFailure, { countFallback: false });
   }
+
+  return getGeminiHealthStatus();
 }
 
 /**
- * Generate a Dapur Ladziz-grounded assistant reply using Gemini with deterministic DB fallback.
+ * Generate a Dapur Ladziz-grounded assistant reply using Gemini with automatic model substitution and DB fallback.
  */
 export async function askDapurLadzizChat({ message, history = [], user = null }) {
-  const model = getConfiguredModel();
+  const primaryModel = getConfiguredModel();
   const trimmedMessage = String(message || '').trim();
 
   if (GREETING_PATTERN.test(trimmedMessage)) {
@@ -667,7 +790,9 @@ export async function askDapurLadzizChat({ message, history = [], user = null })
     return {
       reply: buildGreetingReply(trimmedMessage),
       source: 'greeting-local',
-      model,
+      model: primaryModel,
+      primary_model: primaryModel,
+      model_substituted: false,
       db_available: null,
       ai_health: getGeminiHealthStatus(),
     };
@@ -689,6 +814,8 @@ export async function askDapurLadzizChat({ message, history = [], user = null })
       source: 'db-fallback',
       fallback_reason: 'GEMINI_API_KEY_NOT_SET',
       model: null,
+      primary_model: primaryModel,
+      model_substituted: false,
       db_available: storeContext.db_available,
       ai_health: getGeminiHealthStatus(),
     };
@@ -701,56 +828,46 @@ export async function askDapurLadzizChat({ message, history = [], user = null })
     { role: 'user', parts: [{ text: trimmedMessage }] },
   ];
 
-  try {
-    const response = await client.models.generateContent({
-      model,
-      contents,
-      config: {
-        systemInstruction,
-        temperature: 0.2,
-        maxOutputTokens: 1024,
-        abortSignal: AbortSignal.timeout(timeoutMs),
-      },
+  const result = await generateWithModelFallback({
+    client,
+    contents,
+    config: {
+      systemInstruction,
+      temperature: 0.2,
+      maxOutputTokens: 1024,
+    },
+    timeoutMs,
+  });
+
+  if (result.ok) {
+    recordGeminiSuccess(result.response?.usageMetadata, {
+      activeModel: result.model,
+      primaryModel: result.primaryModel,
+      substituted: result.substituted,
+      primaryFailure: result.primaryFailure,
     });
-
-    const reply = String(response?.text || '').trim();
-    if (!reply) {
-      recordGeminiFailure({
-        httpStatus: null,
-        healthStatus: 'NETWORK_ERROR',
-        fallbackReason: 'GEMINI_EMPTY_RESPONSE',
-        actionRequired: false,
-        summary: 'Layanan Gemini mengembalikan respons kosong.',
-      });
-      return {
-        reply: buildFallbackReply(trimmedMessage, storeContext),
-        source: 'db-fallback',
-        fallback_reason: 'GEMINI_EMPTY_RESPONSE',
-        model,
-        db_available: storeContext.db_available,
-        ai_health: getGeminiHealthStatus(),
-      };
-    }
-
-    recordGeminiSuccess(response?.usageMetadata);
     return {
-      reply,
+      reply: result.reply,
       source: 'gemini',
-      model,
-      db_available: storeContext.db_available,
-      ai_health: getGeminiHealthStatus(),
-    };
-  } catch (err) {
-    const classified = classifyGeminiError(err);
-    console.warn(`Gagal memanggil Gemini API (${classified.fallbackReason}):`, err.message);
-    recordGeminiFailure(classified);
-    return {
-      reply: buildFallbackReply(trimmedMessage, storeContext),
-      source: 'db-fallback',
-      fallback_reason: classified.fallbackReason,
-      model,
+      model: result.model,
+      primary_model: result.primaryModel,
+      model_substituted: result.substituted,
+      attempted_models: result.attempts.map((a) => a.model),
       db_available: storeContext.db_available,
       ai_health: getGeminiHealthStatus(),
     };
   }
+
+  recordGeminiFailure(result.lastFailure);
+  return {
+    reply: buildFallbackReply(trimmedMessage, storeContext),
+    source: 'db-fallback',
+    fallback_reason: result.lastFailure.fallbackReason,
+    model: null,
+    primary_model: result.primaryModel,
+    model_substituted: false,
+    attempted_models: result.attempts.map((a) => a.model),
+    db_available: storeContext.db_available,
+    ai_health: getGeminiHealthStatus(),
+  };
 }

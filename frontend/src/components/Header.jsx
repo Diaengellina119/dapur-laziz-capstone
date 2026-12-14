@@ -1,8 +1,18 @@
-import React from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import ChatAssistant from './ChatAssistant';
 
+const formatCurrentDate = () =>
+  new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
 export default function Header({ currentUser, handleLogout, setSidebarOpen, sidebarOpen, aiHealth, onAiHealthChange }) {
-  const currentDate = "24 November 2026";
+  const [currentDate, setCurrentDate] = useState(formatCurrentDate);
+
+  useEffect(() => {
+    const syncDate = () => setCurrentDate(formatCurrentDate());
+    syncDate();
+    const intervalId = setInterval(syncDate, 60000);
+    return () => clearInterval(intervalId);
+  }, []);
 
   return (
     <header className="h-16 bg-white border-b border-[#E5E7EB] flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30 shadow-xs font-poppins shrink-0">

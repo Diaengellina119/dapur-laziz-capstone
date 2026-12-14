@@ -1,4 +1,4 @@
-export const MENU_CATEGORIES = ['Ayam', 'Paket', 'Nasi Cokot', 'Add on', 'Minuman'];
+export const MENU_CATEGORIES = ['Ayam', 'Paket', 'Nasi Cokot', 'Add-on', 'Minuman'];
 
 export const POS_CATEGORIES = ['Semua', ...MENU_CATEGORIES];
 

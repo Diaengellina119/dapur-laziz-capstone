@@ -861,7 +861,7 @@ export const AiService = {
       const response = await apiClient.post(
         '/ai/chat',
         { message, history },
-        { timeout: 20000 }
+        { timeout: 35000 }
       );
       const reply = response.data?.reply ?? response.data?.message ?? response.data?.answer;
       if (typeof reply === 'string' && reply.trim()) {
@@ -869,6 +869,8 @@ export const AiService = {
           reply: reply.trim(),
           source: response.data?.source || 'gemini',
           model: response.data?.model || null,
+          primary_model: response.data?.primary_model || null,
+          model_substituted: Boolean(response.data?.model_substituted),
           fallback_reason: response.data?.fallback_reason || null,
           ai_health: response.data?.ai_health || null,
         };
@@ -901,7 +903,7 @@ export const AiService = {
     if (!token || token === 'mock_jwt_token_dia_stevan_a26') {
       throw new Error('Login terhubung database diperlukan untuk menguji koneksi Gemini.');
     }
-    const response = await apiClient.post('/ai/test', {}, { timeout: 20000 });
+    const response = await apiClient.post('/ai/test', {}, { timeout: 35000 });
     return response.data?.ai_health || null;
   }
 };
