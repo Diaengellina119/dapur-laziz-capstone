@@ -1,58 +1,45 @@
 import bcrypt from 'bcryptjs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import pool from '../config/db.js';
 
-async function seed() {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
+const DEFAULT_PASSWORD = 'dapurlaziz123';
 
-    const passwordHash = await bcrypt.hash('dapurlaziz123', 10);
-    const userRes = await client.query(
-      `
-      INSERT INTO users (username, password_hash, nama, role)
-      VALUES ('zakiy', $1, 'Abdulloh Zakiy', 'Karyawan')
-      ON CONFLICT (username) DO UPDATE SET nama = EXCLUDED.nama
-      RETURNING id
-      `,
-      [passwordHash]
+const DEFAULT_USERS = [
+  { username: 'zakiy', nama: 'Abdulloh Zakiy', role: 'Karyawan' },
+  { username: 'TitinSofia123', nama: 'Titin Sofia', role: 'Admin Sistem' },
+  { username: 'Diaengellina', nama: 'Dia Engellina Putri', role: 'Admin Sistem' }
+];
+
+const isDirectRun = () => {
+  if (!process.argv[1]) return false;
+  return path.resolve(process.argv[1]).toLowerCase() === path.resolve(fileURLToPath(import.meta.url)).toLowerCase();
+};
+
+export async function seedUsers() {
+  const passwordHash = await bcrypt.hash(DEFAULT_PASSWORD, 10);
+  let inserted = 0;
+
+  for (const user of DEFAULT_USERS) {
+    const result = await pool.query(
+      `INSERT INTO users (username, password_hash, nama, role)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (username) DO NOTHING
+       RETURNING id`,
+      [user.username, passwordHash, user.nama, user.role]
     );
-    const userId = userRes.rows[0].id;
-
-    const menuCount = await client.query('SELECT COUNT(*)::int AS count FROM menus');
-    if (menuCount.rows[0].count === 0) {
-      await client.query(`
-        INSERT INTO menus (nama_menu, kategori, harga, stok, image_url)
-        VALUES
-          ('Ayam Geprek Original', 'Makanan', 15000, 30, '/assets/ayam-geprek.png'),
-          ('Ayam Geprek Keju', 'Makanan', 18000, 25, '/assets/ayam-keju.png'),
-          ('Ayam Celup Dapur Laziz', 'Makanan', 14000, 25, '/assets/ayam-celup.png'),
-          ('Es Teh Manis', 'Minuman', 5000, 50, '/assets/es-teh.png'),
-          ('Paket Hemat Geprek + Es Teh', 'Paket', 18000, 20, '/assets/paket.png')
-      `);
-    }
-
-    const expCount = await client.query('SELECT COUNT(*)::int AS count FROM expenses');
-    if (expCount.rows[0].count === 0) {
-      await client.query(
-        `
-        INSERT INTO expenses (tanggal, kategori, keterangan, nominal, created_by)
-        VALUES
-          (CURRENT_DATE, 'Bahan Baku / Kulakan', 'Ayam Broiler 5kg & Cabai', 125000, $1),
-          (CURRENT_DATE, 'Kemasan (Box / Plastik / Cup)', 'Box Nasi & Cup Es Teh', 35000, $1)
-        `,
-        [userId]
-      );
-    }
-
-    await client.query('COMMIT');
-    console.log('Seed data Dapur Laziz berhasil dijalankan.');
-  } catch (err) {
-    await client.query('ROLLBACK');
-    console.error('Error saat seed:', err);
-  } finally {
-    client.release();
-    await pool.end();
+    inserted += result.rowCount;
   }
+
+  console.log(`[seed] users: ${inserted} akun baru ditambahkan, ${DEFAULT_USERS.length - inserted} akun existing dipertahankan.`);
 }
 
-seed();
+if (isDirectRun()) {
+  seedUsers()
+    .then(() => console.log('[seed] users selesai.'))
+    .catch((err) => {
+      console.error('[seed] users gagal:', err.message);
+      process.exitCode = 1;
+    })
+    .finally(() => pool.end());
+}

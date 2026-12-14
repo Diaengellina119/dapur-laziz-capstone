@@ -4,6 +4,11 @@ import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 import pool from '../config/db.js';
 
+const isDirectRun = () => {
+  if (!process.argv[1]) return false;
+  return path.resolve(process.argv[1]).toLowerCase() === path.resolve(fileURLToPath(import.meta.url)).toLowerCase();
+};
+
 const DATASET_PATH = process.env.DATASET_PATH
   ? path.resolve(process.env.DATASET_PATH)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../data-science/input/Dataset_Awal_Berlabel_Final_Fix.xlsx');
@@ -207,52 +212,41 @@ const buildTimestamp = (transactionId) => {
 
 const roundCash = (total) => Math.ceil(total / 5000) * 5000;
 
-const seedTransactions = async () => {
-  const reader = createWorkbookReader(DATASET_PATH);
-  const detailRows = reader.readSheetObjects('Transaksi_Detail_Analitik').filter((row) => row.transaction_id);
-
-  const grouped = new Map();
-  for (const row of detailRows) {
-    const transactionId = String(row.transaction_id).trim();
-    if (!grouped.has(transactionId)) grouped.set(transactionId, []);
-    grouped.get(transactionId).push(row);
-  }
-
-  const transactionIds = [...grouped.keys()].sort();
+export const seedTransactions = async () => {
   const client = await pool.connect();
+  let inTransaction = false;
 
   try {
-    await client.query('BEGIN');
-
-    await client.query('DELETE FROM transaction_items');
-    await client.query('DELETE FROM transactions');
-
-    for (const menu of OFFICIAL_MENUS) {
-      await client.query(
-        `INSERT INTO menus (menu_code, nama_menu, kategori, harga, stok, is_active, ukuran)
-         VALUES ($1, $2, $3, $4, 20, TRUE, $5)
-         ON CONFLICT (menu_code) DO UPDATE SET
-           nama_menu = EXCLUDED.nama_menu,
-           kategori = EXCLUDED.kategori,
-           harga = EXCLUDED.harga,
-           ukuran = EXCLUDED.ukuran,
-           is_active = TRUE`,
-        [menu.menu_code, menu.name, menu.category, menu.price, menu.ukuran]
-      );
+    const existing = await client.query('SELECT COUNT(*)::int AS total FROM transactions');
+    const existingTotal = existing.rows[0].total;
+    if (existingTotal > 0) {
+      console.log(`[seed] transactions dilewati: ${existingTotal} transaksi sudah tersedia.`);
+      return;
     }
 
-    await client.query('DELETE FROM menus WHERE menu_code IS NULL OR menu_code <> ALL($1::text[])', [MENU_CODES]);
+    const reader = createWorkbookReader(DATASET_PATH);
+    const detailRows = reader.readSheetObjects('Transaksi_Detail_Analitik').filter((row) => row.transaction_id);
 
-    const menuResult = await client.query('SELECT id, menu_code, nama_menu, harga FROM menus WHERE menu_code = ANY($1::text[])', [MENU_CODES]);
-    const menuById = new Map();
+    const grouped = new Map();
+    for (const row of detailRows) {
+      const transactionId = String(row.transaction_id).trim();
+      if (!grouped.has(transactionId)) grouped.set(transactionId, []);
+      grouped.get(transactionId).push(row);
+    }
+
+    const transactionIds = [...grouped.keys()].sort();
+
+    await client.query('BEGIN');
+    inTransaction = true;
+
+    const menuResult = await client.query('SELECT id, menu_code, nama_menu FROM menus WHERE menu_code = ANY($1::text[])', [MENU_CODES]);
     const menuByCode = new Map();
     for (const row of menuResult.rows) {
-      menuByCode.set(row.menu_code, { id: row.id, name: row.nama_menu, price: Number(row.harga) });
-      menuById.set(String(row.id), row);
+      menuByCode.set(row.menu_code, { id: row.id, name: row.nama_menu });
     }
 
     if (menuByCode.size !== OFFICIAL_MENUS.length) {
-      throw new Error(`Sinkronisasi menu gagal: ${menuByCode.size} dari ${OFFICIAL_MENUS.length} menu tersedia`);
+      throw new Error(`Menu master belum lengkap (${menuByCode.size} dari ${OFFICIAL_MENUS.length}); jalankan seedMenus terlebih dahulu`);
     }
 
     let transactionCount = 0;
@@ -326,19 +320,26 @@ const seedTransactions = async () => {
     );
 
     await client.query('COMMIT');
+    inTransaction = false;
     console.log(
-      `Seed transaksi selesai: ${verification.rows[0].total_transaksi} transaksi, ` +
+      `[seed] transactions: ${verification.rows[0].total_transaksi} transaksi, ` +
       `${verification.rows[0].total_item} item, omzet Rp ${verification.rows[0].total_omzet}, ` +
       `Tunai ${verification.rows[0].total_tunai}, QRIS ${verification.rows[0].total_qris}.`
     );
   } catch (err) {
-    await client.query('ROLLBACK');
-    console.error('Seed transaksi gagal:', err.message);
-    process.exitCode = 1;
+    if (inTransaction) await client.query('ROLLBACK');
+    throw err;
   } finally {
     client.release();
-    await pool.end();
   }
 };
 
-seedTransactions();
+if (isDirectRun()) {
+  seedTransactions()
+    .then(() => console.log('[seed] transactions selesai.'))
+    .catch((err) => {
+      console.error('[seed] transactions gagal:', err.message);
+      process.exitCode = 1;
+    })
+    .finally(() => pool.end());
+}
