@@ -211,7 +211,7 @@ export default function App() {
       setCurrentView('kasir');
       await loadData();
     } catch {
-      showToast('Login Gagal! Silakan gunakan akun demo atau hubungi Admin.', 'error');
+      showToast('Login gagal! Periksa kembali username dan kata sandi Anda.', 'error');
     }
   };
 
