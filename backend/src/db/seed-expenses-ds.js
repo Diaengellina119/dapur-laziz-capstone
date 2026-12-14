@@ -10,6 +10,11 @@ const EXPECTED_TOTAL = 3144890;
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const csvPath = resolve(currentDir, '../../../data-science/dataset/referensi/pengeluaran_aktual.csv');
 
+const isDirectRun = () => {
+  if (!process.argv[1]) return false;
+  return resolve(process.argv[1]).toLowerCase() === resolve(fileURLToPath(import.meta.url)).toLowerCase();
+};
+
 const parseCsvLine = (line) => {
   const values = [];
   let current = '';
@@ -50,14 +55,23 @@ const readExpenseRows = () => {
 
 const toRoundedInt = (value) => Math.round(Number(String(value).replace(/[^0-9.-]/g, '')));
 
-async function seedExpenses() {
-  const rows = readExpenseRows();
+export async function seedExpenses() {
   const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
+  let inTransaction = false;
 
-    const removed = await client.query('DELETE FROM expenses WHERE expense_code IS NULL');
-    let upserted = 0;
+  try {
+    const existing = await client.query('SELECT COUNT(*)::int AS total FROM expenses');
+    const existingTotal = existing.rows[0].total;
+    if (existingTotal > 0) {
+      console.log(`[seed] expenses dilewati: ${existingTotal} baris pengeluaran sudah tersedia.`);
+      return;
+    }
+
+    const rows = readExpenseRows();
+    await client.query('BEGIN');
+    inTransaction = true;
+
+    let inserted = 0;
 
     for (const row of rows) {
       const kategori = String(row.kategori_pengeluaran || '').trim();
@@ -73,16 +87,7 @@ async function seedExpenses() {
 
       await client.query(
         `INSERT INTO expenses (expense_code, tanggal, kategori, keterangan, nominal, jumlah, satuan, harga_satuan, source_reference)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         ON CONFLICT (expense_code) DO UPDATE SET
-           tanggal = EXCLUDED.tanggal,
-           kategori = EXCLUDED.kategori,
-           keterangan = EXCLUDED.keterangan,
-           nominal = EXCLUDED.nominal,
-           jumlah = EXCLUDED.jumlah,
-           satuan = EXCLUDED.satuan,
-           harga_satuan = EXCLUDED.harga_satuan,
-           source_reference = EXCLUDED.source_reference`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
         [
           row.expense_id,
           row.tanggal,
@@ -95,7 +100,7 @@ async function seedExpenses() {
           row.source_reference ? row.source_reference.slice(0, 100) : null
         ]
       );
-      upserted += 1;
+      inserted += 1;
     }
 
     const check = await client.query('SELECT COUNT(*)::int AS total_rows, COALESCE(SUM(nominal), 0)::bigint AS total_nominal FROM expenses');
@@ -107,16 +112,22 @@ async function seedExpenses() {
     }
 
     await client.query('COMMIT');
-    console.log(`Seeding pengeluaran DS selesai: ${upserted} baris diproses, ${removed.rowCount} baris lama tanpa expense_code dihapus.`);
-    console.log(`Verifikasi OK: ${totalRows} baris, total nominal ${totalNominal}.`);
+    inTransaction = false;
+    console.log(`[seed] expenses: ${inserted} baris pengeluaran DS ditambahkan (total nominal ${totalNominal}).`);
   } catch (err) {
-    await client.query('ROLLBACK');
-    console.error('Error saat seeding pengeluaran DS:', err.message);
-    process.exitCode = 1;
+    if (inTransaction) await client.query('ROLLBACK');
+    throw err;
   } finally {
     client.release();
-    await pool.end();
   }
 }
 
-seedExpenses();
+if (isDirectRun()) {
+  seedExpenses()
+    .then(() => console.log('[seed] expenses selesai.'))
+    .catch((err) => {
+      console.error('[seed] expenses gagal:', err.message);
+      process.exitCode = 1;
+    })
+    .finally(() => pool.end());
+}
