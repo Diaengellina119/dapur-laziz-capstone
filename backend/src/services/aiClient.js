@@ -1,4 +1,4 @@
-export async function fetchAiBundling({ period, bundleSize, user }) {
+export async function fetchAiBundling({ period, bundleSize, strategy = 'best_seller', hppRatio = 0.6, user }) {
   const aiBaseUrl = process.env.AI_SERVICE_URL;
   if (!aiBaseUrl) {
     return { ok: false, reason: 'AI_SERVICE_URL_NOT_SET' };
@@ -11,6 +11,8 @@ export async function fetchAiBundling({ period, bundleSize, user }) {
     const targetUrl = new URL(aiPath, aiBaseUrl);
     targetUrl.searchParams.set('period', String(period));
     targetUrl.searchParams.set('bundle_size', String(bundleSize));
+    targetUrl.searchParams.set('strategy', String(strategy));
+    targetUrl.searchParams.set('hpp_ratio', String(hppRatio));
 
     const response = await fetch(targetUrl.toString(), {
       method: 'GET',

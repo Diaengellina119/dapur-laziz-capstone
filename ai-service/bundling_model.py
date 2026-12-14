@@ -1,24 +1,39 @@
 """
-Market Basket Analysis & Bundling Recommendation Model for Dapur Laziz.
+Market Basket Analysis & Strategic Bundling Recommendation Model for Dapur Laziz.
 
-Uses Frequent Itemset Mining (Support, Confidence, Lift) over transaction
-baskets to recommend optimal menu bundles of size 2..6.
+Supports 3 bundling strategies:
+1. best_seller  : Combines top-selling menus with a light bundle discount (~10%).
+2. mix_promo    : Pairs top-selling anchor menus with slow-moving menus + stronger promo (~18%).
+3. slow_moving  : Bundles slow-moving menus with clearance promo (~22%) to boost sell-through.
+
+Enforces Paket vs Satuan rules:
+- Existing 'Paket' menus (already include Nasi + Sambal + Lalapan) are kept intact.
+- Never pairs a 'Paket' menu with redundant 'Add on Nasi' or 'Add on Sambal'.
+- Never reconstructs an existing 'Paket' from standalone Ayam Krispy + Nasi + Sambal.
+
+Computes Profit Comparison (Promo vs Tanpa Promo) using configurable HPP ratio.
 """
 
 from __future__ import annotations
 
 import csv
 import json
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import datetime, timedelta
 from itertools import combinations
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+
+StrategyType = Literal["best_seller", "mix_promo", "slow_moving"]
+
+REDUNDANT_WITH_PAKET_IDS = {"M010", "M011", "M012"}  # Sambal Merah, Sambal Hijau, Add on Nasi
+KRISPY_SOLO_IDS = {"M001", "M002", "M003"}
 
 
 def format_rp(amount: int) -> str:
     """Format integer amount as Indonesian Rupiah string like 'Rp14.000'."""
-    return f"Rp{amount:,}".replace(",", ".")
+    sign = "-" if amount < 0 else ""
+    return f"{sign}Rp{abs(amount):,}".replace(",", ".")
 
 
 def parse_rupiah(value: str | int | float) -> int:
@@ -41,7 +56,7 @@ def shorten_menu_name(name: str) -> str:
 
 
 class BundlingRecommender:
-    """Association-rule & co-occurrence based menu bundling model."""
+    """Association-rule & strategic bundling recommendation model."""
 
     def __init__(self) -> None:
         self.menus: dict[str, dict[str, Any]] = {}
@@ -89,8 +104,12 @@ class BundlingRecommender:
                         "tanggal": tgl_str,
                         "hari": row["hari"].strip(),
                         "items": set(),
+                        "quantities": {},
                     }
                 baskets[trn_id]["items"].add(menu_id)
+                baskets[trn_id]["quantities"][menu_id] = (
+                    baskets[trn_id]["quantities"].get(menu_id, 0) + qty
+                )
 
                 if self.max_date is None or tgl > self.max_date:
                     self.max_date = tgl
@@ -110,7 +129,7 @@ class BundlingRecommender:
         out = Path(artifact_path)
         out.parent.mkdir(parents=True, exist_ok=True)
         payload = {
-            "model_type": "market_basket_association_v1",
+            "model_type": "market_basket_strategic_v2",
             "trained_at": self.trained_at,
             "max_date": self.max_date.strftime("%Y-%m-%d") if self.max_date else None,
             "total_transactions": len(self.transactions),
@@ -142,63 +161,214 @@ class BundlingRecommender:
         filtered = [t for t in self.transactions if t["tanggal"] >= cutoff_str]
         return filtered if filtered else self.transactions
 
+    def _is_valid_bundle(self, comb: tuple[str, ...]) -> bool:
+        """
+        Enforce Paket vs Satuan business rules:
+        1. If bundle contains a 'Paket' menu, do not pair it with Add-on Nasi or Sambal
+           (already included inside Paket).
+        2. Do not reconstruct an existing Paket from standalone Ayam Krispy + Nasi + Sambal.
+        """
+        comb_set = set(comb)
+        has_paket = any(
+            self.menus.get(m, {}).get("kategori_menu") == "Paket" for m in comb_set
+        )
+        if has_paket and (comb_set & REDUNDANT_WITH_PAKET_IDS):
+            return False
+
+        has_krispy_solo = bool(comb_set & KRISPY_SOLO_IDS)
+        has_nasi = "M012" in comb_set
+        has_sambal = bool(comb_set & {"M010", "M011"})
+        if has_krispy_solo and has_nasi and has_sambal:
+            return False
+
+        return True
+
+    def _compute_bundle_price(self, normal_price: int, strategy: StrategyType) -> int:
+        """Ensure bundle price is always meaningfully cheaper than normal price."""
+        discount_map = {
+            "best_seller": 0.08,   # ~8% hemat untuk paket laris
+            "mix_promo": 0.15,     # ~15% promo menarik agar item kurang laku ikut terjual
+            "slow_moving": 0.20,   # ~20% promo agresif untuk dorong item kurang laku
+        }
+        rate = discount_map.get(strategy, 0.08)
+        raw = normal_price * (1.0 - rate)
+        # Round down to nearest Rp500 so even small bundles get a clean discount
+        rounded = int(raw // 500 * 500)
+        if rounded >= normal_price:
+            rounded = normal_price - 1000
+        return max(2000, rounded)
+
+    def _compute_profit_comparison(
+        self,
+        normal_price: int,
+        bundle_price: int,
+        baseline_units: int,
+        strategy: StrategyType,
+        hpp_ratio: float,
+    ) -> dict[str, Any]:
+        """Compare estimated gross profit with promo vs without promo."""
+        hpp_total = int(round(normal_price * hpp_ratio))
+        margin_normal_unit = normal_price - hpp_total
+        margin_promo_unit = bundle_price - hpp_total
+
+        uplift_map = {
+            "best_seller": 0.40,   # +40% volume dari paket bundling laris
+            "mix_promo": 0.75,     # +75% volume item kurang laku terbawa anchor laris
+            "slow_moving": 1.10,   # +110% volume karena promo diskon agresif
+        }
+        uplift_rate = uplift_map.get(strategy, 0.20)
+        safe_baseline = max(5, baseline_units)
+        promo_units = max(safe_baseline + 1, int(round(safe_baseline * (1.0 + uplift_rate))))
+
+        profit_no_promo = margin_normal_unit * safe_baseline
+        profit_with_promo = margin_promo_unit * promo_units
+        profit_diff = profit_with_promo - profit_no_promo
+
+        revenue_no_promo = normal_price * safe_baseline
+        revenue_with_promo = bundle_price * promo_units
+
+        discount_amount = normal_price - bundle_price
+        discount_pct = round((discount_amount / normal_price) * 100, 1) if normal_price > 0 else 0.0
+
+        if profit_diff > 0:
+            verdict = (
+                f"Menguntungkan: estimasi laba naik {format_rp(profit_diff)} "
+                f"berkat proyeksi kenaikan penjualan +{int(uplift_rate * 100)}%."
+            )
+        elif margin_promo_unit > 0:
+            verdict = (
+                f"Strategi penetrasi: margin per paket tetap positif ({format_rp(margin_promo_unit)}), "
+                f"selisih total laba {format_rp(profit_diff)}."
+            )
+        else:
+            verdict = "Peringatan: diskon terlalu dalam untuk asumsi HPP ini, pertimbangkan kurangi diskon."
+
+        return {
+            "hpp_ratio": round(hpp_ratio, 2),
+            "estimated_hpp": hpp_total,
+            "discount_amount": discount_amount,
+            "discount_pct": discount_pct,
+            "margin_without_promo_unit": margin_normal_unit,
+            "margin_with_promo_unit": margin_promo_unit,
+            "baseline_units": safe_baseline,
+            "promo_units": promo_units,
+            "uplift_pct": int(uplift_rate * 100),
+            "revenue_without_promo": revenue_no_promo,
+            "revenue_with_promo": revenue_with_promo,
+            "profit_without_promo": profit_no_promo,
+            "profit_with_promo": profit_with_promo,
+            "profit_diff": profit_diff,
+            "verdict": verdict,
+        }
+
     def recommend(
         self,
         period: int = 30,
         bundle_size: int = 2,
         top_k: int = 3,
+        strategy: StrategyType = "best_seller",
+        hpp_ratio: float = 0.60,
     ) -> list[dict[str, Any]]:
-        """
-        Generate top-k menu bundling recommendations of exact `bundle_size`.
-
-        Returns items matching the backend/frontend contract:
-        { id, title, badge, reason, price, isTop, items, metrics }
-        """
+        """Generate top-k strategic menu bundling recommendations."""
         baskets = self._filter_transactions(period)
         n_tx = len(baskets)
-        if n_tx == 0:
+        if n_tx == 0 or not self.menus:
             return []
 
         single_counts: Counter[str] = Counter()
+        sold_units: Counter[str] = Counter()
         subset_counts: Counter[tuple[str, ...]] = Counter()
-        pair_or_k_counts: Counter[tuple[str, ...]] = Counter()
+        comb_counts: Counter[tuple[str, ...]] = Counter()
 
         for tx in baskets:
             items = sorted(set(tx["items"]))
+            quantities = tx.get("quantities", {})
             for m in items:
                 single_counts[m] += 1
+                sold_units[m] += int(quantities.get(m, 1))
             if bundle_size > 2 and len(items) >= bundle_size - 1:
                 for sub in combinations(items, bundle_size - 1):
                     subset_counts[sub] += 1
             if len(items) >= bundle_size:
                 for comb in combinations(items, bundle_size):
-                    pair_or_k_counts[comb] += 1
+                    comb_counts[comb] += 1
 
+        all_menu_ids = sorted(
+            self.menus.keys(),
+            key=lambda m: sold_units.get(m, 0),
+            reverse=True,
+        )
+        n_menus = len(all_menu_ids)
+        top_half = set(all_menu_ids[: max(1, n_menus // 2)])
+        bottom_half = set(all_menu_ids[max(1, n_menus // 2) :])
+
+        # Build candidate pool from all valid combinations of size `bundle_size`
+        # so mix_promo and slow_moving also discover strong strategic bundles
+        # even if two slow items rarely co-occurred naturally.
+        max_sold = max(sold_units.values()) if sold_units else 1
         candidates: list[dict[str, Any]] = []
-        for comb, count in pair_or_k_counts.items():
+
+        for comb in combinations(sorted(self.menus.keys()), bundle_size):
+            if not self._is_valid_bundle(comb):
+                continue
+
+            comb_set = set(comb)
+            if strategy == "best_seller":
+                # Prefer combinations where all or most items are in top_half
+                if not (comb_set & top_half):
+                    continue
+            elif strategy == "mix_promo":
+                # Must combine at least 1 top-selling anchor AND at least 1 slow-moving item
+                if not ((comb_set & top_half) and (comb_set & bottom_half)):
+                    continue
+            elif strategy == "slow_moving":
+                # Focus on slow-moving items only
+                if not comb_set.issubset(bottom_half):
+                    continue
+
+            count = comb_counts.get(comb, 0)
             support = count / n_tx
             expected_support = 1.0
             for m in comb:
                 expected_support *= max(single_counts[m] / n_tx, 1e-9)
-            lift = support / expected_support if expected_support > 0 else 1.0
+            lift = (support / expected_support) if (count > 0 and expected_support > 0) else 1.0
 
-            # Best confidence among rules (comb \ {x}) -> {x}
             best_conf = 0.0
             for target in comb:
-                antecedent = tuple(m for m in comb if m != target)
+                ant = tuple(m for m in comb if m != target)
                 ant_count = (
-                    single_counts[antecedent[0]]
-                    if len(antecedent) == 1
-                    else subset_counts.get(antecedent, 0)
+                    single_counts[antecedent_0]
+                    if len(ant) == 1 and (antecedent_0 := ant[0])
+                    else subset_counts.get(ant, 0)
                 )
                 if ant_count > 0:
                     best_conf = max(best_conf, count / ant_count)
 
-            # Diversity bonus: reward bundles spanning multiple menu categories
-            categories = {self.menus[m]["kategori_menu"] for m in comb if m in self.menus}
-            diversity_bonus = 1.0 + 0.12 * max(0, len(categories) - 1)
+            categories = {self.menus[m]["kategori_menu"] for m in comb}
+            diversity_bonus = 1.0 + 0.15 * max(0, len(categories) - 1)
 
-            score = support * (1.0 + min(lift, 3.0)) * (0.5 + best_conf) * diversity_bonus
+            avg_popularity = sum(sold_units[m] / max_sold for m in comb) / bundle_size
+            avg_slowness = 1.0 - avg_popularity
+
+            if strategy == "best_seller":
+                score = (
+                    (0.45 + support * 4.0)
+                    * (0.6 + avg_popularity)
+                    * (1.0 + min(lift, 3.0) * 0.25)
+                    * diversity_bonus
+                )
+            elif strategy == "mix_promo":
+                top_items_score = max(sold_units[m] / max_sold for m in comb if m in top_half)
+                slow_items_score = max(1.0 - (sold_units[m] / max_sold) for m in comb if m in bottom_half)
+                score = (
+                    (0.5 + top_items_score)
+                    * (0.5 + slow_items_score)
+                    * (1.0 + support * 3.0)
+                    * diversity_bonus
+                )
+            else:  # slow_moving
+                score = (0.5 + avg_slowness * 2.0) * (1.0 + support * 2.0) * diversity_bonus
+
             candidates.append(
                 {
                     "comb": comb,
@@ -207,63 +377,63 @@ class BundlingRecommender:
                     "confidence": best_conf,
                     "lift": lift,
                     "score": score,
+                    "min_sold": min(sold_units[m] for m in comb),
                 }
             )
 
-        # Sort by composite AI score, then frequency count
         candidates.sort(key=lambda x: (x["score"], x["count"]), reverse=True)
 
-        # Fallback if dataset has fewer baskets of size >= bundle_size
-        if len(candidates) < top_k:
-            popular_ids = [m for m, _ in single_counts.most_common()]
-            existing = {c["comb"] for c in candidates}
-            for comb in combinations(popular_ids[:8], bundle_size):
-                sorted_comb = tuple(sorted(comb))
-                if sorted_comb not in existing:
-                    candidates.append(
-                        {
-                            "comb": sorted_comb,
-                            "count": 0,
-                            "support": 0.0,
-                            "confidence": 0.0,
-                            "lift": 1.0,
-                            "score": 0.0,
-                        }
-                    )
-                    existing.add(sorted_comb)
-                if len(candidates) >= top_k:
-                    break
+        strategy_labels = {
+            "best_seller": ("Paling Laris", "Paket Andalan Terlaris"),
+            "mix_promo": ("Laris + Kurang Laku + Promo", "Paket Promo Cross-Sell"),
+            "slow_moving": ("Kurang Laku + Promo", "Paket Promo Cuci Gudang"),
+        }
+        top_badge, other_badge = strategy_labels.get(strategy, ("Rekomendasi AI", "Kombinasi AI"))
 
         results: list[dict[str, Any]] = []
         for idx, cand in enumerate(candidates[:top_k]):
             comb = cand["comb"]
-            menu_objs = [self.menus[m] for m in comb if m in self.menus]
+            menu_objs = [self.menus[m] for m in comb]
             short_names = [m["short_name"] for m in menu_objs]
             normal_price = sum(m["harga"] for m in menu_objs)
+            bundle_price = self._compute_bundle_price(normal_price, strategy)
+            hemat = normal_price - bundle_price
 
-            # Apply ~10% bundling discount rounded down to nearest Rp1.000
-            discounted = int((normal_price * 0.90) // 1000 * 1000)
-            bundle_price = max(3000, discounted if discounted < normal_price else normal_price - 1000)
-            hemat = max(0, normal_price - bundle_price)
+            # Baseline units estimated from minimum sold item in the bundle (conservative)
+            baseline_units = max(5, cand["min_sold"] // 2)
+            profit_info = self._compute_profit_comparison(
+                normal_price=normal_price,
+                bundle_price=bundle_price,
+                baseline_units=baseline_units,
+                strategy=strategy,
+                hpp_ratio=hpp_ratio,
+            )
 
-            if cand["count"] > 0:
+            if strategy == "best_seller":
                 reason = (
-                    f"Dibeli bersamaan pada {cand['count']} dari {n_tx} transaksi "
-                    f"(support {cand['support']*100:.1f}%, confidence {cand['confidence']*100:.1f}%, "
-                    f"lift {cand['lift']:.2f}x). Hemat {format_rp(hemat)} "
-                    f"dari harga normal {format_rp(normal_price)}."
+                    f"Kombinasi menu terlaris (dibeli bersamaan {cand['count']}x dari {n_tx} transaksi, "
+                    f"lift {cand['lift']:.2f}x). Lebih hemat {format_rp(hemat)} ({profit_info['discount_pct']}%) "
+                    f"dari harga satuan {format_rp(normal_price)}."
+                )
+            elif strategy == "mix_promo":
+                anchors = [self.menus[m]["short_name"] for m in comb if m in top_half]
+                slows = [self.menus[m]["short_name"] for m in comb if m in bottom_half]
+                reason = (
+                    f"Menggabungkan menu laris ({', '.join(anchors)}) untuk menarik penjualan menu kurang laku "
+                    f"({', '.join(slows)}) dengan promo hemat {format_rp(hemat)} ({profit_info['discount_pct']}%)."
                 )
             else:
                 reason = (
-                    f"Kombinasi menu terlaris dalam {period} hari terakhir. "
-                    f"Hemat {format_rp(hemat)} dari harga normal {format_rp(normal_price)}."
+                    f"Promo khusus menu kurang laku agar cepat terjual, dengan potongan {format_rp(hemat)} "
+                    f"({profit_info['discount_pct']}%) dari harga normal {format_rp(normal_price)}."
                 )
 
             results.append(
                 {
                     "id": idx + 1,
                     "title": f"Paket Bundling: {' + '.join(short_names)}",
-                    "badge": "Rekomendasi AI Terbaik" if idx == 0 else "Kombinasi AI",
+                    "badge": top_badge if idx == 0 else other_badge,
+                    "strategy": strategy,
                     "reason": reason,
                     "price": bundle_price,
                     "normal_price": normal_price,
@@ -274,6 +444,8 @@ class BundlingRecommender:
                             "nama_menu": m["nama_menu"],
                             "harga": m["harga"],
                             "kategori": m["kategori_menu"],
+                            "total_sold": sold_units.get(m["menu_id"], 0),
+                            "tier": "Laris" if m["menu_id"] in top_half else "Kurang Laku",
                         }
                         for m in menu_objs
                     ],
@@ -284,8 +456,8 @@ class BundlingRecommender:
                         "confidence": round(cand["confidence"], 4),
                         "lift": round(cand["lift"], 4),
                     },
+                    "profit_comparison": profit_info,
                 }
             )
 
         return results
-

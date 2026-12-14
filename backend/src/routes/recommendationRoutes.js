@@ -139,7 +139,7 @@ function enrichRecommendation(rec, menus, index) {
 }
 
 router.get('/bundling', verifyToken, validateBundlingQuery, async (req, res) => {
-  const { period, bundleSize } = req.validatedAiParams;
+  const { period, bundleSize, strategy, hppRatio } = req.validatedAiParams;
 
   let menus = [];
   try {
@@ -151,6 +151,8 @@ router.get('/bundling', verifyToken, validateBundlingQuery, async (req, res) => 
   const aiResult = await fetchAiBundling({
     period,
     bundleSize,
+    strategy,
+    hppRatio,
     user: req.user,
   });
 
@@ -161,6 +163,8 @@ router.get('/bundling', verifyToken, validateBundlingQuery, async (req, res) => 
       requested_by: req.user.username,
       period,
       bundle_size: bundleSize,
+      strategy,
+      hpp_ratio: hppRatio,
       recommendations: aiResult.recommendations.map((rec, index) => enrichRecommendation(rec, menus, index)),
     });
   }
