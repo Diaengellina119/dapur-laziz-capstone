@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 
 export default function LoginPage({ handleLoginSubmit }) {
   const [showPassword, setShowPassword] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center relative bg-gradient-to-br from-amber-50/40 via-white to-red-50/30 overflow-hidden font-poppins px-4">
@@ -44,7 +46,8 @@ export default function LoginPage({ handleLoginSubmit }) {
               <input
                 name="username"
                 type="text"
-                defaultValue="zakiy"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 placeholder="Masukkan username"
                 required
                 className="w-full h-11 bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 text-sm focus:outline-none focus:border-[#830908] focus:bg-white transition"
@@ -63,7 +66,8 @@ export default function LoginPage({ handleLoginSubmit }) {
               <input
                 name="password"
                 type={showPassword ? 'text' : 'password'}
-                defaultValue="dapurlaziz123"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan kata sandi"
                 required
                 className="w-full h-11 bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-11 text-sm focus:outline-none focus:border-[#830908] focus:bg-white transition"
@@ -94,16 +98,6 @@ export default function LoginPage({ handleLoginSubmit }) {
             Masuk ke POS
           </button>
         </form>
-
-        {/* Demo Credentials Box */}
-        <div className="mt-6 pt-4 border-t border-gray-100 w-full text-center">
-          <p className="text-[11px] text-gray-500 mb-1.5 font-medium">Akun Demo Pengujian:</p>
-          <div className="inline-flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-full text-[11px] text-gray-700">
-            <span>User: <strong className="text-[#830908]">zakiy</strong></span>
-            <span>•</span>
-            <span>Pass: <strong className="text-[#830908]">dapurlaziz123</strong></span>
-          </div>
-        </div>
       </div>
     </div>
   );
