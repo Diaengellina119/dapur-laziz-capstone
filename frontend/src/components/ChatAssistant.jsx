@@ -123,7 +123,9 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
                   <p className="text-sm font-bold leading-tight">Asisten Si Ladziz</p>
                   {chatSource && (
                     <span className="px-1.5 py-0.5 rounded bg-white/20 text-[9px] font-semibold tracking-wide">
-                      {SOURCE_LABELS[chatSource] || 'Mode Lokal'}
+                      {chatSource === 'gemini' && aiHealth?.model_substituted
+                        ? `Cadangan: ${aiHealth.active_model}`
+                        : SOURCE_LABELS[chatSource] || 'Mode Lokal'}
                     </span>
                   )}
                 </div>
@@ -139,6 +141,14 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
               ×
             </button>
           </div>
+
+          {aiHealth && aiHealth.status === 'OK' && aiHealth.model_substituted && (
+            <div className="px-3 py-2 text-[11px] border-b leading-snug bg-amber-50 border-amber-200 text-amber-900">
+              <span className="font-bold">Model Substitusi Aktif: </span>
+              Model utama ({aiHealth.primary_model}) tidak merespons, otomatis beralih ke{' '}
+              <span className="font-semibold">{aiHealth.active_model}</span>.
+            </div>
+          )}
 
           {aiHealth && aiHealth.status !== 'OK' && aiHealth.status !== 'UNKNOWN' && (
             <div

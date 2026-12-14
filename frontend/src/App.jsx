@@ -132,7 +132,10 @@ export default function App() {
       const status = await AiService.testConnection();
       setAiHealth(status);
       if (status?.status === 'OK') {
-        showToast(`Gemini AI (${status.model}) aktif dan sehat.`, 'success');
+        const msg = status.model_substituted
+          ? `Gemini aktif dengan model substitusi ${status.active_model} (utama ${status.primary_model} sedang gangguan).`
+          : `Gemini AI (${status.model}) aktif dan sehat.`;
+        showToast(msg, status.model_substituted ? 'warning' : 'success');
       } else {
         showToast(status?.last_error?.summary || 'Layanan Gemini memerlukan perhatian.', 'warning');
       }
