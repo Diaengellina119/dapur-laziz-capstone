@@ -806,7 +806,9 @@ export default function PengaturanPage({
                   }`}
                 >
                   {aiHealth?.status === 'OK'
-                    ? 'Aktif & Sehat'
+                    ? aiHealth.model_substituted
+                      ? 'Aktif (Model Substitusi)'
+                      : 'Aktif & Sehat'
                     : aiHealth?.status === 'KEY_ACTION_REQUIRED'
                     ? 'Perlu Ganti API Key'
                     : aiHealth?.status === 'MODEL_UNAVAILABLE'
@@ -819,7 +821,13 @@ export default function PengaturanPage({
                 </span>
               </div>
 
-              {aiHealth?.last_error?.summary ? (
+              {aiHealth?.model_substituted ? (
+                <div className="p-3 rounded-lg border text-[11px] bg-amber-50 border-amber-200 text-amber-900">
+                  <span className="font-bold">Substitusi Otomatis Aktif: </span>
+                  Model utama ({aiHealth.primary_model}) gagal ({aiHealth.substitution_reason}), sistem otomatis beralih ke{' '}
+                  <span className="font-semibold">{aiHealth.active_model}</span>.
+                </div>
+              ) : aiHealth?.last_error?.summary ? (
                 <div
                   className={`p-3 rounded-lg border text-[11px] ${
                     aiHealth.action_required
@@ -840,8 +848,13 @@ export default function PengaturanPage({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="p-2.5 bg-gray-50 rounded-lg border border-gray-200">
-                  <p className="text-[10px] text-gray-500">Model</p>
-                  <p className="font-bold text-gray-800 truncate">{aiHealth?.model || '-'}</p>
+                  <p className="text-[10px] text-gray-500">Model Aktif</p>
+                  <p className="font-bold text-gray-800 truncate">{aiHealth?.active_model || aiHealth?.model || '-'}</p>
+                  {aiHealth?.fallback_models?.length > 0 && (
+                    <p className="text-[9px] text-gray-500 truncate mt-0.5">
+                      Cadangan: {aiHealth.fallback_models.join(', ')}
+                    </p>
+                  )}
                 </div>
                 <div className="p-2.5 bg-gray-50 rounded-lg border border-gray-200">
                   <p className="text-[10px] text-gray-500">Request / Token Hari Ini</p>
