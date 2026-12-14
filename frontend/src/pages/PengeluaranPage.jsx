@@ -6,6 +6,15 @@ import { getPeriodRange, getTodayWibKey, matchesFilter, toWibDateKey } from '../
 const getAmount = (item) => Number(item?.amount ?? item?.nominal ?? 0) || 0;
 const getTotal = (item) => Number(item?.total ?? item?.total_bayar ?? 0) || 0;
 
+const EXPENSE_CATEGORY_BADGES = {
+  'Bahan Baku': 'bg-rose-100 text-rose-800 border border-rose-200',
+  'Bahan Pendukung': 'bg-amber-100 text-amber-800 border border-amber-200',
+  Kemasan: 'bg-sky-100 text-sky-800 border border-sky-200',
+  Operasional: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+};
+
+const DEFAULT_EXPENSE_BADGE = 'bg-rose-100 text-rose-800 border border-rose-200';
+
 const formatJumlah = (item) => {
   const satuan = item?.satuan ? String(item.satuan).trim() : '';
   const jumlah = item?.jumlah;
@@ -221,7 +230,7 @@ export default function PengeluaranPage({
                           {toWibDateKey(exp.date) || exp.date}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
-                          <span className="inline-block bg-[#FDF3D8] text-[#D97706] font-semibold text-[10px] px-3 py-1 rounded-full">
+                          <span className={`inline-block font-semibold text-[10px] px-3 py-1 rounded-full ${EXPENSE_CATEGORY_BADGES[exp.category] || DEFAULT_EXPENSE_BADGE}`}>
                             {exp.category || 'Bahan Baku'}
                           </span>
                         </td>

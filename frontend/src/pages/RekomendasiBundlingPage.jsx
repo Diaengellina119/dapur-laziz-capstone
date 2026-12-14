@@ -1,34 +1,30 @@
 import React, { useState } from 'react';
 
+const DEFAULT_MENU_IMAGE = '/assets/images/ayam-krispi.png';
+
 export default function RekomendasiBundlingPage({
   recommendations = [],
   aiPeriod,
   setAiPeriod,
   aiBundleSize,
   setAiBundleSize,
-  aiFallback,
-  setAiFallback,
-  aiMeta = {},
   onGenerateBundling,
   menus = [],
-  addToCart,
   formatRp,
   setCurrentView,
-  showToast
+  showToast,
+  onApplyBundle
 }) {
   const [isGenerating, setIsGenerating] = useState(false);
+  const [applyingId, setApplyingId] = useState(null);
 
   const top3Recommendations = recommendations.slice(0, 3);
 
   const handleGenerate = async () => {
     setIsGenerating(true);
     try {
-      const res = await onGenerateBundling?.(aiPeriod, aiBundleSize);
-      if (res?.ai_status === 'fallback') {
-        showToast('Layanan AI tidak aktif, menampilkan rekomendasi cadangan.', 'warning');
-      } else {
-        showToast('Analisis Bundling AI berhasil dimuat ulang!', 'success');
-      }
+      await onGenerateBundling?.(aiPeriod, aiBundleSize);
+      showToast('Analisis Bundling AI berhasil dimuat ulang!', 'success');
     } catch (err) {
       console.error('Gagal memuat rekomendasi bundling:', err);
       showToast('Gagal memuat rekomendasi bundling.', 'error');
@@ -37,16 +33,14 @@ export default function RekomendasiBundlingPage({
     }
   };
 
-  const handleApplyToPOS = (rec) => {
-    addToCart({
-      id: 880 + rec.id,
-      name: rec.title,
-      price: rec.price || 26000,
-      stock: 50,
-      category: 'Paket'
-    });
-    showToast(`Paket "${rec.title}" berhasil ditambahkan ke keranjang kasir!`, 'success');
-    setCurrentView('kasir');
+  const handleApplyToPOS = async (rec) => {
+    if (applyingId !== null) return;
+    setApplyingId(rec.id);
+    try {
+      await onApplyBundle?.(rec);
+    } finally {
+      setApplyingId(null);
+    }
   };
 
   const sortedMenus = [...menus].sort((a, b) => (b.sold || 0) - (a.sold || 0));
@@ -59,18 +53,12 @@ export default function RekomendasiBundlingPage({
       />
 
       <div className="relative z-10 flex flex-col xl:flex-row items-start gap-6 w-full">
-        {/* Left: AI Controls & Bundling Cards */}
         <div className="flex-1 min-w-0 w-full space-y-6">
           <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base sm:text-lg font-bold text-gray-800">
                 Pengaturan Analisis Bundling Berbasis AI
               </h2>
-              {aiMeta?.source && (
-                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 border border-gray-200">
-                  Sumber: {aiMeta.source}
-                </span>
-              )}
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 pt-1">
@@ -127,19 +115,6 @@ export default function RekomendasiBundlingPage({
                 {isGenerating ? 'Menganalisis...' : 'Buat Bundling'}
               </button>
             </div>
-
-            <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-xs text-gray-500">
-              <span>Simulasi Fallback UI (Jika Server AI offline):</span>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={aiFallback}
-                  onChange={(e) => setAiFallback(e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#830908]"></div>
-              </label>
-            </div>
           </div>
 
           <div className="flex items-center justify-between">
@@ -151,52 +126,67 @@ export default function RekomendasiBundlingPage({
             </span>
           </div>
 
-          {aiFallback && (
-            <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs flex items-center gap-2">
-              <span>
-                Mode Fallback Aktif: Menampilkan rekomendasi cadangan kedai
-                {aiMeta?.fallback_reason ? ` (${aiMeta.fallback_reason})` : ''}.
-              </span>
-            </div>
-          )}
-
-          <div className="space-y-3">
+          <div className="space-y-4">
             {top3Recommendations.map((rec, index) => {
-              const isTop = index === 0;
+              const bundleItems = Array.isArray(rec.items) ? rec.items.slice(0, 3) : [];
+              const isApplying = applyingId === rec.id;
               return (
                 <div
                   key={rec.id}
-                  className="bg-[#830908] text-white rounded-[10px] p-4 sm:p-4.5 shadow-xs relative transition hover:shadow-md"
+                  className="bg-white border border-stone-200 rounded-2xl shadow-sm border-l-4 border-l-[#8B1E1E] p-4 sm:p-5 transition hover:shadow-md"
                 >
-                  <div className="flex items-start justify-between gap-3 mb-1">
-                    <h4 className="text-xs sm:text-sm font-bold text-white leading-snug flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="text-sm sm:text-base font-bold text-stone-800 leading-snug flex-1">
                       {rec.title}
                     </h4>
-                    {isTop && (
-                      <span className="text-amber-300 text-base shrink-0" title="Paket Teratas">
-                        👑
-                      </span>
-                    )}
+                    <span className="shrink-0 bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                      Rekomendasi #{index + 1}
+                    </span>
                   </div>
 
-                  <p className="text-[11px] sm:text-xs text-white/95 leading-relaxed font-normal mt-1">
-                    <span className="font-bold text-amber-200">Alasan :</span> {rec.reason}
+                  {bundleItems.length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 mt-3">
+                      {bundleItems.map((menu, menuIndex) => (
+                        <div
+                          key={`${rec.id}-${menu.id ?? menuIndex}`}
+                          className="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl pl-1.5 pr-3 py-1.5 max-w-full"
+                        >
+                          <img
+                            src={menu.image_url || DEFAULT_MENU_IMAGE}
+                            alt={menu.nama_menu || `Menu ${menuIndex + 1}`}
+                            className="w-11 h-11 rounded-lg object-cover shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = DEFAULT_MENU_IMAGE;
+                            }}
+                          />
+                          <span className="text-[11px] sm:text-xs font-semibold text-stone-700 leading-tight max-w-[150px]">
+                            {menu.nama_menu}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <p className="text-stone-600 text-sm leading-relaxed mt-3">
+                    {rec.reason}
                   </p>
 
-                  <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/20">
+                  <div className="border-t border-stone-100 pt-3 mt-4 flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] text-white/75 block">Harga Paket</span>
-                      <span className="text-sm font-extrabold text-white">
-                        {formatRp(rec.price || 26000)}
+                      <span className="text-[11px] text-stone-500 block">Harga Paket</span>
+                      <span className="text-lg font-extrabold text-[#8B1E1E]">
+                        {formatRp(rec.price || 0)}
                       </span>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => handleApplyToPOS(rec)}
-                      className="bg-white hover:bg-amber-100 text-[#830908] font-bold text-xs px-3.5 py-1.5 rounded-[6px] shadow-xs transition active:scale-95"
+                      disabled={isApplying}
+                      className="bg-[#8B1E1E] hover:bg-[#741717] disabled:opacity-60 text-white font-bold text-xs px-4 py-2 rounded-[8px] shadow-xs transition active:scale-95"
                     >
-                      Terapkan ke Kasir
+                      {isApplying ? 'Menerapkan...' : 'Terapkan ke Kasir'}
                     </button>
                   </div>
                 </div>
@@ -216,7 +206,6 @@ export default function RekomendasiBundlingPage({
           </div>
         </div>
 
-        {/* Right Sidebar: Menu Terlaris */}
         <div className="w-full xl:w-[320px] shrink-0 bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-4">
           <h3 className="text-base font-bold text-gray-800">Menu Terlaris</h3>
 
@@ -228,20 +217,27 @@ export default function RekomendasiBundlingPage({
               >
                 <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 bg-white border border-gray-200">
                   <img
-                    src={item.image}
+                    src={item.image || DEFAULT_MENU_IMAGE}
                     alt={item.name}
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = '/assets/images/ayam-krispi.png';
+                      e.currentTarget.src = DEFAULT_MENU_IMAGE;
                     }}
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-gray-800 truncate">{item.name}</p>
+                  <div className="flex items-center gap-1 min-w-0">
+                    <p className="text-xs font-bold text-gray-800 truncate">{item.name}</p>
+                    {item.is_ai_generated === true && (
+                      <span className="shrink-0 bg-purple-100 text-purple-700 border border-purple-200 text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+                        AI
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-[#830908] font-bold mt-0.5">{formatRp(item.price)}</p>
                   <p className="text-[11px] text-gray-700 font-medium mt-0.5">
-                    Terjual <span className="font-bold">{item.sold || 100}</span>
+                    Terjual <span className="font-bold">{item.sold || 0}</span>
                   </p>
                 </div>
               </div>
@@ -254,7 +250,7 @@ export default function RekomendasiBundlingPage({
               onClick={() => setCurrentView('riwayat')}
               className="w-full py-2.5 bg-[#F4F4F4] hover:bg-gray-200 text-[#830908] font-bold text-xs rounded-xl transition text-center block"
             >
-              Lihat Riwayat Penjualan &gt;&gt;
+              Lihat Riwayat Transaksi &gt;&gt;
             </button>
           </div>
         </div>

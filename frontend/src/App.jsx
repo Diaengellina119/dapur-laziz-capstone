@@ -92,12 +92,6 @@ export default function App() {
 
   const [aiPeriod, setAiPeriod] = useState('30 Hari Terakhir');
   const [aiBundleSize, setAiBundleSize] = useState('Kombinasi 4 Menu');
-  const [aiFallback, setAiFallback] = useState(false);
-  const [aiMeta, setAiMeta] = useState({
-    ai_status: 'fallback',
-    source: 'db-smart-fallback',
-    fallback_reason: ''
-  });
   const [aiHealth, setAiHealth] = useState(null);
 
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
@@ -118,12 +112,6 @@ export default function App() {
     const bundleSize = parseBundleSize(sizeLabel);
     const res = await RecommendationService.getBundling(period, bundleSize);
     setRecommendations(res?.recommendations || []);
-    setAiFallback(res?.ai_status === 'fallback');
-    setAiMeta({
-      ai_status: res?.ai_status || 'fallback',
-      source: res?.source || 'db-smart-fallback',
-      fallback_reason: res?.fallback_reason || ''
-    });
     return res;
   }, [aiPeriod, aiBundleSize]);
 
@@ -170,12 +158,6 @@ export default function App() {
       setExpenses(e || []);
       setSummary(s || {});
       setRecommendations(r?.recommendations || []);
-      setAiFallback(r?.ai_status === 'fallback');
-      setAiMeta({
-        ai_status: r?.ai_status || 'fallback',
-        source: r?.source || 'db-smart-fallback',
-        fallback_reason: r?.fallback_reason || ''
-      });
       setEmployees(emps || []);
       setCurrentUser((prev) => {
         const emp = (emps || []).find((item) => item?.username === prev?.username);
@@ -193,6 +175,26 @@ export default function App() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleApplyBundle = useCallback(async (rec) => {
+    try {
+      const result = await RecommendationService.applyBundle(rec);
+      const menuName = result?.menu?.name || rec?.title || 'Paket bundling';
+      showToast(`Paket "${menuName}" berhasil diterapkan ke kasir!`, 'success');
+      await loadData();
+      setCurrentView('kasir');
+      return result?.menu || null;
+    } catch (err) {
+      if (err?.response?.status === 409) {
+        showToast(err.response.data?.message || 'Paket dengan nama yang sama sudah aktif.', 'warning');
+        await loadData();
+        setCurrentView('kasir');
+        return err.response.data?.menu || null;
+      }
+      showToast(err?.message || 'Gagal menerapkan paket ke kasir.', 'error');
+      return null;
+    }
+  }, [loadData, showToast]);
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -547,12 +549,10 @@ export default function App() {
               setAiPeriod={setAiPeriod}
               aiBundleSize={aiBundleSize}
               setAiBundleSize={setAiBundleSize}
-              aiFallback={aiFallback}
-              setAiFallback={setAiFallback}
-              aiMeta={aiMeta}
               onGenerateBundling={handleFetchBundling}
               menus={menus}
               addToCart={addToCart}
+              onApplyBundle={handleApplyBundle}
               formatRp={formatRp}
               setCurrentView={setCurrentView}
               showToast={showToast}
