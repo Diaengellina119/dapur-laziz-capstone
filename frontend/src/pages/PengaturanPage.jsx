@@ -2,6 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import Pagination from '../components/Pagination';
 import { DEFAULT_MENU_CATEGORY, MENU_CATEGORIES } from '../constants/menuCategories';
 
+const GEMINI_MODEL_PRESETS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3.6-flash',
+  'gemini-3.7-flash',
+];
+
 export default function PengaturanPage({
   settingsTab,
   setSettingsTab,
@@ -24,8 +32,11 @@ export default function PengaturanPage({
   formatRp,
   handleLogout,
   aiHealth = null,
+  aiSettings = null,
   onRefreshAiHealth,
-  onTestAiConnection
+  onTestAiConnection,
+  onSaveAiSettings,
+  onResetAiSettings
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Semua');
@@ -39,6 +50,27 @@ export default function PengaturanPage({
   const [tempEmpPhotoFile, setTempEmpPhotoFile] = useState(null);
   const [showEmployeePassword, setShowEmployeePassword] = useState(false);
   const [testingAi, setTestingAi] = useState(false);
+  const [savingAi, setSavingAi] = useState(false);
+  const [showAiKey, setShowAiKey] = useState(false);
+  const [aiApiKeyInput, setAiApiKeyInput] = useState('');
+  const [aiModelSelect, setAiModelSelect] = useState('gemini-3.5-flash-lite');
+  const [aiCustomModel, setAiCustomModel] = useState('');
+  const [aiFallbackModelsInput, setAiFallbackModelsInput] = useState('gemini-3.1-flash-lite, gemini-3.5-flash');
+  const [aiTimeoutInput, setAiTimeoutInput] = useState(15000);
+
+  useEffect(() => {
+    if (!aiSettings) return;
+    const primary = aiSettings.primary_model || 'gemini-3.5-flash-lite';
+    if (GEMINI_MODEL_PRESETS.includes(primary)) {
+      setAiModelSelect(primary);
+      setAiCustomModel('');
+    } else {
+      setAiModelSelect('custom');
+      setAiCustomModel(primary);
+    }
+    setAiFallbackModelsInput((aiSettings.fallback_models || []).join(', '));
+    setAiTimeoutInput(aiSettings.timeout_ms || 15000);
+  }, [aiSettings]);
 
   const handleRunAiTest = async () => {
     if (!onTestAiConnection || testingAi) return;
@@ -47,6 +79,41 @@ export default function PengaturanPage({
       await onTestAiConnection();
     } finally {
       setTestingAi(false);
+    }
+  };
+
+  const handleSubmitAiSettings = async (e) => {
+    e.preventDefault();
+    if (!onSaveAiSettings || savingAi) return;
+    const primaryModel = aiModelSelect === 'custom' ? aiCustomModel.trim() : aiModelSelect;
+    setSavingAi(true);
+    try {
+      await onSaveAiSettings({
+        api_key: aiApiKeyInput.trim() || undefined,
+        primary_model: primaryModel,
+        fallback_models: aiFallbackModelsInput,
+        timeout_ms: Number(aiTimeoutInput) || 15000,
+        test_after_save: true,
+      });
+      setAiApiKeyInput('');
+      setShowAiKey(false);
+    } catch {
+      // Error toast is displayed by App handler
+    } finally {
+      setSavingAi(false);
+    }
+  };
+
+  const handleRunAiReset = async () => {
+    if (!onResetAiSettings || savingAi) return;
+    if (!window.confirm('Kembalikan API Key dan model AI ke konfigurasi default backend/.env?')) return;
+    setSavingAi(true);
+    try {
+      await onResetAiSettings();
+      setAiApiKeyInput('');
+      setShowAiKey(false);
+    } finally {
+      setSavingAi(false);
     }
   };
 
@@ -134,6 +201,7 @@ export default function PengaturanPage({
               { id: 'menu', label: 'Kelola Menu & Harga' },
               { id: 'qris', label: 'Profil Kedai & QRIS' },
               { id: 'karyawan', label: 'Akun & Karyawan' },
+              { id: 'ai', label: 'Pengaturan AI' },
               { id: 'panduan', label: 'Preferensi & Panduan' },
             ].map((tab) => {
               const isActive = settingsTab === tab.id;
@@ -750,48 +818,14 @@ export default function PengaturanPage({
           </div>
         )}
 
-        {settingsTab === 'panduan' && (
-          <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-6 shadow-xs space-y-5 font-poppins">
-            <h3 className="text-base font-bold text-gray-800 border-b border-gray-100 pb-2">
-              Panduan Penggunaan Website Dapur Laziz
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 space-y-1.5">
-                <h4 className="font-bold text-[#830908]">1. Alur Transaksi Kasir (POS)</h4>
-                <p className="text-gray-700 leading-relaxed">
-                  Pilih kategori menu, lalu klik pada menu untuk menambahkan ke keranjang. Masukkan diskon jika ada, lalu klik <strong>Lanjutkan Pembayaran</strong> untuk konfirmasi pembayaran Tunai atau QRIS.
-                </p>
-              </div>
-
-              <div className="p-4 bg-red-50 rounded-xl border border-red-200 space-y-1.5">
-                <h4 className="font-bold text-[#830908]">2. Rekap Penjualan &amp; Laba</h4>
-                <p className="text-gray-700 leading-relaxed">
-                  Pantau Total Omzet, Total Pengeluaran, dan Estimasi Laba Bersih. Visualisasi metode pembayaran menampilkan diagram lingkaran porsi Tunai vs QRIS.
-                </p>
-              </div>
-
-              <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-1.5">
-                <h4 className="font-bold text-emerald-900">3. Pengeluaran Usaha</h4>
-                <p className="text-gray-700 leading-relaxed">
-                  Catat belanja harian bahan baku kulakan, minyak goreng, dan operasional. Biaya ini langsung mengurangi omzet pada perhitungan laba bersih.
-                </p>
-              </div>
-
-              <div className="p-4 bg-blue-50 rounded-xl border border-blue-200 space-y-1.5">
-                <h4 className="font-bold text-blue-900">4. Analisis Bundling AI</h4>
-                <p className="text-gray-700 leading-relaxed">
-                  Sistem AI menganalisis menu yang sering dibeli bersamaan. Anda dapat langsung mengklik <strong>Terapkan ke Kasir</strong> untuk memasukkan paket bundling ke transaksi.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-4 bg-white rounded-xl border border-[#C4C4C4] space-y-3 text-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+        {settingsTab === 'ai' && (
+          <div className="flex flex-col xl:flex-row items-start gap-6 w-full">
+            <div className="flex-1 min-w-0 w-full bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-4 text-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
                 <div>
-                  <h4 className="font-bold text-gray-800 text-sm">Status Layanan AI Chatbot (Gemini)</h4>
-                  <p className="text-[11px] text-gray-500">
-                    Pantau apakah API Key Gemini sehat, terkena rate limit sementara (429), atau perlu diganti oleh Admin.
+                  <h3 className="font-bold text-gray-800 text-base">Status Layanan AI Chatbot (Gemini)</h3>
+                  <p className="text-[11px] text-gray-500 mt-0.5">
+                    Pantau apakah API Key Gemini sehat, memakai model cadangan, terkena limit (429), atau perlu diganti.
                   </p>
                 </div>
                 <span
@@ -842,7 +876,7 @@ export default function PengaturanPage({
                 <p className="text-[11px] text-gray-600">
                   {aiHealth?.status === 'OK'
                     ? 'API Key Gemini aktif dan merespons normal.'
-                    : 'Klik "Test Koneksi Gemini" untuk memverifikasi API Key saat ini.'}
+                    : 'Klik "Test Koneksi Gemini" atau simpan pengaturan untuk memverifikasi API Key.'}
                 </p>
               )}
 
@@ -876,6 +910,25 @@ export default function PengaturanPage({
                 </div>
               </div>
 
+              <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-600">
+                <div>
+                  <span className="font-semibold text-gray-700">API Key Aktif: </span>
+                  <span className="font-mono text-gray-800">
+                    {aiSettings?.api_key_configured ? aiSettings.api_key_masked : 'Belum diatur'}
+                  </span>
+                  {aiSettings?.api_key_configured && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-white border border-gray-200 text-[10px] font-semibold text-gray-600">
+                      {aiSettings.api_key_source === 'database' ? 'Database' : '.env'}
+                    </span>
+                  )}
+                </div>
+                <span>
+                  {aiSettings?.updated_at
+                    ? `Diubah ${new Date(aiSettings.updated_at).toLocaleString('id-ID')}${aiSettings.updated_by ? ` (${aiSettings.updated_by})` : ''}`
+                    : 'Memakai konfigurasi default .env'}
+                </span>
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <span className="text-[11px] text-gray-500">
                   Sukses terakhir:{' '}
@@ -899,6 +952,177 @@ export default function PengaturanPage({
                   </button>
                 </div>
               </div>
+            </div>
+
+            <div className="w-full xl:w-[380px] shrink-0 bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs text-xs space-y-4">
+              <div className="border-b border-gray-100 pb-2.5">
+                <h3 className="text-sm font-bold text-gray-800">Pengaturan API Gemini</h3>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  Ganti API key atau model chatbot langsung dari web tanpa mengubah kode.
+                </p>
+              </div>
+
+              <form onSubmit={handleSubmitAiSettings} className="space-y-3.5">
+                <div>
+                  <label className="text-gray-700 font-medium block mb-1">API Key Gemini Baru</label>
+                  <div className="relative">
+                    <input
+                      type={showAiKey ? 'text' : 'password'}
+                      value={aiApiKeyInput}
+                      onChange={(e) => setAiApiKeyInput(e.target.value)}
+                      placeholder={
+                        aiSettings?.api_key_configured
+                          ? 'Kosongkan jika tidak ingin mengganti key'
+                          : 'Masukkan Gemini API Key...'
+                      }
+                      autoComplete="off"
+                      className="w-full px-3 py-2 pr-14 bg-white border border-[#C4C4C4] rounded-[8px] font-mono text-[11px] focus:outline-none focus:border-[#830908]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAiKey((prev) => !prev)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-gray-500 hover:text-[#830908]"
+                    >
+                      {showAiKey ? 'Sembunyi' : 'Lihat'}
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-gray-400 mt-1">
+                    API key disimpan terenkripsi di database dan tidak pernah ditampilkan utuh.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="text-gray-700 font-medium block mb-1">Model Utama</label>
+                  <select
+                    value={aiModelSelect}
+                    onChange={(e) => setAiModelSelect(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908] cursor-pointer"
+                  >
+                    {GEMINI_MODEL_PRESETS.map((preset) => (
+                      <option key={preset} value={preset}>
+                        {preset}
+                      </option>
+                    ))}
+                    <option value="custom">Model kustom lainnya...</option>
+                  </select>
+                </div>
+
+                {aiModelSelect === 'custom' && (
+                  <div>
+                    <label className="text-gray-700 font-medium block mb-1">Nama Model Kustom</label>
+                    <input
+                      type="text"
+                      value={aiCustomModel}
+                      onChange={(e) => setAiCustomModel(e.target.value)}
+                      placeholder="Contoh: gemini-3.8-flash"
+                      required
+                      className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] font-mono text-[11px] focus:outline-none focus:border-[#830908]"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="text-gray-700 font-medium block mb-1">Model Cadangan (Substitusi Otomatis)</label>
+                  <input
+                    type="text"
+                    value={aiFallbackModelsInput}
+                    onChange={(e) => setAiFallbackModelsInput(e.target.value)}
+                    placeholder="gemini-3.1-flash-lite, gemini-3.5-flash"
+                    className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] font-mono text-[11px] focus:outline-none focus:border-[#830908]"
+                  />
+                  <p className="text-[10px] text-gray-400 mt-1">
+                    Pisahkan dengan koma; otomatis dicoba berurutan jika model utama gagal/limit.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="text-gray-700 font-medium block mb-1">Batas Timeout (ms)</label>
+                  <input
+                    type="number"
+                    min="3000"
+                    max="60000"
+                    step="500"
+                    value={aiTimeoutInput}
+                    onChange={(e) => setAiTimeoutInput(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-[#C4C4C4] rounded-[8px] focus:outline-none focus:border-[#830908]"
+                  />
+                </div>
+
+                <div className="space-y-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={savingAi}
+                    className="w-full py-2.5 bg-[#830908] hover:bg-[#6c0706] disabled:opacity-60 text-white font-bold rounded-[8px] shadow-xs transition active:scale-95"
+                  >
+                    {savingAi ? 'Menyimpan & Menguji...' : 'Simpan & Uji Koneksi'}
+                  </button>
+
+                  {aiSettings?.has_db_override && (
+                    <button
+                      type="button"
+                      onClick={handleRunAiReset}
+                      disabled={savingAi}
+                      className="w-full py-2 bg-white hover:bg-gray-50 disabled:opacity-60 text-gray-700 border border-[#C4C4C4] font-semibold rounded-[8px] transition"
+                    >
+                      Reset ke Default .env
+                    </button>
+                  )}
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {settingsTab === 'panduan' && (
+          <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-6 shadow-xs space-y-5 font-poppins">
+            <h3 className="text-base font-bold text-gray-800 border-b border-gray-100 pb-2">
+              Panduan Penggunaan Website Dapur Laziz
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 space-y-1.5">
+                <h4 className="font-bold text-[#830908]">1. Alur Transaksi Kasir (POS)</h4>
+                <p className="text-gray-700 leading-relaxed">
+                  Pilih kategori menu, lalu klik pada menu untuk menambahkan ke keranjang. Masukkan diskon jika ada, lalu klik <strong>Lanjutkan Pembayaran</strong> untuk konfirmasi pembayaran Tunai atau QRIS.
+                </p>
+              </div>
+
+              <div className="p-4 bg-red-50 rounded-xl border border-red-200 space-y-1.5">
+                <h4 className="font-bold text-[#830908]">2. Rekap Penjualan &amp; Laba</h4>
+                <p className="text-gray-700 leading-relaxed">
+                  Pantau Total Omzet, Total Pengeluaran, dan Estimasi Laba Bersih. Visualisasi metode pembayaran menampilkan diagram lingkaran porsi Tunai vs QRIS.
+                </p>
+              </div>
+
+              <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-1.5">
+                <h4 className="font-bold text-emerald-900">3. Pengeluaran Usaha</h4>
+                <p className="text-gray-700 leading-relaxed">
+                  Catat belanja harian bahan baku kulakan, minyak goreng, dan operasional. Biaya ini langsung mengurangi omzet pada perhitungan laba bersih.
+                </p>
+              </div>
+
+              <div className="p-4 bg-blue-50 rounded-xl border border-blue-200 space-y-1.5">
+                <h4 className="font-bold text-blue-900">4. Analisis Bundling AI</h4>
+                <p className="text-gray-700 leading-relaxed">
+                  Sistem AI menganalisis menu yang sering dibeli bersamaan. Anda dapat langsung mengklik <strong>Terapkan ke Kasir</strong> untuk memasukkan paket bundling ke transaksi.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-white rounded-xl border border-[#C4C4C4] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div>
+                <h4 className="font-bold text-gray-800">Status &amp; Pengaturan API AI (Gemini)</h4>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  Kelola API key Gemini, model utama, model cadangan, dan cek kesehatan koneksi asisten Si Ladziz.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSettingsTab('ai')}
+                className="px-3.5 py-2 bg-[#830908] hover:bg-[#6c0706] text-white font-semibold rounded-[8px] shrink-0 transition"
+              >
+                Buka Pengaturan AI
+              </button>
             </div>
 
             <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 text-xs text-gray-700">

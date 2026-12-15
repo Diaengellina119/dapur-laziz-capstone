@@ -54,3 +54,73 @@ export function validateChatRequest(req, res, next) {
   };
   return next();
 }
+
+const MODEL_NAME_REGEX = /^[a-zA-Z0-9._-]+$/;
+
+export function validateAiSettingsUpdate(req, res, next) {
+  const body = req.body || {};
+
+  const primaryModel = String(body.primary_model ?? '').trim();
+  if (!primaryModel || primaryModel.length > 100 || !MODEL_NAME_REGEX.test(primaryModel)) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Nama model utama tidak valid (hanya huruf, angka, titik, garis bawah, atau strip).',
+    });
+  }
+
+  const rawKey = body.api_key;
+  let apiKey = '';
+  if (rawKey !== undefined && rawKey !== null) {
+    if (typeof rawKey !== 'string') {
+      return res.status(400).json({ status: 'error', message: 'API key harus berupa teks.' });
+    }
+    apiKey = rawKey.trim();
+    if (apiKey) {
+      if (/\s/.test(apiKey) || apiKey.length < 10 || apiKey.length > 300) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Format API key tidak valid (10-300 karakter tanpa spasi).',
+        });
+      }
+    }
+  }
+
+  const rawFallbacks = body.fallback_models;
+  let fallbackModels = [];
+  if (Array.isArray(rawFallbacks)) {
+    fallbackModels = rawFallbacks.map((item) => String(item || '').trim()).filter(Boolean);
+  } else if (typeof rawFallbacks === 'string') {
+    fallbackModels = rawFallbacks.split(',').map((item) => item.trim()).filter(Boolean);
+  } else if (rawFallbacks !== undefined && rawFallbacks !== null) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Model cadangan harus berupa teks dipisahkan koma atau array.',
+    });
+  }
+
+  if (fallbackModels.length > 10 || fallbackModels.some((m) => m.length > 100 || !MODEL_NAME_REGEX.test(m))) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Salah satu nama model cadangan tidak valid (maksimal 10 model).',
+    });
+  }
+
+  const rawTimeout = body.timeout_ms ?? 15000;
+  const timeoutMs = Number(rawTimeout);
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 3000 || timeoutMs > 60000) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Timeout harus berupa bilangan bulat antara 3000 sampai 60000 ms.',
+    });
+  }
+
+  req.validatedAiSettings = {
+    apiKey,
+    primaryModel,
+    fallbackModels,
+    timeoutMs,
+    clearApiKey: Boolean(body.clear_api_key),
+    testAfterSave: body.test_after_save !== false,
+  };
+  return next();
+}
