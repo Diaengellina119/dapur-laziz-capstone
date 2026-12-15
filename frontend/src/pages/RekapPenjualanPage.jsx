@@ -412,10 +412,10 @@ export default function RekapPenjualanPage({
                   </p>
                   <p className={`text-xs font-bold ${index === 0 ? 'text-white' : 'text-gray-800'}`}>{rec.title}</p>
                   <div className="flex justify-between items-center gap-2 pt-1 text-[11px]">
-                    <span className={index === 0 ? 'text-white/80' : 'text-gray-500'}>
+                    <span className={`text-xs font-bold whitespace-nowrap shrink-0 ${index === 0 ? 'text-white/80' : 'text-gray-500'}`}>
                       {rec.price ? formatRp(rec.price) : 'Harga belum tersedia'}
                     </span>
-                    <span className={`font-extrabold text-sm ${index === 0 ? 'text-white' : 'text-[#830908]'}`}>
+                    <span className={`text-xs font-semibold text-right truncate min-w-0 ${index === 0 ? 'text-white' : 'text-[#830908]'}`}>
                       {rec.badge || 'Rekomendasi AI'}
                     </span>
                   </div>

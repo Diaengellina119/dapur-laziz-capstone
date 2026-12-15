@@ -92,7 +92,6 @@ export default function RekomendasiBundlingPage({
     setCurrentView('kasir');
   };
 
-  const sortedMenus = [...menus].sort((a, b) => (b.sold || 0) - (a.sold || 0));
   const activeStrategyInfo = STRATEGY_OPTIONS.find((s) => s.id === aiStrategy) || STRATEGY_OPTIONS[0];
 
   return (
@@ -102,9 +101,8 @@ export default function RekomendasiBundlingPage({
         style={{ backgroundImage: "url('/assets/images/bg-pattern.png')", backgroundSize: '360px' }}
       />
 
-      <div className="relative z-10 flex flex-col xl:flex-row items-start gap-6 w-full">
-        {/* Left: AI Controls & Bundling Cards */}
-        <div className="flex-1 min-w-0 w-full space-y-6">
+      <div className="relative z-10 w-full">
+        <div className="w-full space-y-6">
           <div className="bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base sm:text-lg font-bold text-gray-800">
@@ -117,7 +115,6 @@ export default function RekomendasiBundlingPage({
               )}
             </div>
 
-            {/* Segmented Buttons: Strategi Bundling */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-gray-700 block">
                 Strategi Rekomendasi Bundling
@@ -293,7 +290,6 @@ export default function RekomendasiBundlingPage({
                     <span className="font-bold text-amber-200">Alasan :</span> {rec.reason}
                   </p>
 
-                  {/* Ringkasan Harga Awal vs Harga Setelah Promo */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-black/20 border border-white/15 rounded-lg p-2.5 text-xs">
                     <div>
                       <span className="text-[10px] text-white/70 block">Harga Awal (Satuan)</span>
@@ -318,7 +314,6 @@ export default function RekomendasiBundlingPage({
                     </div>
                   </div>
 
-                  {/* Rincian Lengkap saat Card Diklik */}
                   {isExpanded && (
                     <div
                       onClick={(e) => e.stopPropagation()}
@@ -463,35 +458,6 @@ export default function RekomendasiBundlingPage({
             >
               {isGenerating ? 'Memuat Ulang...' : 'Muat Ulang Bundling'}
             </button>
-          </div>
-        </div>
-
-        {/* Right Sidebar: Menu Terlaris */}
-        <div className="w-full xl:w-[320px] shrink-0 bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-4">
-          <div>
-            <h3 className="text-sm font-bold text-gray-800">Menu Terlaris</h3>
-            <p className="text-[11px] text-gray-500 mt-0.5">
-              Referensi performa penjualan item aktif saat ini
-            </p>
-          </div>
-
-          <div className="divide-y divide-gray-100">
-            {sortedMenus.slice(0, 6).map((item, idx) => (
-              <div key={item.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-5 h-5 rounded-full bg-red-50 text-[#830908] font-bold text-[10px] flex items-center justify-center shrink-0">
-                    {idx + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-gray-800 truncate">{item.name}</p>
-                    <p className="text-[10px] text-gray-400">{formatRp(item.price)}</p>
-                  </div>
-                </div>
-                <span className="font-bold text-gray-700 shrink-0">
-                  {item.sold || 0} terjual
-                </span>
-              </div>
-            ))}
           </div>
         </div>
       </div>
