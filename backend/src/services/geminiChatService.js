@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 import pool from '../config/db.js';
+import { getResolvedAiConfig, maskApiKey } from './aiSettingsService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,9 +14,6 @@ const MASTER_MENU_CSV_PATH = path.resolve(
 );
 const TELEMETRY_PATH = path.join(os.tmpdir(), 'dapur-ladziz-gemini-telemetry.json');
 
-const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
-const DEFAULT_FALLBACK_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash'];
-const DEFAULT_TIMEOUT_MS = 15000;
 const MAX_HISTORY_TURNS = 6;
 const MAX_HISTORY_TEXT_LEN = 500;
 
@@ -126,44 +124,10 @@ function formatRupiah(value) {
   return `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
 }
 
-function getGeminiClient() {
-  const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) return null;
-  return new GoogleGenAI({ apiKey });
-}
-
-function getConfiguredModel() {
-  return String(process.env.GEMINI_MODEL || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
-}
-
-function getFallbackModels(primaryModel) {
-  const raw =
-    process.env.GEMINI_FALLBACK_MODELS !== undefined
-      ? process.env.GEMINI_FALLBACK_MODELS
-      : process.env.GEMINI_FALLBACK_MODEL;
-
-  const list =
-    raw !== undefined
-      ? String(raw)
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean)
-      : DEFAULT_FALLBACK_MODELS;
-
-  const seen = new Set([primaryModel]);
-  const deduped = [];
-  for (const name of list) {
-    if (!seen.has(name)) {
-      seen.add(name);
-      deduped.push(name);
-    }
-  }
-  return deduped;
-}
-
-function getModelCandidates() {
-  const primary = getConfiguredModel();
-  return [primary, ...getFallbackModels(primary)];
+function createGeminiClient(apiKey) {
+  const cleaned = String(apiKey || '').trim();
+  if (!cleaned) return null;
+  return new GoogleGenAI({ apiKey: cleaned });
 }
 
 function getPacificDateKey() {
@@ -357,13 +321,29 @@ function recordLocalGreeting() {
 }
 
 /**
+ * Clear stale model-error / substitution state when API settings are updated or reset.
+ */
+export function resetModelRuntimeNotice() {
+  const state = loadTelemetry();
+  state.status = 'UNKNOWN';
+  state.action_required = false;
+  state.active_model = null;
+  state.model_substituted = false;
+  state.substitution_reason = null;
+  state.last_error = null;
+  state.consecutive_errors = 0;
+  saveTelemetry(state);
+}
+
+/**
  * Return current Gemini health classification and backend-tracked usage telemetry.
  */
-export function getGeminiHealthStatus() {
+export async function getGeminiHealthStatus() {
   const state = loadTelemetry();
-  const apiKeyConfigured = Boolean(String(process.env.GEMINI_API_KEY || '').trim());
-  const primaryModel = getConfiguredModel();
-  const fallbackModels = getFallbackModels(primaryModel);
+  const cfg = await getResolvedAiConfig();
+  const apiKeyConfigured = Boolean(cfg.apiKey);
+  const primaryModel = cfg.primaryModel;
+  const fallbackModels = cfg.fallbackModels;
   const activeModel = state.active_model || primaryModel;
   const rpmLastMinute = state.recent_minute_calls.length;
   const tpmLastMinute = state.recent_minute_calls.reduce((sum, item) => sum + Number(item.tokens || 0), 0);
@@ -373,6 +353,9 @@ export function getGeminiHealthStatus() {
     primary_model: primaryModel,
     active_model: activeModel,
     fallback_models: fallbackModels,
+    timeout_ms: cfg.timeoutMs,
+    api_key_masked: maskApiKey(cfg.apiKey),
+    api_key_source: cfg.apiKeySource,
     model_substituted: Boolean(state.model_substituted && activeModel !== primaryModel),
     substitution_reason: state.substitution_reason || null,
     last_substitution_at: state.last_substitution_at || null,
@@ -397,7 +380,7 @@ export function getGeminiHealthStatus() {
       last_error: {
         code: null,
         reason: 'GEMINI_API_KEY_NOT_SET',
-        summary: 'GEMINI_API_KEY belum diatur di backend/.env.',
+        summary: 'API Key Gemini belum diatur di Pengaturan AI maupun backend/.env.',
         at: new Date().toISOString(),
       },
     };
@@ -666,8 +649,7 @@ function buildGreetingReply(message) {
   return 'Halo! Saya Si Ladziz, asisten operasional Dapur Ladziz. Kamu bisa tanya ringkasan omzet, cek stok menipis, daftar menu, pengeluaran, atau ide paket menu.';
 }
 
-async function generateWithModelFallback({ client, contents, config = {}, timeoutMs }) {
-  const candidates = getModelCandidates();
+async function generateWithModelFallback({ client, candidates, contents, config = {}, timeoutMs }) {
   const primaryModel = candidates[0];
   let primaryFailure = null;
   let lastFailure = null;
@@ -741,7 +723,8 @@ async function generateWithModelFallback({ client, contents, config = {}, timeou
  * Run a lightweight live probe to verify that GEMINI_API_KEY and configured models work.
  */
 export async function testGeminiConnection() {
-  const client = getGeminiClient();
+  const cfg = await getResolvedAiConfig();
+  const client = createGeminiClient(cfg.apiKey);
   if (!client) {
     recordGeminiFailure(
       {
@@ -749,19 +732,20 @@ export async function testGeminiConnection() {
         healthStatus: 'KEY_ACTION_REQUIRED',
         fallbackReason: 'GEMINI_API_KEY_NOT_SET',
         actionRequired: true,
-        summary: 'GEMINI_API_KEY belum diatur di backend/.env.',
+        summary: 'API Key Gemini belum diatur di Pengaturan AI maupun backend/.env.',
       },
       { countFallback: false }
     );
     return getGeminiHealthStatus();
   }
 
-  const timeoutMs = Math.max(3000, Number(process.env.GEMINI_TIMEOUT_MS || DEFAULT_TIMEOUT_MS));
+  const candidates = [cfg.primaryModel, ...cfg.fallbackModels];
   const result = await generateWithModelFallback({
     client,
+    candidates,
     contents: 'Balas OK',
     config: { temperature: 0, maxOutputTokens: 128 },
-    timeoutMs,
+    timeoutMs: cfg.timeoutMs,
   });
 
   if (result.ok) {
@@ -782,7 +766,8 @@ export async function testGeminiConnection() {
  * Generate a Dapur Ladziz-grounded assistant reply using Gemini with automatic model substitution and DB fallback.
  */
 export async function askDapurLadzizChat({ message, history = [], user = null }) {
-  const primaryModel = getConfiguredModel();
+  const cfg = await getResolvedAiConfig();
+  const primaryModel = cfg.primaryModel;
   const trimmedMessage = String(message || '').trim();
 
   if (GREETING_PATTERN.test(trimmedMessage)) {
@@ -794,12 +779,12 @@ export async function askDapurLadzizChat({ message, history = [], user = null })
       primary_model: primaryModel,
       model_substituted: false,
       db_available: null,
-      ai_health: getGeminiHealthStatus(),
+      ai_health: await getGeminiHealthStatus(),
     };
   }
 
   const storeContext = await fetchStoreContext();
-  const client = getGeminiClient();
+  const client = createGeminiClient(cfg.apiKey);
 
   if (!client) {
     recordGeminiFailure({
@@ -807,7 +792,7 @@ export async function askDapurLadzizChat({ message, history = [], user = null })
       healthStatus: 'KEY_ACTION_REQUIRED',
       fallbackReason: 'GEMINI_API_KEY_NOT_SET',
       actionRequired: true,
-      summary: 'GEMINI_API_KEY belum diatur di backend/.env.',
+      summary: 'API Key Gemini belum diatur di Pengaturan AI maupun backend/.env.',
     });
     return {
       reply: buildFallbackReply(trimmedMessage, storeContext),
@@ -817,26 +802,27 @@ export async function askDapurLadzizChat({ message, history = [], user = null })
       primary_model: primaryModel,
       model_substituted: false,
       db_available: storeContext.db_available,
-      ai_health: getGeminiHealthStatus(),
+      ai_health: await getGeminiHealthStatus(),
     };
   }
 
-  const timeoutMs = Math.max(3000, Number(process.env.GEMINI_TIMEOUT_MS || DEFAULT_TIMEOUT_MS));
   const systemInstruction = buildSystemInstruction(storeContext, user);
   const contents = [
     ...sanitizeHistory(history),
     { role: 'user', parts: [{ text: trimmedMessage }] },
   ];
 
+  const candidates = [cfg.primaryModel, ...cfg.fallbackModels];
   const result = await generateWithModelFallback({
     client,
+    candidates,
     contents,
     config: {
       systemInstruction,
       temperature: 0.2,
       maxOutputTokens: 1024,
     },
-    timeoutMs,
+    timeoutMs: cfg.timeoutMs,
   });
 
   if (result.ok) {
@@ -854,7 +840,7 @@ export async function askDapurLadzizChat({ message, history = [], user = null })
       model_substituted: result.substituted,
       attempted_models: result.attempts.map((a) => a.model),
       db_available: storeContext.db_available,
-      ai_health: getGeminiHealthStatus(),
+      ai_health: await getGeminiHealthStatus(),
     };
   }
 
@@ -868,6 +854,6 @@ export async function askDapurLadzizChat({ message, history = [], user = null })
     model_substituted: false,
     attempted_models: result.attempts.map((a) => a.model),
     db_available: storeContext.db_available,
-    ai_health: getGeminiHealthStatus(),
+    ai_health: await getGeminiHealthStatus(),
   };
 }
