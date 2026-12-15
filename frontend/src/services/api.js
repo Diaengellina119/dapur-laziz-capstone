@@ -960,6 +960,53 @@ export const AiService = {
     }
     const response = await apiClient.post('/ai/test', {}, { timeout: 35000 });
     return response.data?.ai_health || null;
+  },
+  getSettings: async () => {
+    const token = localStorage.getItem('dapur_laziz_token');
+    if (!token || token === 'mock_jwt_token_dia_stevan_a26') {
+      return null;
+    }
+    try {
+      const response = await apiClient.get('/ai/settings');
+      return {
+        settings: response.data?.settings || null,
+        ai_health: response.data?.ai_health || null,
+      };
+    } catch {
+      return null;
+    }
+  },
+  saveSettings: async (payload) => {
+    const token = localStorage.getItem('dapur_laziz_token');
+    if (!token || token === 'mock_jwt_token_dia_stevan_a26') {
+      throw new Error('Login terhubung database diperlukan untuk menyimpan pengaturan API.');
+    }
+    try {
+      const response = await apiClient.put('/ai/settings', payload, { timeout: 35000 });
+      return {
+        settings: response.data?.settings || null,
+        ai_health: response.data?.ai_health || null,
+        message: response.data?.message || 'Pengaturan API Gemini berhasil disimpan.',
+      };
+    } catch (err) {
+      throw new Error(err.response?.data?.message || err.message || 'Gagal menyimpan pengaturan API.');
+    }
+  },
+  resetSettings: async () => {
+    const token = localStorage.getItem('dapur_laziz_token');
+    if (!token || token === 'mock_jwt_token_dia_stevan_a26') {
+      throw new Error('Login terhubung database diperlukan untuk mereset pengaturan API.');
+    }
+    try {
+      const response = await apiClient.delete('/ai/settings', { timeout: 35000 });
+      return {
+        settings: response.data?.settings || null,
+        ai_health: response.data?.ai_health || null,
+        message: response.data?.message || 'Pengaturan API dikembalikan ke default .env.',
+      };
+    } catch (err) {
+      throw new Error(err.response?.data?.message || err.message || 'Gagal mereset pengaturan API.');
+    }
   }
 };
 

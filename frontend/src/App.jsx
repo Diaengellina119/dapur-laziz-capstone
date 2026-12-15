@@ -101,6 +101,7 @@ export default function App() {
     fallback_reason: ''
   });
   const [aiHealth, setAiHealth] = useState(null);
+  const [aiSettings, setAiSettings] = useState(null);
 
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('TUNAI');
@@ -129,10 +130,52 @@ export default function App() {
   }, [aiPeriod, aiBundleSize, aiStrategy, aiHppRatio]);
 
   const handleRefreshAiHealth = useCallback(async () => {
+    const data = await AiService.getSettings();
+    if (data) {
+      setAiSettings(data.settings || null);
+      setAiHealth(data.ai_health || null);
+      return data.ai_health || null;
+    }
     const status = await AiService.getStatus();
     setAiHealth(status);
     return status;
   }, []);
+
+  const handleSaveAiSettings = useCallback(async (payload) => {
+    try {
+      const res = await AiService.saveSettings(payload);
+      if (res?.settings) setAiSettings(res.settings);
+      if (res?.ai_health) setAiHealth(res.ai_health);
+      if (res?.ai_health?.status === 'OK') {
+        const msg = res.ai_health.model_substituted
+          ? `Pengaturan disimpan, aktif memakai model substitusi ${res.ai_health.active_model}.`
+          : `Pengaturan API disimpan & Gemini (${res.ai_health.active_model}) aktif.`;
+        showToast(msg, res.ai_health.model_substituted ? 'warning' : 'success');
+      } else {
+        showToast(
+          res?.ai_health?.last_error?.summary || res?.message || 'Pengaturan disimpan, tetapi koneksi Gemini bermasalah.',
+          'warning'
+        );
+      }
+      return res;
+    } catch (err) {
+      showToast(err.message || 'Gagal menyimpan pengaturan API.', 'error');
+      throw err;
+    }
+  }, [showToast]);
+
+  const handleResetAiSettings = useCallback(async () => {
+    try {
+      const res = await AiService.resetSettings();
+      if (res?.settings) setAiSettings(res.settings);
+      if (res?.ai_health) setAiHealth(res.ai_health);
+      showToast(res?.message || 'Pengaturan API dikembalikan ke default .env.', 'info');
+      return res;
+    } catch (err) {
+      showToast(err.message || 'Gagal mereset pengaturan API.', 'error');
+      return null;
+    }
+  }, [showToast]);
 
   const handleTestAiConnection = useCallback(async () => {
     try {
@@ -155,7 +198,7 @@ export default function App() {
 
   const loadData = useCallback(async () => {
     try {
-      const [m, t, e, s, r, emps, logs, qris, chatStatus] = await Promise.all([
+      const [m, t, e, s, r, emps, logs, qris, aiInfo] = await Promise.all([
         MenuService.getMenus(),
         TransactionService.getTransactions(),
         ExpenseService.getExpenses(),
@@ -169,7 +212,7 @@ export default function App() {
         EmployeeService.getEmployees(),
         EmployeeService.getActivityLogs(),
         QRISService.getQRIS(),
-        AiService.getStatus()
+        AiService.getSettings()
       ]);
       setMenus(m || []);
       setTransactions(t || []);
@@ -184,7 +227,8 @@ export default function App() {
       });
       setActivityLogs(logs || []);
       if (qris) setQrisData(qris);
-      setAiHealth(chatStatus || null);
+      setAiSettings(aiInfo?.settings || null);
+      setAiHealth(aiInfo?.ai_health || null);
     } catch (err) {
       console.error("Error loading data:", err);
     }
@@ -608,8 +652,11 @@ export default function App() {
               formatRp={formatRp}
               handleLogout={handleLogout}
               aiHealth={aiHealth}
+              aiSettings={aiSettings}
               onRefreshAiHealth={handleRefreshAiHealth}
               onTestAiConnection={handleTestAiConnection}
+              onSaveAiSettings={handleSaveAiSettings}
+              onResetAiSettings={handleResetAiSettings}
             />
           )}
         </main>
