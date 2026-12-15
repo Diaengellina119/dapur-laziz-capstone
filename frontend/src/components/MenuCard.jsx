@@ -45,11 +45,13 @@ const MenuCard = memo(function MenuCard({ item, availableStock = item.stock, onA
           Stok: {stock}
         </span>
         {item.is_ai_generated === true && (
-          <span className="absolute top-2 left-2 inline-flex items-center gap-1 bg-purple-100 text-purple-700 border border-purple-200 text-[9px] font-bold px-2 py-0.5 rounded-full shadow-xs">
-            <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
+          <span
+            className="absolute top-2 left-2 w-7 h-7 rounded-full bg-purple-600 text-white shadow-sm flex items-center justify-center"
+            title="Rekomendasi AI"
+          >
+            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M10 1.6l2 4.4 4.8.5-3.6 3.2 1 4.7L10 12l-4.2 2.4 1-4.7L3.2 6.5 8 6l2-4.4z" />
             </svg>
-            Rekomendasi AI
           </span>
         )}
         {isOutOfStock && (

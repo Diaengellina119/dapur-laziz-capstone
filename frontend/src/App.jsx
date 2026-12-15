@@ -91,7 +91,15 @@ export default function App() {
   const [discountAmount, setDiscountAmount] = useState(0);
 
   const [aiPeriod, setAiPeriod] = useState('30 Hari Terakhir');
-  const [aiBundleSize, setAiBundleSize] = useState('Kombinasi 4 Menu');
+  const [aiBundleSize, setAiBundleSize] = useState('Kombinasi 2 Menu');
+  const [aiStrategy, setAiStrategy] = useState('best_seller');
+  const [aiHppRatio, setAiHppRatio] = useState(0.6);
+  const [aiFallback, setAiFallback] = useState(false);
+  const [aiMeta, setAiMeta] = useState({
+    ai_status: 'fallback',
+    source: 'db-smart-fallback',
+    fallback_reason: ''
+  });
   const [aiHealth, setAiHealth] = useState(null);
   const [aiSettings, setAiSettings] = useState(null);
 
@@ -108,13 +116,18 @@ export default function App() {
 
   const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
 
-  const handleFetchBundling = useCallback(async (periodLabel = aiPeriod, sizeLabel = aiBundleSize) => {
+  const handleFetchBundling = useCallback(async (
+    periodLabel = aiPeriod,
+    sizeLabel = aiBundleSize,
+    strategy = aiStrategy,
+    hppRatio = aiHppRatio
+  ) => {
     const period = parsePeriodDays(periodLabel);
     const bundleSize = parseBundleSize(sizeLabel);
-    const res = await RecommendationService.getBundling(period, bundleSize);
+    const res = await RecommendationService.getBundling(period, bundleSize, strategy, hppRatio);
     setRecommendations(res?.recommendations || []);
     return res;
-  }, [aiPeriod, aiBundleSize]);
+  }, [aiPeriod, aiBundleSize, aiStrategy, aiHppRatio]);
 
   const handleRefreshAiHealth = useCallback(async () => {
     const data = await AiService.getSettings();
@@ -190,7 +203,12 @@ export default function App() {
         TransactionService.getTransactions(),
         ExpenseService.getExpenses(),
         ReportService.getSummary('hari'),
-        RecommendationService.getBundling(parsePeriodDays(aiPeriod), parseBundleSize(aiBundleSize)),
+        RecommendationService.getBundling(
+          parsePeriodDays(aiPeriod),
+          parseBundleSize(aiBundleSize),
+          aiStrategy,
+          aiHppRatio
+        ),
         EmployeeService.getEmployees(),
         EmployeeService.getActivityLogs(),
         QRISService.getQRIS(),
@@ -563,6 +581,7 @@ export default function App() {
               transactions={transactions}
               expenses={expenses}
               menus={menus}
+              recommendations={recommendations}
               formatRp={formatRp}
               setCurrentView={setCurrentView}
             />
@@ -593,6 +612,13 @@ export default function App() {
               setAiPeriod={setAiPeriod}
               aiBundleSize={aiBundleSize}
               setAiBundleSize={setAiBundleSize}
+              aiStrategy={aiStrategy}
+              setAiStrategy={setAiStrategy}
+              aiHppRatio={aiHppRatio}
+              setAiHppRatio={setAiHppRatio}
+              aiFallback={aiFallback}
+              setAiFallback={setAiFallback}
+              aiMeta={aiMeta}
               onGenerateBundling={handleFetchBundling}
               menus={menus}
               addToCart={addToCart}

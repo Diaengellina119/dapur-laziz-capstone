@@ -720,13 +720,33 @@ export const ReportService = {
 };
 
 export const RecommendationService = {
-  getBundling: async (period = 30, bundleSize = 4) => {
+  getBundling: async (period = 30, bundleSize = 4, strategy = 'best_seller', hppRatio = 0.6) => {
     try {
       const response = await apiClient.get('/recommendations/bundling', {
-        params: { period, bundle_size: bundleSize },
+        params: { period, bundle_size: bundleSize, strategy, hpp_ratio: hppRatio },
       });
       return response.data;
     } catch {
+      try {
+        const directAiUrl = import.meta.env.VITE_AI_SERVICE_URL || 'http://localhost:8000';
+        const directRes = await axios.get(`${directAiUrl}/bundling`, {
+          params: { period, bundle_size: bundleSize, strategy, hpp_ratio: hppRatio },
+          timeout: 5000,
+        });
+        if (Array.isArray(directRes.data?.recommendations) && directRes.data.recommendations.length > 0) {
+          return {
+            ai_status: 'ok',
+            source: 'ai-service-direct',
+            period,
+            bundle_size: bundleSize,
+            strategy,
+            hpp_ratio: hppRatio,
+            recommendations: directRes.data.recommendations,
+          };
+        }
+      } catch {
+        // Fallback to static client recommendations below if AI service is also offline
+      }
       return {
         ai_status: 'fallback',
         source: 'client-fallback',
