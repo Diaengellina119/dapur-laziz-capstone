@@ -138,6 +138,24 @@ function enrichRecommendation(rec, menus, index) {
   };
 }
 
+async function logAiResult({ serviceType, source, requestParams, responseSummary, userId }) {
+  try {
+    await pool.query(
+      `INSERT INTO ai_logs (service_type, source, request_params, response_summary, created_by)
+       VALUES ($1, $2, $3::jsonb, $4::jsonb, $5)`,
+      [
+        serviceType,
+        source,
+        JSON.stringify(requestParams || {}),
+        JSON.stringify(responseSummary || {}),
+        userId || null,
+      ]
+    );
+  } catch (err) {
+    console.warn('Gagal menyimpan riwayat AI ke ai_logs:', err.message);
+  }
+}
+
 router.get('/bundling', verifyToken, validateBundlingQuery, async (req, res) => {
   const { period, bundleSize, strategy, hppRatio } = req.validatedAiParams;
 
@@ -157,6 +175,14 @@ router.get('/bundling', verifyToken, validateBundlingQuery, async (req, res) => 
   });
 
   if (aiResult.ok) {
+    const enriched = aiResult.recommendations.map((rec, index) => enrichRecommendation(rec, menus, index));
+    await logAiResult({
+      serviceType: 'bundling',
+      source: 'ai-service',
+      requestParams: { period, bundleSize, strategy, hppRatio },
+      responseSummary: { count: enriched.length, top_title: enriched[0]?.title || null },
+      userId: req.user?.id,
+    });
     return res.json({
       ai_status: 'ok',
       source: 'ai-service',
@@ -165,7 +191,7 @@ router.get('/bundling', verifyToken, validateBundlingQuery, async (req, res) => 
       bundle_size: bundleSize,
       strategy,
       hpp_ratio: hppRatio,
-      recommendations: aiResult.recommendations.map((rec, index) => enrichRecommendation(rec, menus, index)),
+      recommendations: enriched,
     });
   }
 
