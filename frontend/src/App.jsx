@@ -537,6 +537,7 @@ export default function App() {
               transactions={transactions}
               expenses={expenses}
               menus={menus}
+              recommendations={recommendations}
               formatRp={formatRp}
               setCurrentView={setCurrentView}
             />

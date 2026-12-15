@@ -359,35 +359,6 @@ export default function PengeluaranPage({
             </form>
           </div>
 
-          <div className="border-t border-dashed border-red-300 w-full" />
-
-          <div className="bg-white/95 border border-gray-200 rounded-2xl p-5 shadow-xs space-y-3 font-poppins">
-            <h3 className="text-base font-bold text-gray-800 text-center mb-1">Hasil Analisis Bundling</h3>
-            <div className="bg-[#830908] text-white rounded-xl p-3.5 shadow-xs space-y-1">
-              <p className="text-[11px] font-bold text-amber-200">Paket Bundling A :</p>
-              <p className="text-xs font-bold text-white">Ayam Krispi Hemat + Es Teh</p>
-              <div className="flex justify-between items-center pt-1 text-[11px]">
-                <span className="text-white/80">Persentase Keterjualan</span>
-                <span className="font-extrabold text-sm text-white">95%</span>
-              </div>
-            </div>
-            <div className="bg-white border-2 border-[#830908] rounded-xl p-3.5 space-y-1">
-              <p className="text-[11px] font-bold text-[#830908]">Paket Bundling B:</p>
-              <p className="text-xs font-bold text-gray-800">Ayam Celup + Nasi Cokot</p>
-              <div className="flex justify-between items-center pt-1 text-[11px]">
-                <span className="text-gray-500">Persentase Keterjualan</span>
-                <span className="font-extrabold text-sm text-[#830908]">85%</span>
-              </div>
-            </div>
-            <div className="pt-2">
-              <button
-                type="button"
-                className="w-full py-2 bg-[#F4F4F4] hover:bg-gray-200 text-[#830908] font-bold text-xs rounded-xl transition text-center block"
-              >
-                Lihat Selengkapnya &gt;&gt;
-              </button>
-            </div>
-          </div>
         </div>
       </div>
 

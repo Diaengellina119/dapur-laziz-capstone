@@ -11,6 +11,7 @@ export default function RekapPenjualanPage({
   transactions,
   expenses,
   menus,
+  recommendations = [],
   formatRp,
   setCurrentView
 }) {
@@ -58,6 +59,7 @@ export default function RekapPenjualanPage({
   };
 
   const sortedMenus = [...menus].sort((a, b) => getSoldCount(b) - getSoldCount(a));
+  const topBundling = Array.isArray(recommendations) ? recommendations.slice(0, 3) : [];
 
   const lowStockItems = menus
     .filter((m) => Number(m.stock ?? 0) < 20)
@@ -340,50 +342,96 @@ export default function RekapPenjualanPage({
           </div>
         </div>
 
-        <div className="w-full xl:w-[320px] shrink-0 bg-white/90 border border-gray-200 rounded-2xl p-5 shadow-xs space-y-4">
-          <h3 className="text-base font-bold text-gray-800">Menu Terlaris</h3>
+        <div className="w-full xl:w-[320px] shrink-0 space-y-6">
+          <div className="bg-white/90 border border-gray-200 rounded-2xl p-5 shadow-xs space-y-4">
+            <h3 className="text-base font-bold text-gray-800">Menu Terlaris</h3>
 
-          <div className="space-y-3">
-            {sortedMenus.slice(0, 4).map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-3 p-2.5 bg-[#F9F9F9] rounded-xl border border-gray-100"
-              >
-                <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 bg-white border border-gray-200">
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      e.target.src = '/assets/images/ayam-krispi.png';
-                    }}
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1 min-w-0">
-                    <p className="text-xs font-bold text-gray-800 truncate">{item.name}</p>
-                    {item.is_ai_generated === true && (
-                      <span className="shrink-0 bg-purple-100 text-purple-700 border border-purple-200 text-[9px] font-bold px-1.5 py-0.5 rounded-full">
-                        AI
-                      </span>
-                    )}
+            <div className="space-y-3">
+              {sortedMenus.slice(0, 4).map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-3 p-2.5 bg-[#F9F9F9] rounded-xl border border-gray-100"
+                >
+                  <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 bg-white border border-gray-200">
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.target.src = '/assets/images/ayam-krispi.png';
+                      }}
+                    />
                   </div>
-                  <p className="text-xs text-[#830908] font-bold mt-0.5">{formatRp(item.price)}</p>
-                  <p className="text-[11px] text-gray-700 font-medium mt-0.5">
-                    Terjual <span className="font-bold">{getSoldCount(item)}</span>
-                  </p>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <p className="text-xs font-bold text-gray-800 truncate">{item.name}</p>
+                      {item.is_ai_generated === true && (
+                        <span className="shrink-0 bg-purple-100 text-purple-700 border border-purple-200 text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+                          AI
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#830908] font-bold mt-0.5">{formatRp(item.price)}</p>
+                    <p className="text-[11px] text-gray-700 font-medium mt-0.5">
+                      Terjual <span className="font-bold">{getSoldCount(item)}</span>
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+
+            <div className="pt-2">
+              <button
+                onClick={() => setCurrentView('riwayat')}
+                className="w-full py-2.5 bg-[#F4F4F4] hover:bg-gray-200 text-[#830908] font-bold text-xs rounded-xl transition text-center block"
+              >
+                Lihat Riwayat Transaksi &gt;&gt;
+              </button>
+            </div>
           </div>
 
-          <div className="pt-2">
-            <button
-              onClick={() => setCurrentView('riwayat')}
-              className="w-full py-2.5 bg-[#F4F4F4] hover:bg-gray-200 text-[#830908] font-bold text-xs rounded-xl transition text-center block"
-            >
-              Lihat Riwayat Transaksi &gt;&gt;
-            </button>
+          <div className="bg-white/95 border border-gray-200 rounded-2xl p-5 shadow-xs space-y-3 font-poppins">
+            <h3 className="text-base font-bold text-gray-800 text-center mb-1">Hasil Analisis Bundling</h3>
+
+            {topBundling.length === 0 ? (
+              <p className="text-xs text-gray-500 text-center leading-relaxed">
+                Belum ada rekomendasi bundling. Buka halaman Analisis AI untuk memuat rekomendasi terbaru.
+              </p>
+            ) : (
+              topBundling.map((rec, index) => (
+                <div
+                  key={rec.id ?? index}
+                  className={
+                    index === 0
+                      ? 'bg-[#830908] text-white rounded-xl p-3.5 shadow-xs space-y-1'
+                      : 'bg-white border-2 border-[#830908] rounded-xl p-3.5 space-y-1'
+                  }
+                >
+                  <p className={`text-[11px] font-bold ${index === 0 ? 'text-amber-200' : 'text-[#830908]'}`}>
+                    Paket Bundling {String.fromCharCode(65 + index)} :
+                  </p>
+                  <p className={`text-xs font-bold ${index === 0 ? 'text-white' : 'text-gray-800'}`}>{rec.title}</p>
+                  <div className="flex justify-between items-center gap-2 pt-1 text-[11px]">
+                    <span className={index === 0 ? 'text-white/80' : 'text-gray-500'}>
+                      {rec.price ? formatRp(rec.price) : 'Harga belum tersedia'}
+                    </span>
+                    <span className={`font-extrabold text-sm ${index === 0 ? 'text-white' : 'text-[#830908]'}`}>
+                      {rec.badge || 'Rekomendasi AI'}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setCurrentView('ai-analytics')}
+                className="w-full py-2 bg-[#F4F4F4] hover:bg-gray-200 text-[#830908] font-bold text-xs rounded-xl transition text-center block"
+              >
+                Lihat Selengkapnya &gt;&gt;
+              </button>
+            </div>
           </div>
         </div>
       </div>
