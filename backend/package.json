@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
     "preview": "vite preview",
+    "start": "node src/server.js",
     "server:dev": "nodemon src/server.js",
     "server:start": "node src/server.js",
     "migrate:up": "node-pg-migrate up --envPath .env",
