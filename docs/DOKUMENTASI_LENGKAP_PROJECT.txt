@@ -1,0 +1,128 @@
+================================================================================
+DOKUMENTASI LENGKAP PROYEK DAPUR LAZIZ (CAPSTONE A26-CS240 / ASAH 2026)
+================================================================================
+Terakhir diperbarui : 15 Desember 2026
+Repositori          : https://github.com/Diaengellina119/dapur-laziz-capstone
+Branch Aktif        : feat/ai-bundling-strategies-and-profit-ui
+
+--------------------------------------------------------------------------------
+1. RINGKASAN PROYEK
+--------------------------------------------------------------------------------
+Dapur Laziz (Ayam Geprek dan Celup Dapur Laziz) adalah aplikasi web Kasir (POS),
+Rekap Keuangan, dan Analisis Rekomendasi Bundling berbasis AI untuk UMKM.
+
+Proyek ini terbagi menjadi 4 pilar utama:
+1. frontend/     : Antarmuka web responsif (React 18 + Vite 6 + Tailwind + DaisyUI)
+2. backend/      : REST API Server (Express 5 + PostgreSQL + JWT + Gemini Chat)
+3. ai-service/   : Layanan AI Rekomendasi Bundling (Python + FastAPI + Uvicorn)
+4. data-science/ : Pipeline data sintetis, data aktual referensi, & kontrak DS-AE
+
+--------------------------------------------------------------------------------
+2. ARSITEKTUR SISTEM
+--------------------------------------------------------------------------------
+[ Frontend (React/Vite :3000) ]
+        |
+        | (Axios / REST JSON + JWT Bearer Token)
+        v
+[ Backend (Express 5 :3001) ] <---> [ PostgreSQL 18 (dapur_laziz) ]
+        |
+        +---> [ AI Service Bundling (FastAPI :8000) ]
+        |
+        +---> [ Gemini API (Chatbot "Tanya Si Ladziz") ]
+
+--------------------------------------------------------------------------------
+3. DETAIL SETIAP MODUL
+--------------------------------------------------------------------------------
+A. FRONTEND (frontend/)
+- Halaman utama di frontend/src/pages/:
+  * LoginPage.jsx             : Autentikasi pengguna (JWT).
+  * KasirPage.jsx             : Katalog menu, filter kategori, keranjang, diskon.
+  * RekapPenjualanPage.jsx    : Total omzet, transaksi, estimasi laba, menu terlaris.
+  * RiwayatTransaksiPage.jsx  : Log transaksi, pencarian, pagination, ekspor CSV.
+  * PengeluaranPage.jsx       : Pencatatan biaya operasional (4 kategori baku).
+  * RekomendasiBundlingPage.jsx:
+      - 3 Segmented Buttons Strategi:
+        1) Paling Laris (best_seller, diskon ~8%)
+        2) Laris + Kurang Laku + Promo (mix_promo, diskon ~15%)
+        3) Kurang Laku + Promo (slow_moving, diskon ~20%)
+      - Pilihan Periode (30/60/90 hari), Ukuran Paket (2/3/4 menu), & Asumsi HPP (%).
+      - Kartu interaktif: menampilkan Harga Awal (dicoret), Harga Setelah Promo,
+        dan Badge Hemat (%). Jika kartu diklik ("Lihat Rincian"), muncul rincian
+        item & harga satuan, metrik AI (Support, Confidence, Lift), serta simulasi
+        keuntungan (Promo vs Tanpa Promo) dan tombol "Terapkan ke Kasir".
+  * PengaturanPage.jsx        : Profil UMKM & status koneksi AI.
+- Ketahanan Integrasi (frontend/src/services/api.js):
+  Dilengkapi fallback otomatis ke AI Service langsung (http://localhost:8000)
+  dan mock data jika backend/DB sedang offline.
+
+B. BACKEND (backend/)
+- Entrypoint: backend/src/server.js (Port 3001, prefix /api/v1)
+- Endpoint utama:
+  * /api/v1/auth            : Login & autentikasi JWT
+  * /api/v1/employees       : Manajemen karyawan & log aktivitas
+  * /api/v1/menus           : Katalog menu (13 menu master + Es Teh Manis)
+  * /api/v1/transactions    : Simpan & riwayat transaksi kasir
+  * /api/v1/expenses        : Pencatatan pengeluaran usaha
+  * /api/v1/reports         : Rekap omzet, biaya, & estimasi laba
+  * /api/v1/recommendations : Proxy ke AI Service + pencatatan ke tabel ai_logs
+  * /api/v1/ai              : Chatbot Gemini "Tanya Si Ladziz"
+- Database PostgreSQL (backend/migrations/):
+  Sudah memiliki 11 file migrasi:
+  1. users
+  2. menus (termasuk menu_code, ukuran, deskripsi, field AI bundling)
+  3. transactions & transaction_items
+  4. expenses (kategori: Bahan Baku, Bahan Pendukung, Kemasan, Operasional)
+  5. ai_logs (menyimpan riwayat request & response layanan AI)
+
+C. AI SERVICE (ai-service/)
+- Tidak membutuhkan API key eksternal (berjalan lokal & mandiri).
+- File utama:
+  * data/dummy_transaksi.csv               : 257 transaksi unik, 13 menu.
+  * bundling_model.py                      : Market Basket Analysis (Support,
+    Confidence, Lift) + aturan Paket vs Satuan + simulasi laba Promo vs Tanpa Promo.
+  * train_model.py                         : Melatih & menyimpan artifact ke
+    artifacts/bundling_model.json.
+  * evaluate_model.py                      : Evaluasi split 80:20 (Train 205, Test 52).
+  * notebooks/evaluasi_bundling_ai_colab.ipynb : Notebook Google Colab siap Run All.
+  * app.py                                 : FastAPI (GET /health, GET /bundling,
+    POST /retrain, Swagger UI di /docs).
+- Aturan Bisnis Paket vs Satuan:
+  * Menu berkategori "Paket" tetap utuh dan tidak dipecah.
+  * Tidak menggabung "Paket" dengan Add-on Nasi / Sambal yang sudah ada di dalamnya.
+  * Tidak merekonstruksi ulang Paket dari Ayam Krispy + Nasi + Sambal satuan.
+  * Harga bundling selalu lebih murah dari total harga normalnya.
+- Hasil Evaluasi Model (Top-3 / @3, Split 80:20):
+  * Popularity-Only Baseline : Hit Rate 60.24% | Precision 0.2731 | Recall 0.4137 | F1 0.3094 | MRR 0.4137
+  * Market Basket Association: Hit Rate 63.86% | Precision 0.2851 | Recall 0.4538 | F1 0.3294 | MRR 0.4438
+
+D. DATA SCIENCE (data-science/)
+- Dataset sintetis (11.112 pesanan unik, 22.289 baris detail, Jan-Nov 2026).
+- Data referensi aktual (penjualan_harian_aktual.csv, pengeluaran_aktual.csv).
+- Kamus data, skrip validasi (validate_release.py), dan kontrak data DS-AE.
+
+--------------------------------------------------------------------------------
+4. KONFIGURASI DEPLOYMENT GRATIS
+--------------------------------------------------------------------------------
+- render.yaml           : Blueprint deploy AI Service (Python) + Backend (Node.js)
+                          ke Render Free Tier.
+- frontend/vercel.json  : Konfigurasi SPA rewrite untuk deploy Frontend ke Vercel.
+- Database              : Dapat menggunakan Neon PostgreSQL Free Tier.
+
+--------------------------------------------------------------------------------
+5. CARA MENJALANKAN DI LOKAL
+--------------------------------------------------------------------------------
+1. AI Service (Port 8000):
+   cd ai-service
+   .\.venv\Scripts\uvicorn.exe app:app --host 0.0.0.0 --port 8000
+
+2. Backend Express (Port 3001):
+   cd backend
+   npm run migrate:up
+   node src/server.js
+
+3. Frontend Vite (Port 3000):
+   cd frontend
+   npm run dev
+
+Buka http://localhost:3000/ di browser.
+================================================================================
