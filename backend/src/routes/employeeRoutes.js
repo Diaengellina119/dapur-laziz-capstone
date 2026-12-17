@@ -47,13 +47,24 @@ const mapEmployee = (row) => {
   };
 };
 
-const nextEmployeeCode = async (client) => {
-  const result = await client.query("SELECT employee_code FROM users WHERE employee_code LIKE 'KRY-%'");
+const getRolePrefix = (role = '') => {
+  const normalized = String(role).trim().toLowerCase();
+  if (normalized.includes('admin')) return 'ADM';
+  if (normalized.includes('dapur')) return 'STF';
+  return 'KRY';
+};
+
+const nextEmployeeCode = async (client, role = 'Karyawan') => {
+  const prefix = getRolePrefix(role);
+  const result = await client.query(
+    'SELECT employee_code FROM users WHERE employee_code LIKE $1',
+    [`${prefix}-%`]
+  );
   const max = result.rows.reduce((acc, row) => {
-    const match = String(row.employee_code || '').match(/\d+/);
+    const match = String(row.employee_code || '').match(/(\d+)$/);
     return Math.max(acc, match ? Number(match[0]) : 0);
   }, 0);
-  return `KRY-${String(max + 1).padStart(3, '0')}`;
+  return `${prefix}-${String(max + 1).padStart(3, '0')}`;
 };
 
 const parseActive = (body) => {
@@ -103,7 +114,7 @@ router.post('/', async (req, res) => {
     }
 
     const requestedCode = String(body.employee_code ?? body.employeeCode ?? '').trim();
-    const employeeCode = requestedCode || await nextEmployeeCode(client);
+    const employeeCode = requestedCode || await nextEmployeeCode(client, role);
     const codeCheck = await client.query('SELECT id FROM users WHERE employee_code = $1', [employeeCode]);
     if (codeCheck.rows.length) {
       await client.query('ROLLBACK');
