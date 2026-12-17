@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import * as XLSX from 'xlsx';
 import Pagination from '../components/Pagination';
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_FILTERS, EXPENSE_UNITS } from '../constants/expenseCategories';
 import { getPeriodRange, getTodayWibKey, matchesFilter, toWibDateKey } from '../utils/wibDate';
@@ -106,6 +107,85 @@ export default function PengeluaranPage({
     setEditingExpense(null);
   };
 
+  const handleDownloadXlsx = () => {
+    const periodLabel = searchDate
+      ? `tanggal-${searchDate}`
+      : (selectedPeriod || 'semua').toLowerCase().replace(/\s+/g, '-');
+    const categoryLabel = categoryFilter.toLowerCase().replace(/\s+/g, '-');
+    const dateStamp = getTodayWibKey() || new Date().toISOString().slice(0, 10);
+    const generatedAt = new Date().toLocaleString('id-ID');
+    const periodSummary = searchDate ? `Tanggal: ${searchDate}` : `Periode: ${selectedPeriod || 'Semua'}`;
+
+    const headerMeta = [
+      ['LAPORAN PENGELUARAN USAHA - DAPUR LADZIZ'],
+      ['Halal, Bergizi, Ladzizz | Sistem Kasir & Operasional Kedai'],
+      [`${periodSummary} | Kategori: ${categoryFilter}`],
+      [
+        `Total Pengeluaran: ${formatRp(totalExpense)} | Estimasi Laba Bersih: ${formatRp(estimasiLaba)} | Diekspor pada: ${generatedAt}`,
+      ],
+      [],
+      ['No', 'Tanggal', 'Kategori', 'Nama Pengeluaran', 'Jumlah', 'Total Harga (Rp)'],
+    ];
+
+    const dataRows = filteredExpenses.map((exp, index) => [
+      index + 1,
+      toWibDateKey(exp.date) || exp.date || '-',
+      exp.category || 'Bahan Baku',
+      exp.title || '-',
+      formatJumlah(exp),
+      getAmount(exp),
+    ]);
+
+    const firstDataRowExcel = headerMeta.length + 1;
+    const lastDataRowExcel = firstDataRowExcel + dataRows.length - 1;
+    const totalRowIndex = headerMeta.length + dataRows.length;
+
+    const sheetRows = [
+      ...headerMeta,
+      ...dataRows,
+      ['', '', '', '', `TOTAL (${filteredExpenses.length} Pengeluaran)`, 0],
+    ];
+
+    const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+
+    ws['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } },
+      { s: { r: 2, c: 0 }, e: { r: 2, c: 5 } },
+      { s: { r: 3, c: 0 }, e: { r: 3, c: 5 } },
+    ];
+
+    ws['!cols'] = [
+      { wch: 5 },  // No
+      { wch: 15 }, // Tanggal
+      { wch: 20 }, // Kategori
+      { wch: 40 }, // Nama Pengeluaran
+      { wch: 16 }, // Jumlah
+      { wch: 18 }, // Total Harga
+    ];
+
+    for (let r = headerMeta.length; r < headerMeta.length + dataRows.length; r++) {
+      const cellRef = XLSX.utils.encode_cell({ r, c: 5 });
+      if (ws[cellRef]) {
+        ws[cellRef].t = 'n';
+        ws[cellRef].z = '#,##0';
+      }
+    }
+
+    const totalCellRef = XLSX.utils.encode_cell({ r: totalRowIndex, c: 5 });
+    ws[totalCellRef] = {
+      t: 'n',
+      f: dataRows.length > 0 ? `SUM(F${firstDataRowExcel}:F${lastDataRowExcel})` : '0',
+      v: totalExpense,
+      z: '#,##0',
+    };
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Pengeluaran Usaha');
+
+    XLSX.writeFile(wb, `rekap-pengeluaran-dapur-ladziz-${categoryLabel}-${periodLabel}-${dateStamp}.xlsx`);
+  };
+
   return (
     <div className="relative min-h-screen w-full bg-[#FAF8F5] p-4 lg:p-6 font-poppins overflow-hidden">
       <div
@@ -187,21 +267,31 @@ export default function PengeluaranPage({
           <div className="bg-white/90 border border-gray-200 rounded-2xl p-5 shadow-xs backdrop-blur-xs space-y-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <h3 className="text-base font-bold text-gray-800">Riwayat Pengeluaran Usaha</h3>
-              <select
-                value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="px-3 py-1.5 border border-[#C4C4C4] rounded-[8px] text-xs font-semibold text-gray-700 bg-white"
-                aria-label="Filter kategori pengeluaran"
-              >
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category === 'Semua' ? 'Semua Kategori' : category}
-                  </option>
-                ))}
-              </select>
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-start sm:justify-end">
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => {
+                    setCategoryFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="px-3 py-1.5 border border-[#C4C4C4] rounded-[8px] text-xs font-semibold text-gray-700 bg-white"
+                  aria-label="Filter kategori pengeluaran"
+                >
+                  {categories.map((category) => (
+                    <option key={category} value={category}>
+                      {category === 'Semua' ? 'Semua Kategori' : category}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleDownloadXlsx}
+                  disabled={filteredExpenses.length === 0}
+                  className="px-3 py-1.5 rounded-[8px] bg-[#830908] text-white text-xs font-semibold hover:bg-[#690706] disabled:opacity-50 disabled:cursor-not-allowed transition whitespace-nowrap"
+                >
+                  Unduh Rekap
+                </button>
+              </div>
             </div>
 
             <div className="overflow-x-auto rounded-xl border border-gray-200">
