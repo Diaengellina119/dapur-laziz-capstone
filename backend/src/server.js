@@ -41,7 +41,9 @@ async function bootstrapDatabase() {
   try {
     await pool.query('SELECT 1');
   } catch (err) {
-    throw new Error(`Koneksi PostgreSQL gagal: ${err.message}. Periksa DATABASE_URL di backend/.env dan pastikan layanan PostgreSQL berjalan.`);
+    throw new Error(
+      `Koneksi PostgreSQL gagal: ${err.message}. Periksa DATABASE_URL di backend/.env dan pastikan layanan PostgreSQL berjalan.`
+    );
   }
 
   await runMigrations();
@@ -74,14 +76,18 @@ async function bootstrapDatabase() {
 
 const PORT = process.env.PORT || 3001;
 
-bootstrapDatabase()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Server Backend Dapur Laziz berjalan di http://localhost:${PORT}`);
+if (!process.env.VERCEL) {
+  bootstrapDatabase()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Server Backend Dapur Laziz berjalan di http://localhost:${PORT}`);
+      });
+    })
+    .catch(async (err) => {
+      console.error(`[DB] Bootstrap database gagal: ${err.message}`);
+      await pool.end();
+      process.exit(1);
     });
-  })
-  .catch(async (err) => {
-    console.error(`[DB] Bootstrap database gagal: ${err.message}`);
-    await pool.end();
-    process.exit(1);
-  });
+}
+
+export default app;
