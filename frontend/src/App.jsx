@@ -197,6 +197,8 @@ export default function App() {
   }, [showToast]);
 
   const loadData = useCallback(async () => {
+    const token = localStorage.getItem('dapur_laziz_token');
+    if (!token) return;
     try {
       const [m, t, e, s, r, emps, logs, qris, aiInfo] = await Promise.all([
         MenuService.getMenus(),
@@ -232,11 +234,27 @@ export default function App() {
     } catch (err) {
       console.error("Error loading data:", err);
     }
-  }, [aiPeriod, aiBundleSize]);
+  }, [aiPeriod, aiBundleSize, aiStrategy, aiHppRatio]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    const token = localStorage.getItem('dapur_laziz_token');
+    if (!token) return;
+    try {
+      const savedUser = JSON.parse(localStorage.getItem('dapur_laziz_user') || 'null');
+      if (savedUser && (savedUser.username || savedUser.name)) {
+        setCurrentUser((prev) => ({ ...prev, ...savedUser }));
+      }
+    } catch {
+      // Ignore malformed stored user
+    }
+    setIsLoggedIn(true);
+  }, []);
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      loadData();
+    }
+  }, [isLoggedIn, loadData]);
 
   const handleApplyBundle = useCallback(async (rec) => {
     try {
