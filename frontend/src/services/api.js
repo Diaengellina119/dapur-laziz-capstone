@@ -728,7 +728,10 @@ export const RecommendationService = {
       return response.data;
     } catch {
       try {
-        const directAiUrl = import.meta.env.VITE_AI_SERVICE_URL || 'http://localhost:8000';
+        const directAiUrl = import.meta.env.VITE_AI_SERVICE_URL;
+        if (!directAiUrl) {
+          throw new Error('VITE_AI_SERVICE_URL not configured');
+        }
         const directRes = await axios.get(`${directAiUrl}/bundling`, {
           params: { period, bundle_size: bundleSize, strategy, hpp_ratio: hppRatio },
           timeout: 5000,
