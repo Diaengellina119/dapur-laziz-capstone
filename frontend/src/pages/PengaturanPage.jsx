@@ -333,7 +333,6 @@ export default function PengaturanPage({
                         <th className="py-3 px-4">Kategori</th>
                         <th className="py-3 px-4">Harga Jual</th>
                         <th className="py-3 px-4 text-center">Stok</th>
-                        <th className="py-3 px-4 text-center">Sumber</th>
                         <th className="py-3 px-4 text-center">Status</th>
                         <th className="py-3 px-4 text-center">Aksi</th>
                       </tr>
@@ -372,20 +371,6 @@ export default function PengaturanPage({
                                 +
                               </button>
                             </div>
-                          </td>
-                          <td className="py-3 px-4 text-center whitespace-nowrap">
-                            {item.is_ai_generated === true ? (
-                              <span className="inline-flex items-center gap-1 bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-[10px] px-2.5 py-1 rounded-full">
-                                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                  <path d="M10 1.6l2 4.4 4.8.5-3.6 3.2 1 4.7L10 12l-4.2 2.4 1-4.7L3.2 6.5 8 6l2-4.4z" />
-                                </svg>
-                                Rekomendasi AI
-                              </span>
-                            ) : (
-                              <span className="inline-block bg-gray-100 text-gray-600 border border-gray-200 font-semibold text-[10px] px-2.5 py-1 rounded-full">
-                                Manual
-                              </span>
-                            )}
                           </td>
                           <td className="py-3 px-4 text-center">
                             <span className="text-gray-700 font-medium">
