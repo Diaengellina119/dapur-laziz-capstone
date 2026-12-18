@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AiService } from '../services/api';
 
 const QUICK_PROMPTS = [
@@ -36,12 +37,16 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
     }
   ]);
   const rootRef = useRef(null);
+  const panelRef = useRef(null);
   const listRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
     const handlePointerDown = (event) => {
-      if (rootRef.current && !rootRef.current.contains(event.target)) {
+      const target = event.target;
+      const insideTrigger = rootRef.current && rootRef.current.contains(target);
+      const insidePanel = panelRef.current && panelRef.current.contains(target);
+      if (!insideTrigger && !insidePanel) {
         setOpen(false);
       }
     };
@@ -50,6 +55,16 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
     return () => {
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return undefined;
+    if (!window.matchMedia('(max-width: 639px)').matches) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
     };
   }, [open]);
 
@@ -111,9 +126,20 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
         )}
       </button>
 
-      {open && (
-        <div className="absolute right-0 top-full mt-2 w-[380px] max-w-[92vw] bg-white border border-[#E5E7EB] rounded-2xl shadow-2xl z-50 overflow-hidden font-poppins">
-          <div className="bg-[#830908] text-white px-4 py-3 flex items-start justify-between gap-3">
+      {open && createPortal(
+        <div className="pointer-events-none fixed inset-0 z-[60] flex items-end justify-center p-3 font-poppins sm:items-center sm:justify-center sm:p-4">
+          <div
+            className="pointer-events-auto absolute inset-0 bg-black/30 sm:hidden"
+            onClick={() => setOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            ref={panelRef}
+            role="dialog"
+            aria-label="Asisten Si Ladziz"
+            className="pointer-events-auto relative z-10 flex h-[82dvh] max-h-[82dvh] w-full max-w-full flex-col overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-2xl sm:h-[560px] sm:max-h-[calc(100dvh-6rem)] sm:w-[380px] sm:max-w-[92vw] sm:rounded-2xl"
+          >
+          <div className="shrink-0 bg-[#830908] text-white px-4 py-3 flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
                 <ChefHatIcon className="w-4 h-4 text-white" />
@@ -143,7 +169,7 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
           </div>
 
           {aiHealth && aiHealth.status === 'OK' && aiHealth.model_substituted && (
-            <div className="px-3 py-2 text-[11px] border-b leading-snug bg-amber-50 border-amber-200 text-amber-900">
+            <div className="shrink-0 break-words px-3 py-2 text-[11px] border-b leading-snug bg-amber-50 border-amber-200 text-amber-900">
               <span className="font-bold">Model Substitusi Aktif: </span>
               Model utama ({aiHealth.primary_model}) tidak merespons, otomatis beralih ke{' '}
               <span className="font-semibold">{aiHealth.active_model}</span>.
@@ -152,7 +178,7 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
 
           {aiHealth && aiHealth.status !== 'OK' && aiHealth.status !== 'UNKNOWN' && (
             <div
-              className={`px-3 py-2 text-[11px] border-b leading-snug ${
+              className={`shrink-0 break-words px-3 py-2 text-[11px] border-b leading-snug ${
                 aiHealth.status === 'KEY_ACTION_REQUIRED' || aiHealth.status === 'MODEL_UNAVAILABLE'
                   ? 'bg-red-50 border-red-200 text-red-800'
                   : 'bg-amber-50 border-amber-200 text-amber-900'
@@ -167,7 +193,7 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
             </div>
           )}
 
-          <div className="p-3 border-b border-gray-100 bg-[#FAF8F5]">
+          <div className="shrink-0 p-3 border-b border-gray-100 bg-[#FAF8F5]">
             <div className="flex flex-wrap gap-1.5">
               {QUICK_PROMPTS.map((prompt) => (
                 <button
@@ -182,11 +208,11 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
             </div>
           </div>
 
-          <div ref={listRef} className="h-72 overflow-y-auto p-3 space-y-2.5 bg-white">
+          <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-2.5 bg-white">
             {messages.map((msg) => (
               <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  className={`max-w-[85%] px-3 py-2 rounded-2xl text-[11px] leading-relaxed whitespace-pre-wrap ${
+                  className={`max-w-[85%] px-3 py-2 rounded-2xl text-[11px] leading-relaxed whitespace-pre-wrap break-words ${
                     msg.role === 'user'
                       ? 'bg-[#830908] text-white rounded-br-md'
                       : 'bg-gray-100 text-gray-700 rounded-bl-md'
@@ -198,7 +224,7 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
             ))}
             {loading && (
               <div className="flex justify-start">
-                <div className="max-w-[85%] px-3 py-2 rounded-2xl rounded-bl-md bg-gray-100 text-gray-500 text-[11px] flex items-center gap-2">
+                <div className="max-w-[85%] px-3 py-2 rounded-2xl rounded-bl-md bg-gray-100 text-gray-500 text-[11px] flex items-center gap-2 break-words">
                   <span className="inline-flex gap-1">
                     <span className="w-1.5 h-1.5 bg-[#830908]/60 rounded-full animate-bounce" />
                     <span className="w-1.5 h-1.5 bg-[#830908]/60 rounded-full animate-bounce [animation-delay:120ms]" />
@@ -210,7 +236,10 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
             )}
           </div>
 
-          <form onSubmit={handleSubmit} className="p-3 border-t border-gray-100 bg-white flex items-center gap-2">
+          <form
+            onSubmit={handleSubmit}
+            className="shrink-0 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-gray-100 bg-white flex items-center gap-2"
+          >
             <input
               type="text"
               value={input}
@@ -228,7 +257,9 @@ export default function ChatAssistant({ aiHealth = null, onAiHealthChange }) {
               Kirim
             </button>
           </form>
-        </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   );
