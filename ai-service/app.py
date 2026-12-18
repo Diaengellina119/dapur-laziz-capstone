@@ -11,18 +11,29 @@ from bundling_model import BundlingRecommender
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / "data" / "dummy_transaksi.csv"
-ARTIFACT_PATH = BASE_DIR / "artifacts" / "bundling_model.json"
+REPO_ARTIFACT_PATH = BASE_DIR / "artifacts" / "bundling_model.json"
+TMP_ARTIFACT_PATH = Path("/tmp") / "bundling_model.json"
 
 _state: dict[str, Any] = {"model": None}
 
 
+def _save_tmp_artifact(model: BundlingRecommender) -> None:
+    try:
+        TMP_ARTIFACT_PATH.parent.mkdir(parents=True, exist_ok=True)
+        model.save(TMP_ARTIFACT_PATH)
+    except OSError:
+        pass
+
+
 def get_model() -> BundlingRecommender:
     if _state["model"] is None:
-        if ARTIFACT_PATH.exists():
-            _state["model"] = BundlingRecommender.load(ARTIFACT_PATH)
+        if REPO_ARTIFACT_PATH.exists():
+            _state["model"] = BundlingRecommender.load(REPO_ARTIFACT_PATH)
+        elif TMP_ARTIFACT_PATH.exists():
+            _state["model"] = BundlingRecommender.load(TMP_ARTIFACT_PATH)
         else:
             model = BundlingRecommender().fit_from_csv(DATA_PATH)
-            model.save(ARTIFACT_PATH)
+            _save_tmp_artifact(model)
             _state["model"] = model
     return _state["model"]
 
@@ -96,7 +107,7 @@ def get_bundling(
 @app.post("/retrain")
 def retrain() -> dict[str, Any]:
     model = BundlingRecommender().fit_from_csv(DATA_PATH)
-    model.save(ARTIFACT_PATH)
+    _save_tmp_artifact(model)
     _state["model"] = model
     return {
         "status": "ok",
