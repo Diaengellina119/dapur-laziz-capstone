@@ -13,6 +13,9 @@ router.post('/login', async (req, res) => {
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).json({ status: 'error', message: 'Username atau kata sandi salah' });
     }
+    if (user.is_active === false) {
+      return res.status(401).json({ status: 'error', message: 'Akun Anda sudah dinonaktifkan. Hubungi Admin.' });
+    }
 
     const loginUpdate = await pool.query(
       'UPDATE users SET last_login_at = NOW() WHERE id = $1 RETURNING last_login_at',

@@ -177,7 +177,6 @@ export default function RekomendasiBundlingPage({
                   >
                     <option value="Kombinasi 2 Menu" className="bg-white text-gray-800">Kombinasi 2 Menu</option>
                     <option value="Kombinasi 3 Menu" className="bg-white text-gray-800">Kombinasi 3 Menu</option>
-                    <option value="Kombinasi 4 Menu" className="bg-white text-gray-800">Kombinasi 4 Menu</option>
                   </select>
                   <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-white">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

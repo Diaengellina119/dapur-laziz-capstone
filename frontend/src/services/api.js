@@ -282,19 +282,22 @@ export const AuthService = {
 };
 
 export const MenuService = {
-  getMenus: async () => {
+  getMenus: async (options = {}) => {
+    const includeInactive = options?.includeInactive === true;
     try {
-      const response = await apiClient.get('/menus');
+      const response = await apiClient.get(
+        '/menus',
+        includeInactive ? { params: { include_inactive: true } } : undefined
+      );
       if (Array.isArray(response.data)) {
         mockMenus = response.data.map(normalizeMenu);
         persistList(MENU_STORAGE_KEY, mockMenus);
       }
-      return [...mockMenus];
     } catch {
       const stored = parseStoredList(MENU_STORAGE_KEY);
       if (Array.isArray(stored) && stored.length) mockMenus = stored.map(normalizeMenu);
-      return [...mockMenus];
     }
+    return includeInactive ? [...mockMenus] : mockMenus.filter((m) => m.active !== false);
   },
   saveMenu: async (menu) => {
     const { imageFile, ...menuData } = menu;
@@ -342,9 +345,11 @@ export const MenuService = {
   deleteMenu: async (id) => {
     try {
       await apiClient.delete(`/menus/${id}`);
+      mockMenus = mockMenus.map((m) => (m.id === id ? { ...m, active: false } : m));
+      persistList(MENU_STORAGE_KEY, mockMenus);
       return { status: 'success' };
     } catch {
-      mockMenus = mockMenus.filter(m => m.id !== id);
+      mockMenus = mockMenus.map((m) => (m.id === id ? { ...m, active: false } : m));
       persistList(MENU_STORAGE_KEY, mockMenus);
       return { status: 'success' };
     }
@@ -369,14 +374,17 @@ export const MenuService = {
 };
 
 export const EmployeeService = {
-  getEmployees: async () => {
+  getEmployees: async (options = {}) => {
+    const includeInactive = options?.includeInactive === true;
     try {
-      const response = await apiClient.get('/employees');
+      const response = await apiClient.get(
+        '/employees',
+        includeInactive ? { params: { include_inactive: true } } : undefined
+      );
       if (Array.isArray(response.data)) {
         mockEmployees = response.data.map(normalizeEmployee);
         persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
       }
-      return [...mockEmployees];
     } catch (err) {
       if (err.response) {
         throw new Error(err.response.data?.message || err.message || 'Gagal memuat daftar karyawan');
@@ -385,18 +393,34 @@ export const EmployeeService = {
       if (Array.isArray(stored) && stored.length) {
         mockEmployees = stored.map(normalizeEmployee);
       }
-      return [...mockEmployees];
     }
+    return includeInactive ? [...mockEmployees] : mockEmployees.filter((emp) => emp.is_active !== false);
   },
-  addEmployee: async ({ username, password, name, role }) => {
+  addEmployee: async ({ username, password, name, role, imageFile, avatar }) => {
     const payload = {
       name: String(name ?? ''),
       username: String(username ?? ''),
       password: String(password ?? ''),
       role: String(role || 'Karyawan / Kasir'),
     };
+    const photoPreview = typeof avatar === 'string' && avatar.startsWith('data:image/') ? avatar : null;
     try {
-      const response = await apiClient.post('/employees', payload);
+      let response;
+      if (imageFile) {
+        const formData = new FormData();
+        formData.append('name', payload.name);
+        formData.append('username', payload.username);
+        formData.append('password', payload.password);
+        formData.append('role', payload.role);
+        formData.append('image', imageFile);
+        const token = localStorage.getItem('dapur_laziz_token');
+        response = await axios.post(`${API_BASE_URL}/employees`, formData, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          timeout: 10000,
+        });
+      } else {
+        response = await apiClient.post('/employees', payload);
+      }
       const saved = normalizeEmployee(response.data);
       if (!mockEmployees.some((emp) => emp.id === saved.id)) mockEmployees.push(saved);
       persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
@@ -419,7 +443,8 @@ export const EmployeeService = {
         nama: payload.name,
         role: payload.role,
         is_active: true,
-        photo_url: null,
+        photo_url: photoPreview,
+        avatar: photoPreview || '/assets/images/user-avatar.png',
         lastLogin: '-',
       });
       mockEmployees.push(newEmp);
@@ -432,6 +457,25 @@ export const EmployeeService = {
         type: 'employee'
       });
       return { status: 'success', employee: newEmp };
+    }
+  },
+  deleteEmployee: async (id) => {
+    try {
+      const response = await apiClient.delete(`/employees/${id}`);
+      mockEmployees = mockEmployees.map((emp) => (
+        emp.id === id ? normalizeEmployee({ ...emp, is_active: false }) : emp
+      ));
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      return response.data || { status: 'success' };
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal menonaktifkan karyawan');
+      }
+      mockEmployees = mockEmployees.map((emp) => (
+        emp.id === id ? normalizeEmployee({ ...emp, is_active: false }) : emp
+      ));
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      return { status: 'success' };
     }
   },
   updateEmployee: async (id, employeeData) => {

@@ -11,6 +11,8 @@ const GEMINI_MODEL_PRESETS = [
   'gemini-3.7-flash',
 ];
 
+const isAdminRole = (role) => String(role || '').toLowerCase().includes('admin');
+
 export default function PengaturanPage({
   settingsTab,
   setSettingsTab,
@@ -20,12 +22,16 @@ export default function PengaturanPage({
   handleSaveMenu,
   handleEditMenuClick,
   handleDeleteMenu,
+  handleRestoreMenu,
   handleStockAdjust,
   employees,
   employeeForm,
   setEmployeeForm,
   handleAddEmployee,
   handleUpdateEmployee,
+  handleDeleteEmployee,
+  handleRestoreEmployee,
+  currentUser = null,
   activityLogs,
   qrisData,
   setQrisData,
@@ -41,7 +47,9 @@ export default function PengaturanPage({
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Semua');
+  const [statusFilter, setStatusFilter] = useState('Aktif');
   const [menuPage, setMenuPage] = useState(1);
+  const [employeeStatusFilter, setEmployeeStatusFilter] = useState('Aktif');
   const [employeePage, setEmployeePage] = useState(1);
   const [logPage, setLogPage] = useState(1);
   const itemsPerPage = 5;
@@ -144,6 +152,7 @@ export default function PengaturanPage({
     setShowEmployeePassword(false);
     setEmployeeForm({
       id: emp.id,
+      employeeCode: emp.employeeCode || emp.employee_code || '',
       name: emp.name || emp.nama || '',
       username: emp.username || '',
       role: emp.role || 'Karyawan / Kasir',
@@ -158,6 +167,7 @@ export default function PengaturanPage({
     setShowEmployeePassword(false);
     setEmployeeForm({
       id: null,
+      employeeCode: '',
       name: '',
       username: '',
       role: 'Karyawan / Kasir',
@@ -169,26 +179,31 @@ export default function PengaturanPage({
   };
 
   const filteredMenus = menus.filter((m) => {
+    const matchStatus = statusFilter === 'Aktif' ? m.active !== false : m.active === false;
     const matchCat = categoryFilter === 'Semua' || m.category === categoryFilter;
     const matchSearch = m.name.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchCat && matchSearch;
+    return matchStatus && matchCat && matchSearch;
   });
   const menuTotalPages = Math.max(1, Math.ceil(filteredMenus.length / itemsPerPage));
   const menuStartIndex = (menuPage - 1) * itemsPerPage;
   const paginatedMenus = filteredMenus.slice(menuStartIndex, menuStartIndex + itemsPerPage);
-  const employeeTotalPages = Math.max(1, Math.ceil(employees.length / itemsPerPage));
+  const filteredEmployees = employees.filter((emp) => (
+    employeeStatusFilter === 'Aktif' ? emp.is_active !== false : emp.is_active === false
+  ));
+  const activeAdminCount = employees.filter((emp) => emp.is_active !== false && isAdminRole(emp.role)).length;
+  const employeeTotalPages = Math.max(1, Math.ceil(filteredEmployees.length / itemsPerPage));
   const employeeStartIndex = (employeePage - 1) * itemsPerPage;
-  const paginatedEmployees = employees.slice(employeeStartIndex, employeeStartIndex + itemsPerPage);
+  const paginatedEmployees = filteredEmployees.slice(employeeStartIndex, employeeStartIndex + itemsPerPage);
   const logTotalPages = Math.max(1, Math.ceil(activityLogs.length / itemsPerPage));
   const logStartIndex = (logPage - 1) * itemsPerPage;
   const paginatedLogs = activityLogs.slice(logStartIndex, logStartIndex + itemsPerPage);
 
   useEffect(() => {
     setMenuPage(1);
-  }, [menus, searchTerm, categoryFilter]);
+  }, [menus, searchTerm, categoryFilter, statusFilter]);
   useEffect(() => {
     setEmployeePage(1);
-  }, [employees]);
+  }, [employees, employeeStatusFilter]);
   useEffect(() => {
     setLogPage(1);
   }, [activityLogs]);
@@ -289,17 +304,36 @@ export default function PengaturanPage({
                       </svg>
                     </span>
                   </div>
+
+                  <div className="relative shrink-0">
+                    <select
+                      value={statusFilter}
+                      onChange={(e) => {
+                        setStatusFilter(e.target.value);
+                        setMenuPage(1);
+                      }}
+                      className="appearance-none bg-white border border-[#C4C4C4] text-gray-700 text-xs py-2 pl-3 pr-8 rounded-[8px] focus:outline-none cursor-pointer"
+                      aria-label="Filter status menu"
+                    >
+                      <option value="Aktif">Aktif</option>
+                      <option value="Nonaktif">Nonaktif</option>
+                    </select>
+                    <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-500">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </span>
+                  </div>
                 </div>
 
                 <div className="overflow-x-auto rounded-xl border border-gray-200">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="bg-gray-100 text-gray-700 font-bold text-left border-b border-gray-200">
-                        <th className="py-3 px-4">Nama Menu</th>
-                        <th className="py-3 px-4">Kategori</th>
-                        <th className="py-3 px-4">Harga Jual</th>
+                      <tr className="bg-[#830908] text-white font-semibold text-left">
+                        <th className="py-3 px-4 whitespace-nowrap">Nama Menu</th>
+                        <th className="py-3 px-4 text-center">Kategori</th>
+                        <th className="py-3 px-4 text-right whitespace-nowrap">Harga Jual</th>
                         <th className="py-3 px-4 text-center">Stok</th>
-                        <th className="py-3 px-4 text-center">Sumber</th>
                         <th className="py-3 px-4 text-center">Status</th>
                         <th className="py-3 px-4 text-center">Aksi</th>
                       </tr>
@@ -315,11 +349,11 @@ export default function PengaturanPage({
                                 className="w-7 h-7 rounded-md object-cover bg-gray-100 shrink-0"
                                 onError={(e) => { e.target.src = '/assets/images/ayam-krispi.png'; }}
                               />
-                              <span className="truncate max-w-[140px]">{item.name}</span>
+                              <span>{item.name}</span>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-gray-600">{item.category}</td>
-                          <td className="py-3 px-4 font-bold text-gray-900 whitespace-nowrap">
+                          <td className="py-3 px-4 text-center text-gray-600 whitespace-nowrap">{item.category}</td>
+                          <td className="py-3 px-4 text-right font-bold text-gray-900 whitespace-nowrap">
                             {formatRp(item.price)}
                           </td>
                           <td className="py-3 px-4 text-center">
@@ -339,32 +373,38 @@ export default function PengaturanPage({
                               </button>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-center whitespace-nowrap">
-                            {item.is_ai_generated === true ? (
-                              <span className="inline-flex items-center gap-1 bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-[10px] px-2.5 py-1 rounded-full">
-                                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                  <path d="M10 1.6l2 4.4 4.8.5-3.6 3.2 1 4.7L10 12l-4.2 2.4 1-4.7L3.2 6.5 8 6l2-4.4z" />
-                                </svg>
-                                Rekomendasi AI
-                              </span>
-                            ) : (
-                              <span className="inline-block bg-gray-100 text-gray-600 border border-gray-200 font-semibold text-[10px] px-2.5 py-1 rounded-full">
-                                Manual
-                              </span>
-                            )}
-                          </td>
                           <td className="py-3 px-4 text-center">
                             <span className="text-gray-700 font-medium">
                               {item.active !== false ? 'Aktif' : 'Nonaktif'}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-center whitespace-nowrap">
-                            <button
-                              onClick={() => handleEditMenuClick(item)}
-                              className="px-3 py-1 border border-gray-300 hover:bg-gray-100 rounded text-gray-700 font-medium text-[11px]"
-                            >
-                              Edit
-                            </button>
+                          <td className="py-3 px-4 text-center">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleEditMenuClick(item)}
+                                className="px-2.5 py-1 rounded-[8px] border border-[#830908] text-[#830908] font-semibold text-[10px] hover:bg-[#830908] hover:text-white transition"
+                              >
+                                Edit
+                              </button>
+                              {statusFilter === 'Nonaktif' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRestoreMenu?.(item)}
+                                  className="px-2.5 py-1 rounded-[8px] border border-emerald-300 text-emerald-700 font-semibold text-[10px] hover:bg-emerald-600 hover:text-white transition"
+                                >
+                                  Pulihkan
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteMenu(item.id)}
+                                  className="px-2.5 py-1 rounded-[8px] border border-red-300 text-red-600 font-semibold text-[10px] hover:bg-red-600 hover:text-white transition"
+                                >
+                                  Hapus
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -601,26 +641,51 @@ export default function PengaturanPage({
           <div className="space-y-6">
             <div className="flex flex-col xl:flex-row items-start gap-6 w-full">
               <div className="flex-1 min-w-0 w-full bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-3">
-                <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
                   <h3 className="text-base font-bold text-gray-800">Manajemen Akun Pengguna &amp; Karyawan</h3>
-                  <span className="text-xs text-gray-500 font-medium">{employees.length} Karyawan</span>
+                  <div className="flex items-center gap-2">
+                    <div className="relative">
+                      <select
+                        value={employeeStatusFilter}
+                        onChange={(e) => {
+                          setEmployeeStatusFilter(e.target.value);
+                          setEmployeePage(1);
+                        }}
+                        className="appearance-none bg-white border border-[#C4C4C4] text-gray-700 text-xs py-1.5 pl-3 pr-8 rounded-[8px] focus:outline-none cursor-pointer"
+                        aria-label="Filter status karyawan"
+                      >
+                        <option value="Aktif">Aktif</option>
+                        <option value="Nonaktif">Nonaktif</option>
+                      </select>
+                      <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-500">
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </span>
+                    </div>
+                    <span className="text-xs text-gray-500 font-medium">{filteredEmployees.length} Karyawan</span>
+                  </div>
                 </div>
 
                 <div className="overflow-x-auto rounded-xl border border-gray-200">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="bg-gray-100 text-gray-700 font-bold text-left border-b border-gray-200">
-                        <th className="py-2.5 px-3">Foto &amp; Nama</th>
-                        <th className="py-2.5 px-3">Kode Karyawan</th>
-                        <th className="py-2.5 px-3">Username</th>
-                        <th className="py-2.5 px-3">Peran</th>
-                        <th className="py-2.5 px-3 text-center">Status</th>
-                        <th className="py-2.5 px-3 text-center">Login Terakhir</th>
-                        <th className="py-2.5 px-3 text-center">Aksi</th>
+                      <tr className="bg-[#830908] text-white font-semibold text-left">
+                        <th className="py-3 px-4 whitespace-nowrap">Foto &amp; Nama</th>
+                        <th className="py-3 px-4">Username</th>
+                        <th className="py-3 px-4">Peran</th>
+                        <th className="py-3 px-4 text-center">Status</th>
+                        <th className="py-3 px-4 text-center whitespace-nowrap">Login Terakhir</th>
+                        <th className="py-3 px-4 text-center">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 bg-white">
-                      {paginatedEmployees.map((emp) => (
+                      {paginatedEmployees.map((emp) => {
+                        const isSelf = Number(currentUser?.id) === Number(emp.id)
+                          || Boolean(currentUser?.username && currentUser.username === emp.username);
+                        const isLastActiveAdmin = emp.is_active !== false && isAdminRole(emp.role) && activeAdminCount <= 1;
+                        const deleteDisabled = isSelf || isLastActiveAdmin;
+                        return (
                         <tr key={emp.id} className="hover:bg-gray-50 transition">
                           <td className="py-2.5 px-3 font-bold text-gray-800">
                             <div className="flex items-center gap-2.5">
@@ -635,7 +700,6 @@ export default function PengaturanPage({
                               <span>{emp.name}</span>
                             </div>
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-gray-600">{emp.employeeCode}</td>
                           <td className="py-2.5 px-3 font-mono text-gray-600">{emp.username}</td>
                           <td className="py-2.5 px-3 text-gray-600">{emp.role}</td>
                           <td className="py-2.5 px-3 text-center">
@@ -651,15 +715,46 @@ export default function PengaturanPage({
                             {formatWibDateTime(emp.last_login_at ?? emp.lastLogin)}
                           </td>
                           <td className="py-2.5 px-3 text-center">
-                            <button
-                              onClick={() => startEditEmployee(emp)}
-                              className="px-3 py-1 bg-amber-50 hover:bg-amber-100 text-[#830908] border border-amber-200 rounded text-[11px] font-semibold transition"
-                            >
-                              Edit
-                            </button>
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => startEditEmployee(emp)}
+                                className="px-2.5 py-1 rounded-[8px] border border-[#830908] text-[#830908] font-semibold text-[10px] hover:bg-[#830908] hover:text-white transition"
+                              >
+                                Edit
+                              </button>
+                              {employeeStatusFilter === 'Nonaktif' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRestoreEmployee?.(emp)}
+                                  className="px-2.5 py-1 rounded-[8px] border border-emerald-300 text-emerald-700 font-semibold text-[10px] hover:bg-emerald-600 hover:text-white transition"
+                                >
+                                  Pulihkan
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={deleteDisabled}
+                                  onClick={() => handleDeleteEmployee?.(emp.id)}
+                                  title={
+                                    isSelf
+                                      ? 'Tidak dapat menonaktifkan akun sendiri'
+                                      : isLastActiveAdmin
+                                      ? 'Admin aktif terakhir tidak dapat dinonaktifkan'
+                                      : undefined
+                                  }
+                                  className={`px-2.5 py-1 rounded-[8px] border border-red-300 text-red-600 font-semibold text-[10px] transition ${
+                                    deleteDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-red-600 hover:text-white'
+                                  }`}
+                                >
+                                  Hapus
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -667,7 +762,7 @@ export default function PengaturanPage({
                   currentPage={employeePage}
                   totalPages={employeeTotalPages}
                   onPageChange={setEmployeePage}
-                  totalItems={employees.length}
+                  totalItems={filteredEmployees.length}
                   itemsPerPage={itemsPerPage}
                   label="karyawan"
                 />
@@ -685,6 +780,18 @@ export default function PengaturanPage({
                   )}
                 </div>
                 <form onSubmit={employeeForm.id ? handleUpdateEmployee : handleAddEmployee} className="space-y-3 text-xs">
+                  {employeeForm.id && (
+                    <div>
+                      <label className="text-gray-700 block mb-1">Kode Karyawan</label>
+                      <input
+                        type="text"
+                        value={employeeForm.employeeCode || ''}
+                        readOnly
+                        className="w-full px-3 py-2 bg-gray-50 border border-[#C4C4C4] rounded-[8px] font-mono text-gray-500 cursor-not-allowed focus:outline-none"
+                      />
+                    </div>
+                  )}
+
                   <div>
                     <label className="text-gray-700 block mb-1">Nama Lengkap</label>
                     <input
@@ -768,34 +875,34 @@ export default function PengaturanPage({
                     </div>
                   )}
 
-                  {employeeForm.id && (
-                    <div>
-                      <label className="text-gray-700 block mb-1">Foto Profil</label>
-                      <div className="mt-1 flex items-center gap-3">
-                        <img
-                          src={employeeForm.avatar || '/assets/images/user-avatar.png'}
-                          alt="Pratinjau foto profil"
-                          className="w-12 h-12 rounded-full object-cover border-2 border-[#830908] shadow-sm shrink-0 bg-gray-100"
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = '/assets/images/user-avatar.png';
-                          }}
+                  <div>
+                    <label className="text-gray-700 block mb-1">
+                      Foto Profil {employeeForm.id ? '' : '(Opsional)'}
+                    </label>
+                    <div className="mt-1 flex items-center gap-3">
+                      <img
+                        src={employeeForm.avatar || '/assets/images/user-avatar.png'}
+                        alt="Pratinjau foto profil"
+                        className="w-12 h-12 rounded-full object-cover border-2 border-[#830908] shadow-sm shrink-0 bg-gray-100"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = '/assets/images/user-avatar.png';
+                        }}
+                      />
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <input
+                          type="file"
+                          accept="image/png, image/jpeg, image/webp"
+                          onChange={handleEmpPhotoChange}
+                          aria-label="Unggah foto profil karyawan"
+                          className="w-full text-[11px] text-gray-600 file:mr-2 file:px-2 file:py-1 file:border file:border-[#C4C4C4] file:rounded-[8px] file:bg-white file:text-[11px] file:font-medium file:text-gray-700 hover:file:bg-gray-50"
                         />
-                        <div className="flex-1 min-w-0 space-y-1.5">
-                          <input
-                            type="file"
-                            accept="image/png, image/jpeg, image/webp"
-                            onChange={handleEmpPhotoChange}
-                            aria-label="Unggah foto profil karyawan"
-                            className="w-full text-[11px] text-gray-600 file:mr-2 file:px-2 file:py-1 file:border file:border-[#C4C4C4] file:rounded-[8px] file:bg-white file:text-[11px] file:font-medium file:text-gray-700 hover:file:bg-gray-50"
-                          />
-                          <p className="text-[10px] text-gray-500 truncate">
-                            {employeeForm.imageFile ? employeeForm.imageFile.name : 'Belum ada foto baru dipilih.'}
-                          </p>
-                        </div>
+                        <p className="text-[10px] text-gray-500 truncate">
+                          {employeeForm.imageFile ? employeeForm.imageFile.name : 'Belum ada foto baru dipilih.'}
+                        </p>
                       </div>
                     </div>
-                  )}
+                  </div>
 
                   <button
                     type="submit"
@@ -822,11 +929,11 @@ export default function PengaturanPage({
               <div className="overflow-x-auto rounded-xl border border-gray-200">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-gray-100 text-gray-700 font-bold text-left border-b border-gray-200">
-                      <th className="py-2.5 px-3">Waktu</th>
-                      <th className="py-2.5 px-3">Pengguna</th>
-                      <th className="py-2.5 px-3">Aktivitas</th>
-                      <th className="py-2.5 px-3 text-center">Tipe</th>
+                    <tr className="bg-[#830908] text-white font-semibold text-left">
+                      <th className="py-3 px-4 whitespace-nowrap">Waktu</th>
+                      <th className="py-3 px-4">Pengguna</th>
+                      <th className="py-3 px-4">Aktivitas</th>
+                      <th className="py-3 px-4 text-center">Tipe</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 bg-white">

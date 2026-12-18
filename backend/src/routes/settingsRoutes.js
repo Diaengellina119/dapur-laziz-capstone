@@ -34,6 +34,21 @@ router.get('/activity-logs', async (req, res) => {
           'Mendaftarkan akun ' || u.nama || ' (' || u.role || ')' AS aktivitas,
           'AUTH' AS tipe
         FROM users u
+        WHERE NOT EXISTS (
+          SELECT 1 FROM activity_logs al
+          WHERE al.type = 'AUTH'
+            AND al.target_user_id = u.id
+            AND al.activity LIKE 'Mendaftarkan akun%'
+        )
+
+        UNION ALL
+
+        SELECT
+          al.created_at AS waktu,
+          al.user_name AS pengguna,
+          al.activity AS aktivitas,
+          al.type AS tipe
+        FROM activity_logs al
       ) AS aktivitas_gabungan
       ORDER BY waktu DESC
     `);

@@ -43,6 +43,15 @@ const normalizeMenuInput = (body) => {
 
 router.get('/', async (req, res) => {
   try {
+    const includeInactive = String(req.query.include_inactive ?? '').toLowerCase() === 'true';
+    const status = String(req.query.status ?? '').toLowerCase();
+    let whereClause = 'WHERE m.is_active = true';
+    if (includeInactive || status === 'all') {
+      whereClause = '';
+    } else if (status === 'inactive') {
+      whereClause = 'WHERE m.is_active = false';
+    }
+
     const result = await pool.query(`
       SELECT
         m.id,
@@ -60,6 +69,7 @@ router.get('/', async (req, res) => {
         COALESCE(SUM(ti.jumlah), 0)::int AS sold
       FROM menus m
       LEFT JOIN transaction_items ti ON ti.menu_id = m.id
+      ${whereClause}
       GROUP BY m.id
       ORDER BY m.id ASC
     `);
@@ -201,7 +211,7 @@ router.delete('/:id', async (req, res) => {
   }
 
   try {
-    const result = await pool.query('DELETE FROM menus WHERE id = $1 RETURNING id', [id]);
+    const result = await pool.query('UPDATE menus SET is_active = false WHERE id = $1 RETURNING id', [id]);
     if (!result.rows.length) return res.status(404).json({ status: 'error', message: 'Menu tidak ditemukan' });
     res.json({ status: 'success' });
   } catch (err) {

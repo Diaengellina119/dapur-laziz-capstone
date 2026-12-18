@@ -1,9 +1,57 @@
 import express from 'express';
 import multer from 'multer';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import pool from '../config/db.js';
 
 const router = express.Router();
+
+const attachRequestUser = (req, res, next) => {
+  const authHeader = req.headers.authorization || '';
+  const [scheme, token] = authHeader.split(' ');
+  if (scheme === 'Bearer' && token && process.env.JWT_SECRET) {
+    try {
+      req.user = jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      req.user = null;
+    }
+  }
+  return next();
+};
+
+router.use(attachRequestUser);
+
+const isAdminRole = (role) => String(role || '').toLowerCase().includes('admin');
+
+const resolveActor = async (client, req, fallbackTarget = null) => {
+  if (req.user?.id) {
+    const actor = await client.query('SELECT id, nama FROM users WHERE id = $1', [req.user.id]);
+    return {
+      id: actor.rows[0]?.id ?? req.user.id,
+      name: actor.rows[0]?.nama || req.user.username || 'Admin',
+    };
+  }
+  if (req.user?.username) return { id: null, name: req.user.username };
+  return {
+    id: fallbackTarget?.id ?? null,
+    name: fallbackTarget?.name ?? fallbackTarget?.nama ?? 'Pengguna',
+  };
+};
+
+const logAccountActivity = async (client, actor, targetUserId, activity) => {
+  await client.query(
+    `INSERT INTO activity_logs (user_id, user_name, target_user_id, activity, type)
+     VALUES ($1, $2, $3, $4, 'AUTH')`,
+    [actor?.id ?? null, actor?.name || 'Pengguna', targetUserId ?? null, activity]
+  );
+};
+
+const countActiveAdmins = async (client) => {
+  const result = await client.query(
+    `SELECT COUNT(*)::int AS count FROM users WHERE is_active = true AND LOWER(role) LIKE '%admin%'`
+  );
+  return result.rows[0]?.count ?? 0;
+};
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -84,14 +132,22 @@ const parseActive = (body) => {
 
 router.get('/', async (req, res) => {
   try {
-    const result = await pool.query(`SELECT ${EMPLOYEE_COLUMNS} FROM users ORDER BY id ASC`);
+    const includeInactive = String(req.query.include_inactive ?? '').toLowerCase() === 'true';
+    const status = String(req.query.status ?? '').toLowerCase();
+    let whereClause = 'WHERE is_active = true';
+    if (includeInactive || status === 'all') {
+      whereClause = '';
+    } else if (status === 'inactive') {
+      whereClause = 'WHERE is_active = false';
+    }
+    const result = await pool.query(`SELECT ${EMPLOYEE_COLUMNS} FROM users ${whereClause} ORDER BY id ASC`);
     res.json(result.rows.map(mapEmployee));
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', upload.single('image'), async (req, res) => {
   const body = req.body || {};
   const name = String(body.name ?? body.nama ?? '').trim();
   const username = String(body.username ?? '').trim();
@@ -122,12 +178,18 @@ router.post('/', async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
+    const uploadedPhoto = req.file
+      ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+      : (body.photo_url && String(body.photo_url).startsWith('data:image/') ? String(body.photo_url) : null);
     const result = await client.query(
-      `INSERT INTO users (username, password_hash, nama, role, employee_code, is_active)
-       VALUES ($1, $2, $3, $4, $5, TRUE)
+      `INSERT INTO users (username, password_hash, nama, role, employee_code, is_active, photo_url)
+       VALUES ($1, $2, $3, $4, $5, TRUE, $6)
        RETURNING ${EMPLOYEE_COLUMNS}`,
-      [username, passwordHash, name, role, employeeCode]
+      [username, passwordHash, name, role, employeeCode, uploadedPhoto]
     );
+
+    const actor = await resolveActor(client, req, { id: result.rows[0].id, name });
+    await logAccountActivity(client, actor, result.rows[0].id, `Mendaftarkan akun ${name} (${role})`);
 
     await client.query('COMMIT');
     return res.status(201).json(mapEmployee(result.rows[0]));
@@ -168,7 +230,7 @@ const updateEmployee = async (req, res) => {
   try {
     await client.query('BEGIN');
 
-    const found = await client.query('SELECT id, is_active FROM users WHERE id = $1', [id]);
+    const found = await client.query('SELECT id, nama, role, is_active FROM users WHERE id = $1', [id]);
     if (!found.rows.length) {
       await client.query('ROLLBACK');
       return res.status(404).json({ status: 'error', message: 'Karyawan tidak ditemukan' });
@@ -180,8 +242,25 @@ const updateEmployee = async (req, res) => {
       return res.status(409).json({ status: 'error', message: 'Username sudah digunakan' });
     }
 
+    const currentTarget = found.rows[0];
     const parsedActive = parseActive(body);
-    const finalActive = parsedActive === null ? found.rows[0].is_active : parsedActive;
+    const finalActive = parsedActive === null ? currentTarget.is_active : parsedActive;
+    const actorId = req.user?.id ? Number(req.user.id) : null;
+    if (actorId && actorId === id && finalActive === false) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ status: 'error', message: 'Anda tidak dapat menonaktifkan akun Anda sendiri' });
+    }
+
+    const targetRole = role || currentTarget.role;
+    const wasActive = currentTarget.is_active !== false;
+    const willBeActive = finalActive !== false;
+    if (wasActive && isAdminRole(currentTarget.role) && (!willBeActive || !isAdminRole(targetRole))) {
+      const activeAdmins = await countActiveAdmins(client);
+      if (activeAdmins <= 1) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ status: 'error', message: 'Admin aktif terakhir tidak dapat dinonaktifkan' });
+      }
+    }
 
     const values = [name, username];
     const assignments = ['nama = $1', 'username = $2'];
@@ -206,8 +285,15 @@ const updateEmployee = async (req, res) => {
       values
     );
 
+    const saved = mapEmployee(result.rows[0]);
+    let activity = `Memperbarui akun ${name} (${targetRole})`;
+    if (wasActive && !willBeActive) activity = `Menonaktifkan akun ${name} (${targetRole})`;
+    else if (!wasActive && willBeActive) activity = `Memulihkan akun ${name} (${targetRole})`;
+    const actor = await resolveActor(client, req, { id: saved.id, name });
+    await logAccountActivity(client, actor, id, activity);
+
     await client.query('COMMIT');
-    return res.json(mapEmployee(result.rows[0]));
+    return res.json(saved);
   } catch (err) {
     await client.query('ROLLBACK');
     if (err.code === '23505') {
@@ -221,6 +307,65 @@ const updateEmployee = async (req, res) => {
 
 router.put('/:id', updateEmployee);
 router.patch('/:id', updateEmployee);
+
+router.delete('/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ status: 'error', message: 'ID karyawan tidak valid' });
+  }
+
+  const actorId = req.user?.id ? Number(req.user.id) : null;
+  if (actorId && actorId === id) {
+    return res.status(400).json({ status: 'error', message: 'Anda tidak dapat menonaktifkan akun Anda sendiri' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const found = await client.query(
+      `SELECT ${EMPLOYEE_COLUMNS} FROM users WHERE id = $1`,
+      [id]
+    );
+    if (!found.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ status: 'error', message: 'Karyawan tidak ditemukan' });
+    }
+
+    const target = found.rows[0];
+    if (target.is_active === false) {
+      await client.query('ROLLBACK');
+      return res.json({ status: 'success', employee: mapEmployee(target) });
+    }
+
+    if (isAdminRole(target.role)) {
+      const activeAdmins = await countActiveAdmins(client);
+      if (activeAdmins <= 1) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ status: 'error', message: 'Admin aktif terakhir tidak dapat dinonaktifkan' });
+      }
+    }
+
+    const result = await client.query(
+      `UPDATE users SET is_active = false WHERE id = $1 RETURNING ${EMPLOYEE_COLUMNS}`,
+      [id]
+    );
+    const actor = await resolveActor(client, req, { id: target.id, name: target.nama });
+    await logAccountActivity(
+      client,
+      actor,
+      id,
+      `Menonaktifkan akun ${result.rows[0].nama} (${result.rows[0].role})`
+    );
+
+    await client.query('COMMIT');
+    return res.json({ status: 'success', employee: mapEmployee(result.rows[0]) });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    return res.status(500).json({ status: 'error', message: err.message });
+  } finally {
+    client.release();
+  }
+});
 
 router.post('/:code/photo', upload.single('image'), async (req, res) => {
   try {
