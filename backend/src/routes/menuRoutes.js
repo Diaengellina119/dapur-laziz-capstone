@@ -1,5 +1,6 @@
 import express from 'express';
 import pool from '../config/db.js';
+import { logActivity } from '../utils/activityLogger.js';
 
 const router = express.Router();
 
@@ -88,7 +89,14 @@ router.post('/', async (req, res) => {
        RETURNING ${MENU_COLUMNS}`,
       [namaMenu, kategori, harga, stok, input.image_url || null, input.is_active === null ? null : Boolean(input.is_active), input.deskripsi ?? null, input.is_ai_generated === null ? null : Boolean(input.is_ai_generated), input.bundling_items ?? null]
     );
-    res.status(201).json(mapMenu(result.rows[0]));
+    const saved = mapMenu(result.rows[0]);
+    await logActivity({
+      userId: req.user?.id ?? null,
+      userName: req.user?.username ?? 'Admin',
+      activity: `Menambahkan menu baru: ${saved.name} (Rp ${saved.price})`,
+      type: 'menu',
+    });
+    res.status(201).json(saved);
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });
   }
@@ -146,7 +154,16 @@ router.put('/:id', async (req, res) => {
       result = await pool.query(`SELECT ${MENU_COLUMNS} FROM menus WHERE id = $1`, [id]);
     }
     if (!result.rows.length) return res.status(404).json({ status: 'error', message: 'Menu tidak ditemukan' });
-    res.json(mapMenu(result.rows[0]));
+    const saved = mapMenu(result.rows[0]);
+    if (updates.length) {
+      await logActivity({
+        userId: req.user?.id ?? null,
+        userName: req.user?.username ?? 'Admin',
+        activity: `Memperbarui menu: ${saved.name}`,
+        type: 'menu',
+      });
+    }
+    res.json(saved);
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });
   }
@@ -188,6 +205,12 @@ router.patch('/:id/stock', async (req, res) => {
     }
     if (!result.rows.length) return res.status(404).json({ status: 'error', message: 'Menu tidak ditemukan' });
     const menu = mapMenu(result.rows[0]);
+    await logActivity({
+      userId: req.user?.id ?? null,
+      userName: req.user?.username ?? 'Admin',
+      activity: `Mengubah stok ${menu.name} menjadi ${menu.stock}`,
+      type: 'menu',
+    });
     res.json({ ...menu, newStock: menu.stock });
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });
@@ -201,8 +224,14 @@ router.delete('/:id', async (req, res) => {
   }
 
   try {
-    const result = await pool.query('DELETE FROM menus WHERE id = $1 RETURNING id', [id]);
+    const result = await pool.query('DELETE FROM menus WHERE id = $1 RETURNING id, nama_menu', [id]);
     if (!result.rows.length) return res.status(404).json({ status: 'error', message: 'Menu tidak ditemukan' });
+    await logActivity({
+      userId: req.user?.id ?? null,
+      userName: req.user?.username ?? 'Admin',
+      activity: `Menghapus menu: ${result.rows[0].nama_menu}`,
+      type: 'menu',
+    });
     res.json({ status: 'success' });
   } catch (err) {
     res.status(400).json({ status: 'error', message: err.message });

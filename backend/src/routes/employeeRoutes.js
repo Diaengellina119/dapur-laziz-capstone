@@ -2,6 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import bcrypt from 'bcryptjs';
 import pool from '../config/db.js';
+import { logActivity } from '../utils/activityLogger.js';
 
 const router = express.Router();
 
@@ -130,7 +131,14 @@ router.post('/', async (req, res) => {
     );
 
     await client.query('COMMIT');
-    return res.status(201).json(mapEmployee(result.rows[0]));
+    const saved = mapEmployee(result.rows[0]);
+    await logActivity({
+      userId: req.user?.id ?? null,
+      userName: req.user?.username ?? 'Admin',
+      activity: `Menambahkan karyawan baru: ${saved.name} (${saved.username})`,
+      type: 'employee',
+    });
+    return res.status(201).json(saved);
   } catch (err) {
     await client.query('ROLLBACK');
     if (err.code === '23505') {
@@ -207,7 +215,14 @@ const updateEmployee = async (req, res) => {
     );
 
     await client.query('COMMIT');
-    return res.json(mapEmployee(result.rows[0]));
+    const saved = mapEmployee(result.rows[0]);
+    await logActivity({
+      userId: req.user?.id ?? null,
+      userName: req.user?.username ?? 'Admin',
+      activity: `Memperbarui akun karyawan: ${saved.name} (${saved.username})`,
+      type: 'employee',
+    });
+    return res.json(saved);
   } catch (err) {
     await client.query('ROLLBACK');
     if (err.code === '23505') {
@@ -238,7 +253,14 @@ router.post('/:code/photo', upload.single('image'), async (req, res) => {
       `UPDATE users SET photo_url = $1 WHERE employee_code = $2 RETURNING ${EMPLOYEE_COLUMNS}`,
       [photoUrl, code]
     );
-    return res.json(mapEmployee(result.rows[0]));
+    const saved = mapEmployee(result.rows[0]);
+    await logActivity({
+      userId: req.user?.id ?? null,
+      userName: req.user?.username ?? 'Admin',
+      activity: `Memperbarui foto profil karyawan: ${saved.name}`,
+      type: 'employee',
+    });
+    return res.json(saved);
   } catch (err) {
     return res.status(500).json({ status: 'error', message: err.message });
   }

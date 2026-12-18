@@ -11,6 +11,8 @@ const GEMINI_MODEL_PRESETS = [
   'gemini-3.7-flash',
 ];
 
+const isAdminRole = (role) => String(role || '').toLowerCase().includes('admin');
+
 export default function PengaturanPage({
   settingsTab,
   setSettingsTab,
@@ -20,12 +22,16 @@ export default function PengaturanPage({
   handleSaveMenu,
   handleEditMenuClick,
   handleDeleteMenu,
+  handleRestoreMenu,
   handleStockAdjust,
   employees,
   employeeForm,
   setEmployeeForm,
   handleAddEmployee,
   handleUpdateEmployee,
+  handleDeleteEmployee,
+  handleRestoreEmployee,
+  currentUser = null,
   activityLogs,
   qrisData,
   setQrisData,
@@ -41,7 +47,9 @@ export default function PengaturanPage({
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Semua');
+  const [statusFilter, setStatusFilter] = useState('Aktif');
   const [menuPage, setMenuPage] = useState(1);
+  const [employeeStatusFilter, setEmployeeStatusFilter] = useState('Aktif');
   const [employeePage, setEmployeePage] = useState(1);
   const [logPage, setLogPage] = useState(1);
   const itemsPerPage = 5;
@@ -96,7 +104,6 @@ export default function PengaturanPage({
       setAiApiKeyInput('');
       setShowAiKey(false);
     } catch {
-      // Error toast is displayed by App handler
     } finally {
       setSavingAi(false);
     }
@@ -169,26 +176,33 @@ export default function PengaturanPage({
   };
 
   const filteredMenus = menus.filter((m) => {
+    const matchStatus = statusFilter === 'Aktif' ? m.active !== false : m.active === false;
     const matchCat = categoryFilter === 'Semua' || m.category === categoryFilter;
     const matchSearch = m.name.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchCat && matchSearch;
+    return matchStatus && matchCat && matchSearch;
   });
   const menuTotalPages = Math.max(1, Math.ceil(filteredMenus.length / itemsPerPage));
   const menuStartIndex = (menuPage - 1) * itemsPerPage;
   const paginatedMenus = filteredMenus.slice(menuStartIndex, menuStartIndex + itemsPerPage);
-  const employeeTotalPages = Math.max(1, Math.ceil(employees.length / itemsPerPage));
+
+  const filteredEmployees = employees.filter((emp) => (
+    employeeStatusFilter === 'Aktif' ? emp.is_active !== false : emp.is_active === false
+  ));
+  const activeAdminCount = employees.filter((emp) => emp.is_active !== false && isAdminRole(emp.role)).length;
+  const employeeTotalPages = Math.max(1, Math.ceil(filteredEmployees.length / itemsPerPage));
   const employeeStartIndex = (employeePage - 1) * itemsPerPage;
-  const paginatedEmployees = employees.slice(employeeStartIndex, employeeStartIndex + itemsPerPage);
+  const paginatedEmployees = filteredEmployees.slice(employeeStartIndex, employeeStartIndex + itemsPerPage);
+
   const logTotalPages = Math.max(1, Math.ceil(activityLogs.length / itemsPerPage));
   const logStartIndex = (logPage - 1) * itemsPerPage;
   const paginatedLogs = activityLogs.slice(logStartIndex, logStartIndex + itemsPerPage);
 
   useEffect(() => {
     setMenuPage(1);
-  }, [menus, searchTerm, categoryFilter]);
+  }, [menus, searchTerm, categoryFilter, statusFilter]);
   useEffect(() => {
     setEmployeePage(1);
-  }, [employees]);
+  }, [employees, employeeStatusFilter]);
   useEffect(() => {
     setLogPage(1);
   }, [activityLogs]);
@@ -289,6 +303,26 @@ export default function PengaturanPage({
                       </svg>
                     </span>
                   </div>
+
+                  <div className="relative shrink-0">
+                    <select
+                      value={statusFilter}
+                      onChange={(e) => {
+                        setStatusFilter(e.target.value);
+                        setMenuPage(1);
+                      }}
+                      className="appearance-none bg-white border border-[#C4C4C4] text-gray-700 text-xs py-2 pl-3 pr-8 rounded-[8px] focus:outline-none cursor-pointer"
+                      aria-label="Filter status menu"
+                    >
+                      <option value="Aktif">Aktif</option>
+                      <option value="Nonaktif">Nonaktif</option>
+                    </select>
+                    <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-500">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </span>
+                  </div>
                 </div>
 
                 <div className="overflow-x-auto rounded-xl border border-gray-200">
@@ -359,12 +393,32 @@ export default function PengaturanPage({
                             </span>
                           </td>
                           <td className="py-3 px-4 text-center whitespace-nowrap">
-                            <button
-                              onClick={() => handleEditMenuClick(item)}
-                              className="px-3 py-1 border border-gray-300 hover:bg-gray-100 rounded text-gray-700 font-medium text-[11px]"
-                            >
-                              Edit
-                            </button>
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleEditMenuClick(item)}
+                                className="px-2.5 py-1 border border-gray-300 hover:bg-gray-100 rounded text-gray-700 font-medium text-[11px]"
+                              >
+                                Edit
+                              </button>
+                              {statusFilter === 'Nonaktif' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRestoreMenu?.(item)}
+                                  className="px-2.5 py-1 border border-emerald-300 hover:bg-emerald-600 hover:text-white rounded text-emerald-700 font-medium text-[11px] transition"
+                                >
+                                  Pulihkan
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteMenu?.(item.id)}
+                                  className="px-2.5 py-1 border border-red-300 hover:bg-red-600 hover:text-white rounded text-red-600 font-medium text-[11px] transition"
+                                >
+                                  Hapus
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -601,9 +655,30 @@ export default function PengaturanPage({
           <div className="space-y-6">
             <div className="flex flex-col xl:flex-row items-start gap-6 w-full">
               <div className="flex-1 min-w-0 w-full bg-white/95 border border-[#C4C4C4] rounded-2xl p-5 shadow-xs space-y-3">
-                <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
                   <h3 className="text-base font-bold text-gray-800">Manajemen Akun Pengguna &amp; Karyawan</h3>
-                  <span className="text-xs text-gray-500 font-medium">{employees.length} Karyawan</span>
+                  <div className="flex items-center gap-2">
+                    <div className="relative">
+                      <select
+                        value={employeeStatusFilter}
+                        onChange={(e) => {
+                          setEmployeeStatusFilter(e.target.value);
+                          setEmployeePage(1);
+                        }}
+                        className="appearance-none bg-white border border-[#C4C4C4] text-gray-700 text-xs py-1.5 pl-3 pr-8 rounded-[8px] focus:outline-none cursor-pointer"
+                        aria-label="Filter status karyawan"
+                      >
+                        <option value="Aktif">Aktif</option>
+                        <option value="Nonaktif">Nonaktif</option>
+                      </select>
+                      <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-500">
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </span>
+                    </div>
+                    <span className="text-xs text-gray-500 font-medium">{filteredEmployees.length} Karyawan</span>
+                  </div>
                 </div>
 
                 <div className="overflow-x-auto rounded-xl border border-gray-200">
@@ -620,46 +695,83 @@ export default function PengaturanPage({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 bg-white">
-                      {paginatedEmployees.map((emp) => (
-                        <tr key={emp.id} className="hover:bg-gray-50 transition">
-                          <td className="py-2.5 px-3 font-bold text-gray-800">
-                            <div className="flex items-center gap-2.5">
-                              <img
-                                src={emp.avatar || '/assets/images/user-avatar.png'}
-                                alt={emp.name}
-                                className="w-8 h-8 rounded-full object-cover border border-amber-200 shrink-0 shadow-xs"
-                                onError={(e) => {
-                                  e.target.src = '/assets/images/user-avatar.png';
-                                }}
-                              />
-                              <span>{emp.name}</span>
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-3 font-mono text-gray-600">{emp.employeeCode}</td>
-                          <td className="py-2.5 px-3 font-mono text-gray-600">{emp.username}</td>
-                          <td className="py-2.5 px-3 text-gray-600">{emp.role}</td>
-                          <td className="py-2.5 px-3 text-center">
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              emp.status === 'Nonaktif'
-                                ? 'bg-gray-200 text-gray-600'
-                                : 'bg-green-100 text-green-800'
-                            }`}>
-                              {emp.status}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3 text-center text-gray-500 whitespace-nowrap">
-                            {formatWibDateTime(emp.last_login_at ?? emp.lastLogin)}
-                          </td>
-                          <td className="py-2.5 px-3 text-center">
-                            <button
-                              onClick={() => startEditEmployee(emp)}
-                              className="px-3 py-1 bg-amber-50 hover:bg-amber-100 text-[#830908] border border-amber-200 rounded text-[11px] font-semibold transition"
-                            >
-                              Edit
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {paginatedEmployees.map((emp) => {
+                        const isSelf = Number(currentUser?.id) === Number(emp.id)
+                          || Boolean(currentUser?.username && currentUser.username === emp.username);
+                        const isLastActiveAdmin = emp.is_active !== false && isAdminRole(emp.role) && activeAdminCount <= 1;
+                        const deleteDisabled = isSelf || isLastActiveAdmin;
+
+                        return (
+                          <tr key={emp.id} className="hover:bg-gray-50 transition">
+                            <td className="py-2.5 px-3 font-bold text-gray-800">
+                              <div className="flex items-center gap-2.5">
+                                <img
+                                  src={emp.avatar || '/assets/images/user-avatar.png'}
+                                  alt={emp.name}
+                                  className="w-8 h-8 rounded-full object-cover border border-amber-200 shrink-0 shadow-xs"
+                                  onError={(e) => {
+                                    e.target.src = '/assets/images/user-avatar.png';
+                                  }}
+                                />
+                                <span>{emp.name}</span>
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-gray-600">{emp.employeeCode}</td>
+                            <td className="py-2.5 px-3 font-mono text-gray-600">{emp.username}</td>
+                            <td className="py-2.5 px-3 text-gray-600">{emp.role}</td>
+                            <td className="py-2.5 px-3 text-center">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                emp.status === 'Nonaktif'
+                                  ? 'bg-gray-200 text-gray-600'
+                                  : 'bg-green-100 text-green-800'
+                              }`}>
+                                {emp.status}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-center text-gray-500 whitespace-nowrap">
+                              {formatWibDateTime(emp.last_login_at ?? emp.lastLogin)}
+                            </td>
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              <div className="flex items-center justify-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => startEditEmployee(emp)}
+                                  className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#830908] border border-amber-200 rounded text-[11px] font-semibold transition"
+                                >
+                                  Edit
+                                </button>
+                                {employeeStatusFilter === 'Nonaktif' ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRestoreEmployee?.(emp)}
+                                    className="px-2.5 py-1 border border-emerald-300 text-emerald-700 font-semibold text-[11px] rounded hover:bg-emerald-600 hover:text-white transition"
+                                  >
+                                    Pulihkan
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={deleteDisabled}
+                                    onClick={() => handleDeleteEmployee?.(emp.id)}
+                                    title={
+                                      isSelf
+                                        ? 'Tidak dapat menonaktifkan akun sendiri'
+                                        : isLastActiveAdmin
+                                        ? 'Admin aktif terakhir tidak dapat dinonaktifkan'
+                                        : undefined
+                                    }
+                                    className={`px-2.5 py-1 border border-red-300 text-red-600 font-semibold text-[11px] rounded transition ${
+                                      deleteDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-red-600 hover:text-white'
+                                    }`}
+                                  >
+                                    Hapus
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -667,7 +779,7 @@ export default function PengaturanPage({
                   currentPage={employeePage}
                   totalPages={employeeTotalPages}
                   onPageChange={setEmployeePage}
-                  totalItems={employees.length}
+                  totalItems={filteredEmployees.length}
                   itemsPerPage={itemsPerPage}
                   label="karyawan"
                 />

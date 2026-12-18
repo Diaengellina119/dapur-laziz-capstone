@@ -282,19 +282,22 @@ export const AuthService = {
 };
 
 export const MenuService = {
-  getMenus: async () => {
+  getMenus: async (options = {}) => {
+    const includeInactive = options?.includeInactive === true;
     try {
-      const response = await apiClient.get('/menus');
+      const response = await apiClient.get(
+        '/menus',
+        includeInactive ? { params: { include_inactive: true } } : undefined
+      );
       if (Array.isArray(response.data)) {
         mockMenus = response.data.map(normalizeMenu);
         persistList(MENU_STORAGE_KEY, mockMenus);
       }
-      return [...mockMenus];
     } catch {
       const stored = parseStoredList(MENU_STORAGE_KEY);
       if (Array.isArray(stored) && stored.length) mockMenus = stored.map(normalizeMenu);
-      return [...mockMenus];
     }
+    return includeInactive ? [...mockMenus] : mockMenus.filter((m) => m.active !== false);
   },
   saveMenu: async (menu) => {
     const { imageFile, ...menuData } = menu;
@@ -342,12 +345,11 @@ export const MenuService = {
   deleteMenu: async (id) => {
     try {
       await apiClient.delete(`/menus/${id}`);
-      return { status: 'success' };
     } catch {
-      mockMenus = mockMenus.filter(m => m.id !== id);
-      persistList(MENU_STORAGE_KEY, mockMenus);
-      return { status: 'success' };
     }
+    mockMenus = mockMenus.map((m) => (m.id === id ? { ...m, active: false } : m));
+    persistList(MENU_STORAGE_KEY, mockMenus);
+    return { status: 'success' };
   },
   updateStock: async (id, delta) => {
     const item = mockMenus.find((m) => m.id === id);
@@ -369,14 +371,17 @@ export const MenuService = {
 };
 
 export const EmployeeService = {
-  getEmployees: async () => {
+  getEmployees: async (options = {}) => {
+    const includeInactive = options?.includeInactive === true;
     try {
-      const response = await apiClient.get('/employees');
+      const response = await apiClient.get(
+        '/employees',
+        includeInactive ? { params: { include_inactive: true } } : undefined
+      );
       if (Array.isArray(response.data)) {
         mockEmployees = response.data.map(normalizeEmployee);
         persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
       }
-      return [...mockEmployees];
     } catch (err) {
       if (err.response) {
         throw new Error(err.response.data?.message || err.message || 'Gagal memuat daftar karyawan');
@@ -385,8 +390,8 @@ export const EmployeeService = {
       if (Array.isArray(stored) && stored.length) {
         mockEmployees = stored.map(normalizeEmployee);
       }
-      return [...mockEmployees];
     }
+    return includeInactive ? [...mockEmployees] : mockEmployees.filter((emp) => emp.is_active !== false);
   },
   addEmployee: async ({ username, password, name, role }) => {
     const payload = {
@@ -432,6 +437,25 @@ export const EmployeeService = {
         type: 'employee'
       });
       return { status: 'success', employee: newEmp };
+    }
+  },
+  deleteEmployee: async (id) => {
+    try {
+      const response = await apiClient.delete(`/employees/${id}`);
+      mockEmployees = mockEmployees.map((emp) => (
+        emp.id === id ? normalizeEmployee({ ...emp, is_active: false }) : emp
+      ));
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      return response.data || { status: 'success' };
+    } catch (err) {
+      if (err.response) {
+        throw new Error(err.response.data?.message || err.message || 'Gagal menonaktifkan karyawan');
+      }
+      mockEmployees = mockEmployees.map((emp) => (
+        emp.id === id ? normalizeEmployee({ ...emp, is_active: false }) : emp
+      ));
+      persistList(EMPLOYEE_STORAGE_KEY, mockEmployees);
+      return { status: 'success' };
     }
   },
   updateEmployee: async (id, employeeData) => {
@@ -748,7 +772,6 @@ export const RecommendationService = {
           };
         }
       } catch {
-        // Fallback to static client recommendations below if AI service is also offline
       }
       return {
         ai_status: 'fallback',

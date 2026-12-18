@@ -2,6 +2,7 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pool from '../config/db.js';
+import { logActivity } from '../utils/activityLogger.js';
 
 const router = express.Router();
 
@@ -26,10 +27,23 @@ router.post('/login', async (req, res) => {
       { expiresIn: '1d' }
     );
 
+    await logActivity({
+      userId: user.id,
+      userName: user.nama,
+      activity: `Login ke sistem kasir (${user.username})`,
+      type: 'auth',
+    });
+
     res.json({
       status: 'success',
       token,
-      user_profile: { id: user.id, username: user.username, name: user.nama, role: user.role, last_login_at: lastLoginAt },
+      user_profile: {
+        id: user.id,
+        username: user.username,
+        name: user.nama,
+        role: user.role,
+        last_login_at: lastLoginAt,
+      },
     });
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });

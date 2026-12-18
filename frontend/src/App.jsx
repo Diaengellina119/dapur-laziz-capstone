@@ -126,6 +126,11 @@ export default function App() {
     const bundleSize = parseBundleSize(sizeLabel);
     const res = await RecommendationService.getBundling(period, bundleSize, strategy, hppRatio);
     setRecommendations(res?.recommendations || []);
+    setAiMeta({
+      ai_status: res?.ai_status || 'fallback',
+      source: res?.source || 'db-smart-fallback',
+      fallback_reason: res?.fallback_reason || ''
+    });
     return res;
   }, [aiPeriod, aiBundleSize, aiStrategy, aiHppRatio]);
 
@@ -201,7 +206,7 @@ export default function App() {
     if (!token) return;
     try {
       const [m, t, e, s, r, emps, logs, qris, aiInfo] = await Promise.all([
-        MenuService.getMenus(),
+        MenuService.getMenus({ includeInactive: true }),
         TransactionService.getTransactions(),
         ExpenseService.getExpenses(),
         ReportService.getSummary('hari'),
@@ -211,7 +216,7 @@ export default function App() {
           aiStrategy,
           aiHppRatio
         ),
-        EmployeeService.getEmployees(),
+        EmployeeService.getEmployees({ includeInactive: true }),
         EmployeeService.getActivityLogs(),
         QRISService.getQRIS(),
         AiService.getSettings()
@@ -221,6 +226,11 @@ export default function App() {
       setExpenses(e || []);
       setSummary(s || {});
       setRecommendations(r?.recommendations || []);
+      setAiMeta({
+        ai_status: r?.ai_status || 'fallback',
+        source: r?.source || 'db-smart-fallback',
+        fallback_reason: r?.fallback_reason || ''
+      });
       setEmployees(emps || []);
       setCurrentUser((prev) => {
         const emp = (emps || []).find((item) => item?.username === prev?.username);
@@ -245,7 +255,6 @@ export default function App() {
         setCurrentUser((prev) => ({ ...prev, ...savedUser }));
       }
     } catch {
-      // Ignore malformed stored user
     }
     setIsLoggedIn(true);
   }, []);
@@ -415,10 +424,20 @@ export default function App() {
   };
 
   const handleDeleteMenu = async (id) => {
-    if (window.confirm('Hapus menu ini dari daftar?')) {
+    if (window.confirm('Hapus menu ini dari Kasir? Menu akan dipindahkan ke daftar Nonaktif.')) {
       await MenuService.deleteMenu(id);
-      showToast('Menu berhasil dihapus', 'info');
+      showToast('Menu berhasil dipindahkan ke daftar Nonaktif', 'info');
       await loadData();
+    }
+  };
+
+  const handleRestoreMenu = async (item) => {
+    try {
+      await MenuService.saveMenu({ ...item, active: true });
+      showToast('Menu berhasil dipulihkan ke daftar Aktif', 'success');
+      await loadData();
+    } catch (err) {
+      showToast(err.message || 'Gagal memulihkan menu', 'error');
     }
   };
 
@@ -467,6 +486,33 @@ export default function App() {
       await loadData();
     } catch (err) {
       showToast(err.message || 'Gagal memperbarui data karyawan', 'error');
+    }
+  };
+
+  const handleDeleteEmployee = async (id) => {
+    if (Number(currentUser?.id) === Number(id)) {
+      showToast('Anda tidak dapat menonaktifkan akun Anda sendiri', 'warning');
+      return;
+    }
+    if (window.confirm('Nonaktifkan akun karyawan ini? Akun akan dipindahkan ke daftar Nonaktif.')) {
+      try {
+        await EmployeeService.deleteEmployee(id);
+        showToast('Akun karyawan berhasil dipindahkan ke daftar Nonaktif', 'info');
+        await loadData();
+      } catch (err) {
+        showToast(err.message || 'Gagal menonaktifkan akun karyawan', 'error');
+      }
+    }
+  };
+
+  const handleRestoreEmployee = async (item) => {
+    if (!item?.id) return;
+    try {
+      await EmployeeService.updateEmployee(item.id, { ...item, status: 'Aktif' });
+      showToast(`Akun karyawan ${item.name || item.username} berhasil dipulihkan`, 'success');
+      await loadData();
+    } catch (err) {
+      showToast(err.message || 'Gagal memulihkan akun karyawan', 'error');
     }
   };
 
@@ -657,12 +703,16 @@ export default function App() {
               handleSaveMenu={handleSaveMenu}
               handleEditMenuClick={handleEditMenuClick}
               handleDeleteMenu={handleDeleteMenu}
+              handleRestoreMenu={handleRestoreMenu}
               handleStockAdjust={handleStockAdjust}
               employees={employees}
               employeeForm={employeeForm}
               setEmployeeForm={setEmployeeForm}
               handleAddEmployee={handleAddEmployee}
               handleUpdateEmployee={handleUpdateEmployee}
+              handleDeleteEmployee={handleDeleteEmployee}
+              handleRestoreEmployee={handleRestoreEmployee}
+              currentUser={currentUser}
               activityLogs={activityLogs}
               qrisData={qrisData}
               setQrisData={setQrisData}
