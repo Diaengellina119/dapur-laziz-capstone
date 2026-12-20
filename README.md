@@ -32,17 +32,7 @@ Proyek ini dikembangkan oleh **Tim Capstone A26-CS240 (Asah 2026)** berdasarkan 
 - **PostgreSQL** aktif (lokal maupun Docker)
 
 ### 2. Backend & PostgreSQL (`backend/`)
-1. Salin `backend/.env.example` menjadi `backend/.env` dan sesuaikan variabel berikut:
-   ```env
-   PORT=3001
-   DATABASE_URL=postgres://postgres:password_lokal@localhost:5432/dapur_laziz
-   JWT_SECRET=rahasia_capstone_dapur_laziz_2026
-   AI_SERVICE_URL=http://localhost:8000
-   GEMINI_API_KEY=your_gemini_api_key_here
-   GEMINI_MODEL=gemini-3.5-flash-lite
-   GEMINI_FALLBACK_MODELS=gemini-3.1-flash-lite,gemini-3.5-flash
-   GEMINI_TIMEOUT_MS=15000
-   ```
+1. Salin `backend/.env.example` menjadi `backend/.env` 
    *(API Key Gemini maupun model cadangan juga dapat diubah langsung dari UI web melalui menu **Pengaturan → Pengaturan AI** tanpa mengubah kode.)*
 2. Install dependensi dan jalankan backend (migrasi PostgreSQL dan safe baseline seeding berjalan otomatis saat startup):
    ```bash
