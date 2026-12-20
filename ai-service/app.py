@@ -35,7 +35,22 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="Dapur Laziz AI Bundling Service",
+    description=(
+        "REST API microservice berbasis FastAPI untuk rekomendasi paket bundling menu Dapur Ladziz "
+        "menggunakan Market Basket Association Rule (Support, Confidence, Lift), validasi aturan "
+        "Paket vs Satuan, serta simulasi perbandingan laba berbasis HPP.\n\n"
+        "- Swagger UI interaktif tersedia di `/docs`\n"
+        "- OpenAPI JSON schema tersedia di `/openapi.json`"
+    ),
     version="2.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+    openapi_tags=[
+        {"name": "Health", "description": "Cek kesiapan layanan dan metadata dataset/model aktif."},
+        {"name": "Bundling", "description": "Generate rekomendasi paket bundling strategis dan simulasi laba."},
+        {"name": "Model", "description": "Latih ulang artefak model bundling dari dataset transaksi CSV."},
+    ],
     lifespan=lifespan,
 )
 
@@ -47,7 +62,12 @@ app.add_middleware(
 )
 
 
-@app.get("/health")
+@app.get(
+    "/health",
+    tags=["Health"],
+    summary="Cek status layanan AI Bundling",
+    description="Mengembalikan status service, nama tipe model aktif, jumlah transaksi, dan jumlah menu pada artefak.",
+)
 def health() -> dict[str, Any]:
     model = get_model()
     return {
@@ -58,7 +78,16 @@ def health() -> dict[str, Any]:
     }
 
 
-@app.get("/bundling")
+@app.get(
+    "/bundling",
+    tags=["Bundling"],
+    summary="Dapatkan rekomendasi paket bundling menu",
+    description=(
+        "Menghasilkan top-k paket bundling menu berdasarkan strategi bisnis (`best_seller`, `mix_promo`, "
+        "`slow_moving`), periode analisis (1-365 hari), ukuran paket (2-6 menu), dan asumsi HPP (0.10-0.95). "
+        "Input di luar batas otomatis ditolak FastAPI dengan status HTTP 422."
+    ),
+)
 def get_bundling(
     period: int = Query(30, ge=1, le=365, description="Periode analisis dalam hari"),
     bundle_size: int = Query(2, ge=2, le=6, description="Jumlah menu per paket bundling"),
@@ -93,7 +122,12 @@ def get_bundling(
     }
 
 
-@app.post("/retrain")
+@app.post(
+    "/retrain",
+    tags=["Model"],
+    summary="Latih ulang model bundling dari CSV",
+    description="Membaca ulang `data/dummy_transaksi.csv`, membangun ulang indeks keranjang, dan menyimpan `artifacts/bundling_model.json`.",
+)
 def retrain() -> dict[str, Any]:
     model = BundlingRecommender().fit_from_csv(DATA_PATH)
     model.save(ARTIFACT_PATH)
